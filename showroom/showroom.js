@@ -317,7 +317,7 @@
     btn.addEventListener("click", () => {
       const v = btn.dataset.toastTrigger;
       const copy = {
-        info: ["Registry Ready", "24 v0.4.0 assets indexed in core/registry.json."],
+        info: ["Registry Ready", "24 v0.5.0 modular assets indexed in core/registry.json."],
         success: ["Build Verified", "All WCAG contrast checks, shaders, and Rust tests passed."],
         warning: ["Unsaved Tokens", "Run generate_tokens.py after editing themes.json."],
         danger: ["Contrast Alert", "Foreground/background ratio fell below 4.5:1."],
@@ -438,7 +438,7 @@
     card.className = "av-card";
     const body = document.createElement("div");
     body.className = "av-card__body";
-    body.textContent = `Matched "${prompt}" against core/registry.json: run \`cargo run -p anvil-cli -- list\` to inspect all 24 v0.4.0 blocks, shaders, and primitives.`;
+    body.textContent = `Matched "${prompt}" against core/registry.json: run \`cargo run -p anvil-cli -- list\` to inspect all 24 v0.5.0 modular assets.`;
     card.appendChild(body);
     reply.appendChild(card);
     aiMessages.appendChild(reply);
@@ -1110,11 +1110,11 @@ assert t.primary == "${primary}"`,
     return { h, padL, padT, plotW, plotH, maxVal };
   }
 
-  function makeSelectable(el, onSelect) {
+  function makeSelectable(el, onSelect, selectOnFocus = true) {
     el.setAttribute("tabindex", "0");
     el.setAttribute("role", "button");
     el.addEventListener("click", onSelect);
-    el.addEventListener("focus", onSelect);
+    if (selectOnFocus) el.addEventListener("focus", onSelect);
     el.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -1123,7 +1123,7 @@ assert t.primary == "${primary}"`,
     });
   }
 
-  function renderChartLegend(listEl, data, unit, selectedIdx, onSelect, showPct = false) {
+  function renderChartLegend(listEl, data, unit, selectedIdx, onSelect, showPct = false, selectOnFocus = true) {
     if (!listEl) return;
     listEl.innerHTML = "";
     const total = data.reduce((acc, d) => acc + Math.max(0, d.value), 0) || 1;
@@ -1152,7 +1152,7 @@ assert t.primary == "${primary}"`,
 
       btn.append(swatch, lbl, val);
       btn.addEventListener("click", () => onSelect(idx));
-      btn.addEventListener("focus", () => onSelect(idx));
+      if (selectOnFocus) btn.addEventListener("focus", () => onSelect(idx));
       li.appendChild(btn);
       listEl.appendChild(li);
     });
@@ -1307,7 +1307,13 @@ assert t.primary == "${primary}"`,
     { label: "Dioxus 0.7", value: 31 },
     { label: "WebGPU / CSS", value: 25 },
   ];
-  let donutSelected = 0;
+  const donutCenterLabel = "100%";
+  let donutSelected = null;
+
+  function toggleDonutSlice(idx) {
+    donutSelected = donutSelected === idx ? null : idx;
+    renderShowroomDonutChart();
+  }
 
   function renderShowroomDonutChart() {
     const svg = document.getElementById("sr-donut-chart");
@@ -1346,29 +1352,25 @@ assert t.primary == "${primary}"`,
       });
       slice.appendChild(svgEl("title", {}, `${d.label}: ${d.value}%`));
 
-      makeSelectable(slice, () => {
-        donutSelected = idx;
-        renderShowroomDonutChart();
-      });
+      makeSelectable(slice, () => toggleDonutSlice(idx), false);
 
       svg.appendChild(slice);
       offset += segLen;
     });
 
-    const active = donutData[donutSelected];
-    svg.appendChild(svgEl("text", { x: 100, y: 105, "text-anchor": "middle", fill: "var(--av-text)", class: "av-chart__center av-tabular" }, `${active.value}%`));
+    const active = donutSelected !== null ? donutData[donutSelected] : null;
+    const centerText = active ? `${active.value}%` : donutCenterLabel;
+    svg.appendChild(svgEl("text", { x: 100, y: 105, "text-anchor": "middle", fill: "var(--av-text)", class: "av-chart__center av-tabular" }, centerText));
 
-    readout.textContent = `${active.label}: ${active.value}%`;
+    readout.textContent = active ? `${active.label}: ${active.value}%` : `All targets: ${donutCenterLabel}`;
     renderChartLegend(
       legend,
       donutData,
       "%",
       donutSelected,
-      (idx) => {
-        donutSelected = idx;
-        renderShowroomDonutChart();
-      },
-      true
+      (idx) => toggleDonutSlice(idx),
+      true,
+      false
     );
   }
 
@@ -1563,6 +1565,7 @@ assert t.primary == "${primary}"`,
       id: "workspace",
       title: "Workspace",
       label: "Workspace name",
+      type: "text",
       placeholder: "anvil-portal",
       hint: "Required: choose a workspace identifier.",
       required: true,
@@ -1571,6 +1574,7 @@ assert t.primary == "${primary}"`,
       id: "maintainer",
       title: "Maintainer",
       label: "Maintainer email",
+      type: "email",
       placeholder: "builder@anvil-ui.dev",
       hint: "Required: used for token release alerts.",
       required: true,
@@ -1579,11 +1583,20 @@ assert t.primary == "${primary}"`,
       id: "runtime",
       title: "Target",
       label: "Target runtime",
+      type: "text",
       placeholder: "Dioxus 0.7 + React",
       hint: "Optional deployment note.",
       required: false,
     },
   ];
+
+  function isValidStepperEmail(val) {
+    const atIdx = val.indexOf("@");
+    if (atIdx <= 0) return false;
+    const domain = val.slice(atIdx + 1);
+    const dotIdx = domain.indexOf(".");
+    return dotIdx > 0 && dotIdx < domain.length - 1 && !/\s/.test(val);
+  }
 
   const stepperState = {
     active: 0,
@@ -1674,7 +1687,7 @@ assert t.primary == "${primary}"`,
     const input = document.createElement("input");
     input.id = inputId;
     input.className = "av-input";
-    input.type = "text";
+    input.type = step.type || "text";
     input.placeholder = step.placeholder;
     input.value = stepperState.values[stepperState.active];
     input.setAttribute("aria-invalid", String(Boolean(stepperState.error)));
@@ -1725,6 +1738,13 @@ assert t.primary == "${primary}"`,
         if (refocus) refocus.focus();
         return;
       }
+      if (step.type === "email" && val && !isValidStepperEmail(val)) {
+        stepperState.error = "Enter a valid email address (for example, builder@anvil-ui.dev).";
+        renderStepper();
+        const refocus = document.getElementById(inputId);
+        if (refocus) refocus.focus();
+        return;
+      }
       stepperState.error = "";
       if (stepperState.active + 1 >= total) {
         stepperState.completed = true;
@@ -1760,6 +1780,59 @@ assert t.primary == "${primary}"`,
     focusedDay: 15,
   };
 
+  function toDpIso(year, month, day) {
+    const mm = String(month + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    return `${year}-${mm}-${dd}`;
+  }
+
+  function isDpDisabled(year, month, day) {
+    return dpDisabled.has(toDpIso(year, month, day));
+  }
+
+  function findNextEnabledDate(year, month, day, deltaDays) {
+    const dt = new Date(year, month, day);
+    for (let i = 0; i < 366; i++) {
+      dt.setDate(dt.getDate() + deltaDays);
+      const y = dt.getFullYear();
+      const m = dt.getMonth();
+      const d = dt.getDate();
+      if (!isDpDisabled(y, m, d)) {
+        return { year: y, month: m, day: d };
+      }
+    }
+    return null;
+  }
+
+  function findMonthBoundaryEnabledDay(year, month, fromEnd) {
+    const totalDays = new Date(year, month + 1, 0).getDate();
+    if (fromEnd) {
+      for (let d = totalDays; d >= 1; d--) {
+        if (!isDpDisabled(year, month, d)) return d;
+      }
+    } else {
+      for (let d = 1; d <= totalDays; d++) {
+        if (!isDpDisabled(year, month, d)) return d;
+      }
+    }
+    return null;
+  }
+
+  function ensureEnabledFocusedDay(year, month, preferredDay) {
+    const totalDays = new Date(year, month + 1, 0).getDate();
+    const clamped = Math.max(1, Math.min(totalDays, preferredDay));
+    if (!isDpDisabled(year, month, clamped)) return clamped;
+    for (let offset = 1; offset < totalDays; offset++) {
+      if (clamped + offset <= totalDays && !isDpDisabled(year, month, clamped + offset)) {
+        return clamped + offset;
+      }
+      if (clamped - offset >= 1 && !isDpDisabled(year, month, clamped - offset)) {
+        return clamped - offset;
+      }
+    }
+    return null;
+  }
+
   function renderDatePicker(focusDay = false) {
     if (!dpGrid || !dpTitle || !dpReadout) return;
     const label = `${MONTH_NAMES[dpState.month]} ${dpState.year}`;
@@ -1769,60 +1842,88 @@ assert t.primary == "${primary}"`,
 
     const firstWeekday = new Date(dpState.year, dpState.month, 1).getDay();
     const totalDays = new Date(dpState.year, dpState.month + 1, 0).getDate();
-    dpState.focusedDay = Math.max(1, Math.min(totalDays, dpState.focusedDay));
+    const activeDay = ensureEnabledFocusedDay(dpState.year, dpState.month, dpState.focusedDay);
+    if (activeDay !== null) dpState.focusedDay = activeDay;
 
     dpGrid.innerHTML = "";
-    for (let i = 0; i < firstWeekday; i++) {
-      const blank = document.createElement("span");
-      blank.className = "av-datepicker__day av-datepicker__day--empty";
-      blank.setAttribute("aria-hidden", "true");
-      dpGrid.appendChild(blank);
-    }
-
+    const totalCells = Math.ceil((firstWeekday + totalDays) / 7) * 7;
     let focusTarget = null;
-    for (let day = 1; day <= totalDays; day++) {
-      const mm = String(dpState.month + 1).padStart(2, "0");
-      const dd = String(day).padStart(2, "0");
-      const iso = `${dpState.year}-${mm}-${dd}`;
+    let currentRow = null;
+
+    for (let cellIdx = 0; cellIdx < totalCells; cellIdx++) {
+      if (cellIdx % 7 === 0) {
+        currentRow = document.createElement("div");
+        currentRow.className = "av-datepicker__row";
+        currentRow.setAttribute("role", "row");
+        dpGrid.appendChild(currentRow);
+      }
+
+      const day = cellIdx - firstWeekday + 1;
+      const cell = document.createElement("div");
+      cell.className = "av-datepicker__cell";
+      cell.setAttribute("role", "gridcell");
+
+      if (day < 1 || day > totalDays) {
+        cell.setAttribute("aria-disabled", "true");
+        const blank = document.createElement("span");
+        blank.className = "av-datepicker__day av-datepicker__day--empty";
+        blank.setAttribute("aria-hidden", "true");
+        cell.appendChild(blank);
+        currentRow.appendChild(cell);
+        continue;
+      }
+
+      const iso = toDpIso(dpState.year, dpState.month, day);
       const isSelected = dpState.selected === iso;
-      const isDisabled = dpDisabled.has(iso);
+      const isDisabled = isDpDisabled(dpState.year, dpState.month, day);
+
+      cell.setAttribute("aria-selected", String(isSelected));
+      if (isDisabled) cell.setAttribute("aria-disabled", "true");
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "av-datepicker__day av-tabular";
       btn.dataset.date = iso;
       btn.setAttribute("aria-label", `${MONTH_NAMES[dpState.month]} ${day}, ${dpState.year}`);
-      btn.setAttribute("aria-selected", String(isSelected));
-      btn.tabIndex = day === dpState.focusedDay ? 0 : -1;
-      if (isDisabled) btn.disabled = true;
+      btn.disabled = isDisabled;
+      btn.tabIndex = !isDisabled && day === activeDay ? 0 : -1;
       btn.textContent = String(day);
 
       btn.addEventListener("click", () => {
+        if (isDisabled) return;
         dpState.selected = iso;
         dpState.focusedDay = day;
         renderDatePicker(true);
       });
 
       btn.addEventListener("keydown", (e) => {
-        let nextDay = null;
-        if (e.key === "ArrowRight") nextDay = Math.min(totalDays, day + 1);
-        else if (e.key === "ArrowLeft") nextDay = Math.max(1, day - 1);
-        else if (e.key === "ArrowDown") nextDay = Math.min(totalDays, day + 7);
-        else if (e.key === "ArrowUp") nextDay = Math.max(1, day - 7);
-        else if (e.key === "Home") nextDay = 1;
-        else if (e.key === "End") nextDay = totalDays;
-        if (nextDay !== null) {
+        let nextTarget = null;
+        if (e.key === "ArrowRight") nextTarget = findNextEnabledDate(dpState.year, dpState.month, day, 1);
+        else if (e.key === "ArrowLeft") nextTarget = findNextEnabledDate(dpState.year, dpState.month, day, -1);
+        else if (e.key === "ArrowDown") nextTarget = findNextEnabledDate(dpState.year, dpState.month, day, 7);
+        else if (e.key === "ArrowUp") nextTarget = findNextEnabledDate(dpState.year, dpState.month, day, -7);
+        else if (e.key === "Home") {
+          const boundary = findMonthBoundaryEnabledDay(dpState.year, dpState.month, false);
+          if (boundary !== null) nextTarget = { year: dpState.year, month: dpState.month, day: boundary };
+        } else if (e.key === "End") {
+          const boundary = findMonthBoundaryEnabledDay(dpState.year, dpState.month, true);
+          if (boundary !== null) nextTarget = { year: dpState.year, month: dpState.month, day: boundary };
+        }
+        if (nextTarget !== null) {
           e.preventDefault();
-          dpState.focusedDay = nextDay;
+          dpState.year = nextTarget.year;
+          dpState.month = nextTarget.month;
+          dpState.focusedDay = nextTarget.day;
           renderDatePicker(true);
         }
       });
 
-      if (day === dpState.focusedDay) focusTarget = btn;
-      dpGrid.appendChild(btn);
+      if (!isDisabled && day === activeDay) focusTarget = btn;
+      cell.appendChild(btn);
+      currentRow.appendChild(cell);
     }
 
-    if (focusDay && focusTarget) focusTarget.focus();
+    if (focusDay && focusTarget && !focusTarget.disabled) focusTarget.focus();
   }
 
   if (dpPrev) {
@@ -1948,15 +2049,25 @@ assert t.primary == "${primary}"`,
   }
 
   if (dzTarget) {
+    let dzDragDepth = 0;
+    dzTarget.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dzDragDepth += 1;
+      dzTarget.classList.add("av-dropzone__target--active");
+    });
     dzTarget.addEventListener("dragover", (e) => {
       e.preventDefault();
       dzTarget.classList.add("av-dropzone__target--active");
     });
     dzTarget.addEventListener("dragleave", () => {
-      dzTarget.classList.remove("av-dropzone__target--active");
+      dzDragDepth = Math.max(0, dzDragDepth - 1);
+      if (dzDragDepth === 0) {
+        dzTarget.classList.remove("av-dropzone__target--active");
+      }
     });
     dzTarget.addEventListener("drop", (e) => {
       e.preventDefault();
+      dzDragDepth = 0;
       dzTarget.classList.remove("av-dropzone__target--active");
       Array.from(e.dataTransfer?.files || []).forEach((f) => addDzCandidate(f.name, f.size));
     });

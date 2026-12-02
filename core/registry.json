@@ -1,6 +1,6 @@
 {
   "name": "anvil-ui",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "defaultTheme": "forge",
   "themes": ["forge", "vellum", "obsidian"],
@@ -26,8 +26,8 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
-        "dioxus": ["adapters/dioxus/primitives.rs"],
-        "react": ["adapters/react/primitives.tsx"]
+        "dioxus": ["adapters/dioxus/components/button.rs"],
+        "react": ["adapters/react/components/button.tsx"]
       }
     },
     {
@@ -39,8 +39,8 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
-        "dioxus": ["adapters/dioxus/primitives.rs"],
-        "react": ["adapters/react/primitives.tsx"]
+        "dioxus": ["adapters/dioxus/components/input.rs"],
+        "react": ["adapters/react/components/input.tsx"]
       }
     },
     {
@@ -52,8 +52,8 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
-        "dioxus": ["adapters/dioxus/primitives.rs"],
-        "react": ["adapters/react/primitives.tsx"]
+        "dioxus": ["adapters/dioxus/components/card.rs"],
+        "react": ["adapters/react/components/card.tsx"]
       }
     },
     {
@@ -65,21 +65,21 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
-        "dioxus": ["adapters/dioxus/primitives.rs"],
-        "react": ["adapters/react/primitives.tsx"]
+        "dioxus": ["adapters/dioxus/components/badge.rs"],
+        "react": ["adapters/react/components/badge.tsx"]
       }
     },
     {
       "id": "dialog",
       "kind": "primitive",
       "category": "core",
-      "description": "Modal dialog with focus trap, Escape dismissal, and accessible headings.",
-      "dependencies": ["button"],
+      "description": "Modal dialog with Escape and backdrop dismissal, accessible headings, and optional footer.",
+      "dependencies": [],
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
-        "dioxus": ["adapters/dioxus/primitives.rs"],
-        "react": ["adapters/react/primitives.tsx"]
+        "dioxus": ["adapters/dioxus/components/dialog.rs"],
+        "react": ["adapters/react/components/dialog.tsx"]
       }
     },
     {
@@ -91,8 +91,8 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
-        "dioxus": ["adapters/dioxus/primitives.rs"],
-        "react": ["adapters/react/primitives.tsx"]
+        "dioxus": ["adapters/dioxus/components/tabs.rs"],
+        "react": ["adapters/react/components/tabs.tsx"]
       }
     },
     {
@@ -104,8 +104,8 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
-        "dioxus": ["adapters/dioxus/primitives.rs"],
-        "react": ["adapters/react/primitives.tsx"]
+        "dioxus": ["adapters/dioxus/components/select.rs"],
+        "react": ["adapters/react/components/select.tsx"]
       }
     },
     {
@@ -113,12 +113,12 @@
       "kind": "primitive",
       "category": "core",
       "description": "Live-region toast notification with severity tones and manual dismiss.",
-      "dependencies": ["button"],
+      "dependencies": [],
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
-        "dioxus": ["adapters/dioxus/primitives.rs"],
-        "react": ["adapters/react/primitives.tsx"]
+        "dioxus": ["adapters/dioxus/components/toast.rs"],
+        "react": ["adapters/react/components/toast.tsx"]
       }
     },
     {
@@ -130,8 +130,8 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/marketing_hero.rs"],
+        "react": ["adapters/react/components/marketing-hero.tsx"]
       }
     },
     {
@@ -143,21 +143,21 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/saas_dashboard_shell.rs"],
+        "react": ["adapters/react/components/saas-dashboard-shell.tsx"]
       }
     },
     {
       "id": "ai-chat-workspace",
       "kind": "block",
       "category": "ai",
-      "description": "AI workspace with conversation list, collapsible reasoning steps, copyable code, and prompt composer.",
+      "description": "AI workbench (AiChatWorkbench) with conversation list, collapsible reasoning steps, copyable code, and prompt composer.",
       "dependencies": ["badge", "button", "input"],
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/ai_chat_workbench.rs"],
+        "react": ["adapters/react/components/ai-chat-workbench.tsx"]
       }
     },
     {
@@ -169,21 +169,21 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/pricing_grid.rs"],
+        "react": ["adapters/react/components/pricing-grid.tsx"]
       }
     },
     {
       "id": "command-palette",
       "kind": "block",
       "category": "saas",
-      "description": "Keyboard-first Ctrl+K command modal with live filtering, shortcut badges, and empty state.",
+      "description": "Searchable command modal with live filtering, keyboard list navigation, shortcut badges, and empty state.",
       "dependencies": ["badge", "dialog", "input"],
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/command_palette.rs"],
+        "react": ["adapters/react/components/command-palette.tsx"]
       }
     },
     {
@@ -195,21 +195,21 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/auth_flow.rs"],
+        "react": ["adapters/react/components/auth-flow.tsx"]
       }
     },
     {
       "id": "bento-feature-grid",
       "kind": "block",
       "category": "marketing",
-      "description": "Asymmetric 12-column bento grid showcasing upstream theme bridges, contrast gates, and CLI usage.",
+      "description": "Asymmetric 12-column bento grid (BentoGrid) showcasing upstream theme bridges, contrast gates, and CLI usage.",
       "dependencies": ["badge", "card"],
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/bento_grid.rs"],
+        "react": ["adapters/react/components/bento-grid.tsx"]
       }
     },
     {
@@ -221,8 +221,8 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/charts.rs"],
-        "dioxus": ["adapters/dioxus/charts.rs"],
-        "react": ["adapters/react/charts.tsx"]
+        "dioxus": ["adapters/dioxus/components/chart_suite.rs"],
+        "react": ["adapters/react/components/chart-suite.tsx"]
       }
     },
     {
@@ -234,8 +234,8 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/data_table.rs"],
+        "react": ["adapters/react/components/data-table.tsx"]
       }
     },
     {
@@ -247,34 +247,34 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/multi_step_form.rs"],
+        "react": ["adapters/react/components/multi-step-form.tsx"]
       }
     },
     {
       "id": "date-picker",
       "kind": "block",
       "category": "forms",
-      "description": "Accessible calendar date picker with month navigation, aria-selected days, and ISO date readout.",
-      "dependencies": ["button", "input"],
+      "description": "Accessible calendar date picker with WAI-ARIA grid rows, month navigation, keyboard day movement, and ISO date readout.",
+      "dependencies": ["button"],
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/date_picker.rs"],
+        "react": ["adapters/react/components/date-picker.tsx"]
       }
     },
     {
       "id": "file-dropzone",
       "kind": "block",
       "category": "forms",
-      "description": "Drag-and-drop file upload surface with format and size validation and removable file queue.",
+      "description": "Drag-and-drop file upload surface with extension/size validation, sample preset triggers, and removable file queue.",
       "dependencies": ["button", "badge"],
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/file_dropzone.rs"],
+        "react": ["adapters/react/components/file-dropzone.tsx"]
       }
     },
     {
@@ -286,8 +286,8 @@
       "files": {
         "css": ["core/styles/anvil.css"],
         "rust": ["crates/anvil-ui/src/blocks.rs"],
-        "dioxus": ["adapters/dioxus/blocks.rs"],
-        "react": ["adapters/react/blocks.tsx"]
+        "dioxus": ["adapters/dioxus/components/collapsible_sidebar.rs"],
+        "react": ["adapters/react/components/collapsible-sidebar.tsx"]
       }
     },
     {

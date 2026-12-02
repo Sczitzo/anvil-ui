@@ -5,23 +5,30 @@ use crate::{collect_item_and_deps, copy_item_files};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{self, BufRead, BufReader, BufWriter, Write};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 const MCP_PROTOCOL_VERSION: &str = "2024-11-05";
+const SUPPORTED_PROTOCOL_VERSIONS: [&str; 2] = ["2024-11-05", "2025-03-26"];
 
 pub struct McpServer {
     pub repo_root: PathBuf,
     pub workspace_root: PathBuf,
+    pub allow_self_install: bool,
     pub registry: Registry,
 }
 
 impl McpServer {
-    pub fn new(repo_root: PathBuf, workspace_root: PathBuf) -> Result<Self, String> {
+    pub fn new(
+        repo_root: PathBuf,
+        workspace_root: PathBuf,
+        allow_self_install: bool,
+    ) -> Result<Self, String> {
         let reg_path = repo_root.join("core").join("registry.json");
         let registry = Registry::load(&reg_path)?;
         Ok(Self {
             repo_root,
             workspace_root,
+            allow_self_install,
             registry,
         })
     }
@@ -113,7 +120,7 @@ impl McpServer {
         let req_id = id.unwrap_or(Json::Null);
 
         let response = match method {
-            "initialize" => json_rpc_result(req_id, self.handle_initialize()),
+            "initialize" => json_rpc_result(req_id, self.handle_initialize(obj.get("params"))),
             "ping" => json_rpc_result(req_id, Json::Object(BTreeMap::new())),
             "tools/list" => json_rpc_result(req_id, self.handle_tools_list()),
             "tools/call" => self.handle_tools_call(req_id, obj.get("params")),
@@ -122,12 +129,16 @@ impl McpServer {
         Some(response)
     }
 
-    fn handle_initialize(&self) -> Json {
+    fn handle_initialize(&self, params: Option<&Json>) -> Json {
+        let requested = params
+            .and_then(|p| p.get("protocolVersion"))
+            .and_then(Json::as_str);
+        let negotiated = requested
+            .filter(|v| SUPPORTED_PROTOCOL_VERSIONS.contains(v))
+            .unwrap_or(MCP_PROTOCOL_VERSION);
+
         json_obj([
-            (
-                "protocolVersion",
-                Json::Str(MCP_PROTOCOL_VERSION.to_string()),
-            ),
+            ("protocolVersion", Json::Str(negotiated.to_string())),
             (
                 "capabilities",
                 json_obj([("tools", json_obj([("listChanged", Json::Bool(false))]))]),
@@ -201,6 +212,11 @@ impl McpServer {
                             "out_dir",
                             "string",
                             "Output directory confined inside the workspace root.",
+                        ),
+                        (
+                            "overwrite",
+                            "boolean",
+                            "Whether to overwrite existing files in out_dir (defaults to false).",
                         ),
                     ],
                     &["id", "lang", "out_dir"],
@@ -379,6 +395,10 @@ impl McpServer {
             let mut payload = BTreeMap::from([
                 ("theme".to_string(), Json::Str(theme.to_string())),
                 ("format".to_string(), Json::Str("json".to_string())),
+                (
+                    "includedThemes".to_string(),
+                    Json::Array(vec![Json::Str(theme.to_string())]),
+                ),
                 ("tokens".to_string(), theme_obj),
             ]);
             for key in ["version", "spacing", "motion"] {
@@ -394,6 +414,24 @@ impl McpServer {
             .token_outputs
             .get(canonical_format)
             .ok_or_else(|| format!("No token output configured for '{canonical_format}'"))?;
+
+        if canonical_format == "dioxusTheme" && theme != "forge" {
+            return Err(format!(
+                "Format 'dioxusTheme' ({rel_path}) only includes the 'forge' theme; requested theme '{theme}' is not included. Use format 'json' or a multi-theme format such as 'css'."
+            ));
+        }
+
+        let included_themes: Vec<Json> = if canonical_format == "dioxusTheme" {
+            vec![Json::Str("forge".to_string())]
+        } else {
+            self.registry
+                .themes
+                .iter()
+                .cloned()
+                .map(Json::Str)
+                .collect()
+        };
+
         let full_path = self.repo_root.join(rel_path);
         let content = fs::read_to_string(&full_path)
             .map_err(|e| format!("Failed to read token output '{rel_path}': {e}"))?;
@@ -401,6 +439,7 @@ impl McpServer {
         let payload = json_obj([
             ("theme", Json::Str(theme.to_string())),
             ("format", Json::Str(canonical_format.to_string())),
+            ("includedThemes", Json::Array(included_themes)),
             ("path", Json::Str(rel_path.clone())),
             ("content", Json::Str(content)),
         ]);
@@ -411,6 +450,7 @@ impl McpServer {
         let id = req_str(args, "id")?;
         let lang = req_str(args, "lang")?;
         let out_dir = req_str(args, "out_dir")?;
+        let overwrite = opt_bool(args, "overwrite")?.unwrap_or(false);
 
         // Validate asset and language before touching the filesystem.
         let mut visited = BTreeSet::new();
@@ -430,15 +470,37 @@ impl McpServer {
             }
         }
 
-        // Strictly confine output directory inside workspace_root.
+        // Strictly confine output directory inside workspace_root before writing anything.
         let confined_out = confine_out_dir(&self.workspace_root, out_dir)?;
         let ws_canon = fs::canonicalize(&self.workspace_root)
             .map_err(|e| format!("Failed to canonicalize workspace root: {e}"))?;
 
+        // Refuse writes inside the anvil-ui repository root unless explicitly enabled.
+        let repo_canon = if self.allow_self_install {
+            None
+        } else {
+            let canon = fs::canonicalize(&self.repo_root)
+                .map_err(|e| format!("Failed to canonicalize repository root: {e}"))?;
+            if confined_out.starts_with(&canon) {
+                return Err(format!(
+                    "Refusing to install assets inside repository root '{}'; pass --allow-self-install to permit self-installation",
+                    self.repo_root.display()
+                ));
+            }
+            Some(canon)
+        };
+
         // Reject overwriting any existing destination file that is a symlink.
         ensure_no_destination_symlinks(&self.registry, &item_ids, lang, &confined_out)?;
 
-        let copied = copy_item_files(&self.registry, &self.repo_root, id, lang, &confined_out)?;
+        let copied = copy_item_files(
+            &self.registry,
+            &self.repo_root,
+            id,
+            lang,
+            &confined_out,
+            overwrite,
+        )?;
 
         // Re-verify confined_out after directory creation.
         let final_canon = fs::canonicalize(&confined_out)
@@ -448,6 +510,14 @@ impl McpServer {
                 "Output directory '{}' escaped workspace root",
                 confined_out.display()
             ));
+        }
+        if let Some(ref repo_c) = repo_canon {
+            if final_canon.starts_with(repo_c) {
+                return Err(format!(
+                    "Output directory '{}' resolved inside repository root",
+                    confined_out.display()
+                ));
+            }
         }
 
         let files_json: Vec<Json> = copied
@@ -491,6 +561,9 @@ fn ensure_no_destination_symlinks(
             }
         }
     }
+    if lang == "dioxus" {
+        candidate_names.push("mod.rs".into());
+    }
     if lang == "dioxus" || lang == "react" {
         candidate_names.push("anvil.css".into());
     }
@@ -515,12 +588,37 @@ fn ensure_no_destination_symlinks(
 }
 
 /// Resolves and verifies that `out_dir` is strictly confined within `workspace_root`.
-/// Rejects any `..` path components, partial root paths, absolute paths escaping
-/// `workspace_root`, or symlinks escaping `workspace_root`.
+/// Rejects UNC/verbatim/device paths, drive-relative paths, `..` path components,
+/// partial root paths, absolute paths escaping `workspace_root`, and escaping symlinks
+/// before performing any filesystem metadata or canonicalization probes.
 pub fn confine_out_dir(workspace_root: &Path, out_dir: &str) -> Result<PathBuf, String> {
     let trimmed = out_dir.trim();
     if trimmed.is_empty() {
         return Err("Rejected out_dir: path must not be empty".to_string());
+    }
+    if trimmed.contains('\0') {
+        return Err("Rejected out_dir: NUL bytes are not permitted".to_string());
+    }
+
+    // Lexical UNC, verbatim, and device-namespace rejection prior to any fs probe (prevents SMB probes).
+    if trimmed.starts_with("\\\\")
+        || trimmed.starts_with("//")
+        || trimmed.starts_with("\\?")
+        || trimmed.starts_with("/?")
+    {
+        return Err(format!(
+            "Rejected out_dir '{out_dir}': UNC and verbatim paths are not permitted"
+        ));
+    }
+
+    // Lexical drive-relative path rejection (e.g. `C:foo` or `C:`) across all platforms.
+    let bytes = trimmed.as_bytes();
+    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        if bytes.len() == 2 || !matches!(bytes[2], b'\\' | b'/') {
+            return Err(format!(
+                "Rejected out_dir '{out_dir}': drive-relative paths are not permitted"
+            ));
+        }
     }
 
     if trimmed.split(['/', '\\']).any(|seg| seg == "..") {
@@ -530,20 +628,27 @@ pub fn confine_out_dir(workspace_root: &Path, out_dir: &str) -> Result<PathBuf, 
     }
 
     let raw_path = Path::new(trimmed);
+    let mut has_prefix = false;
     for comp in raw_path.components() {
-        if matches!(comp, Component::ParentDir) {
-            return Err(format!(
-                "Rejected out_dir '{out_dir}': '..' path components are not permitted"
-            ));
+        match comp {
+            Component::ParentDir => {
+                return Err(format!(
+                    "Rejected out_dir '{out_dir}': '..' path components are not permitted"
+                ));
+            }
+            Component::Prefix(prefix) => {
+                has_prefix = true;
+                if !matches!(prefix.kind(), Prefix::Disk(_)) {
+                    return Err(format!(
+                        "Rejected out_dir '{out_dir}': UNC and verbatim prefixes are not permitted"
+                    ));
+                }
+            }
+            _ => {}
         }
     }
 
-    if (raw_path.has_root()
-        || raw_path
-            .components()
-            .any(|c| matches!(c, Component::Prefix(_))))
-        && !raw_path.is_absolute()
-    {
+    if (raw_path.has_root() || has_prefix) && !raw_path.is_absolute() {
         return Err(format!(
             "Rejected out_dir '{out_dir}': drive-relative or root-relative paths are not permitted"
         ));
@@ -654,6 +759,14 @@ fn opt_str<'a>(args: &'a BTreeMap<String, Json>, key: &str) -> Result<Option<&'a
     }
 }
 
+fn opt_bool(args: &BTreeMap<String, Json>, key: &str) -> Result<Option<bool>, String> {
+    match args.get(key) {
+        None | Some(Json::Null) => Ok(None),
+        Some(Json::Bool(b)) => Ok(Some(*b)),
+        Some(_) => Err(format!("'{key}' must be a boolean")),
+    }
+}
+
 fn json_obj<const N: usize>(entries: [(&str, Json); N]) -> Json {
     Json::Object(BTreeMap::from(entries.map(|(k, v)| (k.to_string(), v))))
 }
@@ -750,13 +863,182 @@ mod tests {
         dir
     }
 
+    fn make_fixture_repo(prefix: &str) -> PathBuf {
+        let real = repo_root();
+        let root = make_temp_dir(prefix);
+        fs::create_dir_all(root.join("core/styles")).unwrap();
+        fs::create_dir_all(root.join("core/shaders")).unwrap();
+        fs::create_dir_all(root.join("core/tokens")).unwrap();
+        fs::create_dir_all(root.join("dist/tokens")).unwrap();
+        fs::create_dir_all(root.join("dist/themes")).unwrap();
+        fs::create_dir_all(root.join("adapters/dioxus/components")).unwrap();
+        fs::create_dir_all(root.join("adapters/react/components")).unwrap();
+
+        for rel in [
+            "core/styles/anvil.css",
+            "core/tokens/themes.json",
+            "core/shaders/forge-aurora.wgsl",
+            "dist/tokens/tokens.css",
+            "dist/tokens/tokens.ts",
+            "dist/themes/gpui-kit.json",
+            "dist/themes/dx-components-forge.css",
+        ] {
+            fs::copy(real.join(rel), root.join(rel)).unwrap();
+        }
+
+        fs::write(
+            root.join("adapters/dioxus/components/badge.rs"),
+            "pub fn Badge() {}\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("adapters/dioxus/components/button.rs"),
+            "pub fn Button() {}\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("adapters/dioxus/components/card.rs"),
+            "pub fn Card() {}\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("adapters/dioxus/components/dialog.rs"),
+            "pub fn Dialog() {}\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("adapters/dioxus/components/input.rs"),
+            "pub fn InputField() {}\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("adapters/dioxus/components/command_palette.rs"),
+            "pub fn CommandPalette() {}\n",
+        )
+        .unwrap();
+
+        fs::write(
+            root.join("adapters/react/components/button.tsx"),
+            "export function Button() { return null; }\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("adapters/react/components/input.tsx"),
+            "export function InputField() { return null; }\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("adapters/react/components/data-table.tsx"),
+            "export function DataTable() { return null; }\n",
+        )
+        .unwrap();
+
+        let registry_json = r#"{
+  "name": "anvil-ui",
+  "version": "0.5.0",
+  "themes": ["forge", "vellum", "obsidian"],
+  "tokenOutputs": {
+    "css": "dist/tokens/tokens.css",
+    "typescript": "dist/tokens/tokens.ts",
+    "gpuiKit": "dist/themes/gpui-kit.json",
+    "dioxusTheme": "dist/themes/dx-components-forge.css"
+  },
+  "items": [
+    {
+      "id": "badge",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Badge",
+      "dependencies": [],
+      "files": { "dioxus": ["adapters/dioxus/components/badge.rs"] }
+    },
+    {
+      "id": "button",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Button",
+      "dependencies": [],
+      "files": {
+        "dioxus": ["adapters/dioxus/components/button.rs"],
+        "react": ["adapters/react/components/button.tsx"]
+      }
+    },
+    {
+      "id": "card",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Card",
+      "dependencies": [],
+      "files": { "dioxus": ["adapters/dioxus/components/card.rs"] }
+    },
+    {
+      "id": "dialog",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Dialog",
+      "dependencies": [],
+      "files": { "dioxus": ["adapters/dioxus/components/dialog.rs"] }
+    },
+    {
+      "id": "input",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Input",
+      "dependencies": [],
+      "files": {
+        "dioxus": ["adapters/dioxus/components/input.rs"],
+        "react": ["adapters/react/components/input.tsx"]
+      }
+    },
+    {
+      "id": "command-palette",
+      "kind": "block",
+      "category": "saas",
+      "description": "Command Palette",
+      "dependencies": ["badge", "dialog", "input"],
+      "files": { "dioxus": ["adapters/dioxus/components/command_palette.rs"] }
+    },
+    {
+      "id": "data-table",
+      "kind": "block",
+      "category": "data",
+      "description": "Data Table",
+      "dependencies": ["button", "input"],
+      "files": { "react": ["adapters/react/components/data-table.tsx"] }
+    },
+    {
+      "id": "forge-aurora",
+      "kind": "shader",
+      "category": "effects",
+      "description": "Aurora Shader",
+      "dependencies": [],
+      "files": { "wgsl": ["core/shaders/forge-aurora.wgsl"] }
+    }
+  ]
+}"#;
+        fs::write(root.join("core/registry.json"), registry_json).unwrap();
+        root
+    }
+
+    fn extract_tool_text(resp: &Json) -> &str {
+        resp.get("result")
+            .and_then(|r| r.get("content"))
+            .and_then(Json::as_array)
+            .and_then(|a| a.first())
+            .and_then(|c| c.get("text"))
+            .and_then(Json::as_str)
+            .expect("tool content text")
+    }
+
     #[test]
-    fn mcp_initialize_ping_notification_and_tools_list() {
+    fn mcp_initialize_negotiates_protocol_version_ping_and_tools_list() {
         let ws = make_temp_dir("anvil_mcp_init");
-        let server = McpServer::new(repo_root(), ws.clone()).expect("server init");
+        let server = McpServer::new(repo_root(), ws.clone(), false).expect("server init");
 
         let input = concat!(
-            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#,
+            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":101,"method":"initialize","params":{"protocolVersion":"2099-01-01"}}"#,
             "\n",
             r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
             "\n",
@@ -773,36 +1055,40 @@ mod tests {
 
         let out_str = String::from_utf8(out_buf).expect("utf8 output");
         let lines: Vec<&str> = out_str.lines().collect();
-        // notifications/initialized must emit no response -> exactly 3 lines
-        assert_eq!(lines.len(), 3, "unexpected output lines: {lines:?}");
+        // notifications/initialized must emit no response -> exactly 4 lines
+        assert_eq!(lines.len(), 4, "unexpected output lines: {lines:?}");
 
-        let init_resp = parse_json(lines[0]).expect("parse init response");
+        let init_2025 = parse_json(lines[0]).expect("parse init 2025");
         assert_eq!(
-            init_resp
+            init_2025
+                .get("result")
+                .and_then(|r| r.get("protocolVersion"))
+                .and_then(Json::as_str),
+            Some("2025-03-26")
+        );
+        assert_eq!(
+            init_2025
+                .get("result")
+                .and_then(|r| r.get("serverInfo"))
+                .and_then(|s| s.get("version"))
+                .and_then(Json::as_str),
+            Some("0.5.0")
+        );
+
+        let init_fallback = parse_json(lines[1]).expect("parse init fallback");
+        assert_eq!(
+            init_fallback
                 .get("result")
                 .and_then(|r| r.get("protocolVersion"))
                 .and_then(Json::as_str),
             Some("2024-11-05")
         );
-        assert!(init_resp
-            .get("result")
-            .and_then(|r| r.get("capabilities"))
-            .and_then(|c| c.get("tools"))
-            .is_some());
-        assert_eq!(
-            init_resp
-                .get("result")
-                .and_then(|r| r.get("serverInfo"))
-                .and_then(|s| s.get("version"))
-                .and_then(Json::as_str),
-            Some("0.4.0")
-        );
 
-        let ping_resp = parse_json(lines[1]).expect("parse ping");
+        let ping_resp = parse_json(lines[2]).expect("parse ping");
         assert!(ping_resp.get("result").is_some());
         assert!(ping_resp.get("error").is_none());
 
-        let list_resp = parse_json(lines[2]).expect("parse tools/list");
+        let list_resp = parse_json(lines[3]).expect("parse tools/list");
         assert_eq!(
             list_resp.get("id").and_then(Json::as_str),
             Some("list-1")
@@ -825,103 +1111,75 @@ mod tests {
                 "install_asset"
             ]
         );
+        assert!(tools[3]
+            .get("inputSchema")
+            .and_then(|s| s.get("properties"))
+            .and_then(|p| p.get("overwrite"))
+            .is_some());
 
         let _ = fs::remove_dir_all(&ws);
     }
 
     #[test]
-    fn mcp_list_assets_get_asset_and_get_theme_tokens() {
-        let ws = make_temp_dir("anvil_mcp_read");
-        let server = McpServer::new(repo_root(), ws.clone()).expect("server init");
+    fn mcp_list_assets_get_asset_and_get_theme_tokens_included_themes() {
+        let ws = make_temp_dir("anvil_mcp_read_ws");
+        let real_server = McpServer::new(repo_root(), ws.clone(), false).expect("real server init");
 
-        // 1. list_assets (all + filtered by category)
+        // 1. list_assets against live 24-item registry
         let list_all_req =
             r#"{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"list_assets","arguments":{}}}"#;
-        let list_all_resp = parse_json(&server.handle_line(list_all_req).unwrap()).unwrap();
-        let list_all_text = list_all_resp
-            .get("result")
-            .and_then(|r| r.get("content"))
-            .and_then(Json::as_array)
-            .and_then(|a| a.first())
-            .and_then(|c| c.get("text"))
-            .and_then(Json::as_str)
-            .unwrap();
-        let list_all_payload = parse_json(list_all_text).unwrap();
+        let list_all_resp = parse_json(&real_server.handle_line(list_all_req).unwrap()).unwrap();
+        let list_all_payload = parse_json(extract_tool_text(&list_all_resp)).unwrap();
         assert_eq!(
             list_all_payload.get("count"),
             Some(&Json::Number("24".to_string()))
         );
 
         let list_data_req = r#"{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"list_assets","arguments":{"category":"data"}}}"#;
-        let list_data_resp = parse_json(&server.handle_line(list_data_req).unwrap()).unwrap();
-        let list_data_text = list_data_resp
-            .get("result")
-            .and_then(|r| r.get("content"))
-            .and_then(Json::as_array)
-            .and_then(|a| a.first())
-            .and_then(|c| c.get("text"))
-            .and_then(Json::as_str)
-            .unwrap();
-        let list_data_payload = parse_json(list_data_text).unwrap();
+        let list_data_resp = parse_json(&real_server.handle_line(list_data_req).unwrap()).unwrap();
+        let list_data_payload = parse_json(extract_tool_text(&list_data_resp)).unwrap();
         assert_eq!(
             list_data_payload.get("count"),
             Some(&Json::Number("2".to_string()))
         );
 
-        // 2. get_asset
+        // 2. get_asset against v0.5.0 per-component fixture
+        let fixture = make_fixture_repo("anvil_mcp_read_fixture");
+        let fx_server = McpServer::new(fixture.clone(), ws.clone(), false).expect("fx server");
+
         let get_req = r#"{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"get_asset","arguments":{"id":"button","lang":"dioxus"}}}"#;
-        let get_resp = parse_json(&server.handle_line(get_req).unwrap()).unwrap();
-        let get_text = get_resp
-            .get("result")
-            .and_then(|r| r.get("content"))
-            .and_then(Json::as_array)
-            .and_then(|a| a.first())
-            .and_then(|c| c.get("text"))
-            .and_then(Json::as_str)
-            .unwrap();
-        let get_payload = parse_json(get_text).unwrap();
+        let get_resp = parse_json(&fx_server.handle_line(get_req).unwrap()).unwrap();
+        let get_payload = parse_json(extract_tool_text(&get_resp)).unwrap();
         let dioxus_src = get_payload
             .get("files")
             .and_then(|f| f.get("dioxus"))
-            .and_then(|d| d.get("adapters/dioxus/primitives.rs"))
+            .and_then(|d| d.get("adapters/dioxus/components/button.rs"))
             .and_then(Json::as_str)
             .unwrap();
         assert!(dioxus_src.contains("pub fn Button"));
 
         let get_react_req = r#"{"jsonrpc":"2.0","id":120,"method":"tools/call","params":{"name":"get_asset","arguments":{"id":"button","lang":"react"}}}"#;
-        let get_react_resp = parse_json(&server.handle_line(get_react_req).unwrap()).unwrap();
-        let get_react_text = get_react_resp
-            .get("result")
-            .and_then(|r| r.get("content"))
-            .and_then(Json::as_array)
-            .and_then(|a| a.first())
-            .and_then(|c| c.get("text"))
-            .and_then(Json::as_str)
-            .unwrap();
-        let get_react_payload = parse_json(get_react_text).unwrap();
+        let get_react_resp = parse_json(&fx_server.handle_line(get_react_req).unwrap()).unwrap();
+        let get_react_payload = parse_json(extract_tool_text(&get_react_resp)).unwrap();
         let react_src = get_react_payload
             .get("files")
             .and_then(|f| f.get("react"))
-            .and_then(|d| d.get("adapters/react/primitives.tsx"))
+            .and_then(|d| d.get("adapters/react/components/button.tsx"))
             .and_then(Json::as_str)
             .unwrap();
         assert!(react_src.contains("export function Button"));
 
-        // 3. get_theme_tokens (json + css)
+        // 3. get_theme_tokens (json, multi-theme outputs, dioxusTheme)
         let tok_json_req = r#"{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"get_theme_tokens","arguments":{"theme":"obsidian"}}}"#;
-        let tok_json_resp = parse_json(&server.handle_line(tok_json_req).unwrap()).unwrap();
-        let tok_json_text = tok_json_resp
-            .get("result")
-            .and_then(|r| r.get("content"))
-            .and_then(Json::as_array)
-            .and_then(|a| a.first())
-            .and_then(|c| c.get("text"))
-            .and_then(Json::as_str)
-            .unwrap();
-        let tok_payload = parse_json(tok_json_text).unwrap();
+        let tok_json_resp = parse_json(&real_server.handle_line(tok_json_req).unwrap()).unwrap();
+        let tok_payload = parse_json(extract_tool_text(&tok_json_resp)).unwrap();
         assert_eq!(
             tok_payload.get("theme").and_then(Json::as_str),
             Some("obsidian")
+        );
+        assert_eq!(
+            tok_payload.get("includedThemes").and_then(Json::as_array),
+            Some(&vec![Json::Str("obsidian".to_string())][..])
         );
         assert!(tok_payload
             .get("tokens")
@@ -929,31 +1187,54 @@ mod tests {
             .and_then(|m| m.get("dark"))
             .is_some());
 
-        let tok_css_req = r#"{"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"get_theme_tokens","arguments":{"theme":"forge","format":"css"}}}"#;
-        let tok_css_resp = parse_json(&server.handle_line(tok_css_req).unwrap()).unwrap();
-        let tok_css_text = tok_css_resp
-            .get("result")
-            .and_then(|r| r.get("content"))
-            .and_then(Json::as_array)
-            .and_then(|a| a.first())
-            .and_then(|c| c.get("text"))
-            .and_then(Json::as_str)
-            .unwrap();
-        let tok_css_payload = parse_json(tok_css_text).unwrap();
-        assert!(tok_css_payload
-            .get("content")
-            .and_then(Json::as_str)
-            .unwrap()
-            .contains("--av-primary"));
+        for fmt in ["css", "ts", "gpuiKit"] {
+            let req = format!(
+                r#"{{"jsonrpc":"2.0","id":14,"method":"tools/call","params":{{"name":"get_theme_tokens","arguments":{{"theme":"forge","format":"{fmt}"}}}}}}"#
+            );
+            let resp = parse_json(&real_server.handle_line(&req).unwrap()).unwrap();
+            let payload = parse_json(extract_tool_text(&resp)).unwrap();
+            let included: Vec<&str> = payload
+                .get("includedThemes")
+                .and_then(Json::as_array)
+                .expect("includedThemes")
+                .iter()
+                .filter_map(Json::as_str)
+                .collect();
+            assert_eq!(included, vec!["forge", "vellum", "obsidian"]);
+        }
 
+        let dx_forge_req = r#"{"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"get_theme_tokens","arguments":{"theme":"forge","format":"dioxusTheme"}}}"#;
+        let dx_forge_resp = parse_json(&real_server.handle_line(dx_forge_req).unwrap()).unwrap();
+        assert_eq!(
+            dx_forge_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&Json::Bool(false))
+        );
+        let dx_forge_payload = parse_json(extract_tool_text(&dx_forge_resp)).unwrap();
+        assert_eq!(
+            dx_forge_payload
+                .get("includedThemes")
+                .and_then(Json::as_array),
+            Some(&vec![Json::Str("forge".to_string())][..])
+        );
+
+        let dx_obs_req = r#"{"jsonrpc":"2.0","id":16,"method":"tools/call","params":{"name":"get_theme_tokens","arguments":{"theme":"obsidian","format":"dioxusTheme"}}}"#;
+        let dx_obs_resp = parse_json(&real_server.handle_line(dx_obs_req).unwrap()).unwrap();
+        assert_eq!(
+            dx_obs_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&Json::Bool(true))
+        );
+
+        let _ = fs::remove_dir_all(&fixture);
         let _ = fs::remove_dir_all(&ws);
     }
 
     #[test]
-    fn mcp_install_asset_succeeds_inside_workspace_root() {
+    fn mcp_install_asset_mod_rs_and_overwrite_semantics() {
+        let fixture = make_fixture_repo("anvil_mcp_install_fixture");
         let ws = make_temp_dir("anvil_mcp_install_ok");
-        let server = McpServer::new(repo_root(), ws.clone()).expect("server init");
+        let server = McpServer::new(fixture.clone(), ws.clone(), false).expect("server init");
 
+        // Install dioxus command-palette (generates mod.rs)
         let req = r#"{"jsonrpc":"2.0","id":20,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"command-palette","lang":"dioxus","out_dir":"src/ui"}}}"#;
         let resp = parse_json(&server.handle_line(req).unwrap()).unwrap();
         assert_eq!(
@@ -962,20 +1243,53 @@ mod tests {
         );
 
         let ui_dir = ws.join("src").join("ui");
-        assert!(ui_dir.join("blocks.rs").is_file());
-        assert!(ui_dir.join("primitives.rs").is_file());
+        assert!(ui_dir.join("command_palette.rs").is_file());
+        assert!(ui_dir.join("dialog.rs").is_file());
+        assert!(ui_dir.join("badge.rs").is_file());
+        assert!(ui_dir.join("input.rs").is_file());
         assert!(ui_dir.join("anvil.css").is_file());
         assert!(ui_dir.join("tokens.css").is_file());
 
-        let react_req = r#"{"jsonrpc":"2.0","id":22,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"data-table","lang":"react","out_dir":"src/react-ui"}}}"#;
+        let mod_rs = fs::read_to_string(ui_dir.join("mod.rs")).expect("mod.rs generated");
+        assert!(mod_rs.contains("pub mod badge;"));
+        assert!(mod_rs.contains("pub mod command_palette;"));
+        assert!(mod_rs.contains("pub mod dialog;"));
+        assert!(mod_rs.contains("pub mod input;"));
+        assert!(mod_rs.contains("pub use command_palette::*;"));
+
+        // Re-install into same dir with overwrite=false (default) -> refused
+        let dup_req = r#"{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"card","lang":"dioxus","out_dir":"src/ui"}}}"#;
+        let dup_resp = parse_json(&server.handle_line(dup_req).unwrap()).unwrap();
+        assert_eq!(
+            dup_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&Json::Bool(true))
+        );
+        assert!(extract_tool_text(&dup_resp).contains("--force"));
+        assert!(!ui_dir.join("card.rs").exists());
+
+        // Re-install with overwrite=true -> succeeds and preserves existing mod.rs entries
+        let force_req = r#"{"jsonrpc":"2.0","id":22,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"card","lang":"dioxus","out_dir":"src/ui","overwrite":true}}}"#;
+        let force_resp = parse_json(&server.handle_line(force_req).unwrap()).unwrap();
+        assert_eq!(
+            force_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&Json::Bool(false))
+        );
+        let updated_mod = fs::read_to_string(ui_dir.join("mod.rs")).expect("updated mod.rs");
+        assert!(updated_mod.contains("pub mod card;"));
+        assert!(updated_mod.contains("pub mod command_palette;"));
+        assert!(updated_mod.contains("pub use card::*;"));
+
+        // React install
+        let react_req = r#"{"jsonrpc":"2.0","id":23,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"data-table","lang":"react","out_dir":"src/react-ui"}}}"#;
         let react_resp = parse_json(&server.handle_line(react_req).unwrap()).unwrap();
         assert_eq!(
             react_resp.get("result").and_then(|r| r.get("isError")),
             Some(&Json::Bool(false))
         );
         let react_dir = ws.join("src").join("react-ui");
-        assert!(react_dir.join("blocks.tsx").is_file());
-        assert!(react_dir.join("primitives.tsx").is_file());
+        assert!(react_dir.join("data-table.tsx").is_file());
+        assert!(react_dir.join("button.tsx").is_file());
+        assert!(react_dir.join("input.tsx").is_file());
         assert!(react_dir.join("anvil.css").is_file());
         assert!(react_dir.join("tokens.css").is_file());
         assert!(react_dir.join("tokens.ts").is_file());
@@ -984,7 +1298,7 @@ mod tests {
         let inner_abs = ws.join("vendor").join("shaders");
         let abs_str = inner_abs.to_string_lossy().replace('\\', "\\\\");
         let abs_req = format!(
-            r#"{{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{{"name":"install_asset","arguments":{{"id":"forge-aurora","lang":"wgsl","out_dir":"{abs_str}"}}}}}}"#
+            r#"{{"jsonrpc":"2.0","id":24,"method":"tools/call","params":{{"name":"install_asset","arguments":{{"id":"forge-aurora","lang":"wgsl","out_dir":"{abs_str}"}}}}}}"#
         );
         let abs_resp = parse_json(&server.handle_line(&abs_req).unwrap()).unwrap();
         assert_eq!(
@@ -994,41 +1308,51 @@ mod tests {
         assert!(inner_abs.join("forge-aurora.wgsl").is_file());
 
         let _ = fs::remove_dir_all(&ws);
+        let _ = fs::remove_dir_all(&fixture);
     }
 
     #[test]
-    fn mcp_install_asset_rejects_traversal_and_escaping_absolute_paths() {
+    fn mcp_install_asset_rejects_unc_drive_relative_traversal_and_self_install() {
         let parent_dir = make_temp_dir("anvil_mcp_escape_parent");
         let ws = parent_dir.join("workspace");
         let outside = parent_dir.join("outside");
         fs::create_dir_all(&ws).unwrap();
         fs::create_dir_all(&outside).unwrap();
 
-        let server = McpServer::new(repo_root(), ws.clone()).expect("server init");
+        let server = McpServer::new(repo_root(), ws.clone(), false).expect("server init");
 
-        // 1. Relative `..` traversal
-        let req_dotdot = r#"{"jsonrpc":"2.0","id":30,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"button","lang":"dioxus","out_dir":"../outside"}}}"#;
-        let resp_dotdot = parse_json(&server.handle_line(req_dotdot).unwrap()).unwrap();
-        assert_eq!(
-            resp_dotdot.get("result").and_then(|r| r.get("isError")),
-            Some(&Json::Bool(true))
-        );
-        assert!(!outside.join("primitives.rs").exists());
-
-        // 2. Nested `..` even if resolving inside workspace
-        let req_nested_dotdot = r#"{"jsonrpc":"2.0","id":31,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"button","lang":"dioxus","out_dir":"a/../b"}}}"#;
-        let resp_nested = parse_json(&server.handle_line(req_nested_dotdot).unwrap()).unwrap();
-        assert_eq!(
-            resp_nested.get("result").and_then(|r| r.get("isError")),
-            Some(&Json::Bool(true))
-        );
+        // 1. Lexical UNC / verbatim / drive-relative rejections (zero SMB probe)
+        for bad_path in [
+            r"\\host\share\out",
+            "//host/share/out",
+            r"\\?\C:\temp\out",
+            "C:relative",
+            "../outside",
+            "a/../b",
+        ] {
+            assert!(
+                confine_out_dir(&ws, bad_path).is_err(),
+                "expected confine_out_dir to reject '{bad_path}'"
+            );
+            let escaped_json = bad_path.replace('\\', "\\\\");
+            let req = format!(
+                r#"{{"jsonrpc":"2.0","id":30,"method":"tools/call","params":{{"name":"install_asset","arguments":{{"id":"forge-aurora","lang":"wgsl","out_dir":"{escaped_json}"}}}}}}"#
+            );
+            let resp = parse_json(&server.handle_line(&req).unwrap()).unwrap();
+            assert_eq!(
+                resp.get("result").and_then(|r| r.get("isError")),
+                Some(&Json::Bool(true)),
+                "expected install_asset error for '{bad_path}'"
+            );
+        }
+        assert!(!outside.join("forge-aurora.wgsl").exists());
         assert!(!ws.join("b").exists());
 
-        // 3. Escaping absolute path (existing outside directory)
+        // 2. Escaping absolute path
         let outside_escaped = outside.join("sub");
         let abs_str = outside_escaped.to_string_lossy().replace('\\', "\\\\");
         let req_abs = format!(
-            r#"{{"jsonrpc":"2.0","id":32,"method":"tools/call","params":{{"name":"install_asset","arguments":{{"id":"button","lang":"dioxus","out_dir":"{abs_str}"}}}}}}"#
+            r#"{{"jsonrpc":"2.0","id":32,"method":"tools/call","params":{{"name":"install_asset","arguments":{{"id":"forge-aurora","lang":"wgsl","out_dir":"{abs_str}"}}}}}}"#
         );
         let resp_abs = parse_json(&server.handle_line(&req_abs).unwrap()).unwrap();
         assert_eq!(
@@ -1036,9 +1360,8 @@ mod tests {
             Some(&Json::Bool(true))
         );
         assert!(!outside_escaped.exists());
-        assert!(!outside.join("primitives.rs").exists());
 
-        // 4. Symlink inside workspace pointing outside (when OS allows creating symlinks)
+        // 3. Symlink inside workspace pointing outside (when OS allows creating symlinks)
         let link_path = ws.join("escape_link");
         #[cfg(unix)]
         let symlink_created = std::os::unix::fs::symlink(&outside, &link_path).is_ok();
@@ -1046,7 +1369,7 @@ mod tests {
         let symlink_created = std::os::windows::fs::symlink_dir(&outside, &link_path).is_ok();
 
         if symlink_created {
-            let req_link = r#"{"jsonrpc":"2.0","id":33,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"button","lang":"dioxus","out_dir":"escape_link/sub"}}}"#;
+            let req_link = r#"{"jsonrpc":"2.0","id":33,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"forge-aurora","lang":"wgsl","out_dir":"escape_link/sub"}}}"#;
             let resp_link = parse_json(&server.handle_line(req_link).unwrap()).unwrap();
             assert_eq!(
                 resp_link.get("result").and_then(|r| r.get("isError")),
@@ -1055,13 +1378,34 @@ mod tests {
             assert!(!outside.join("sub").exists());
         }
 
+        // 4. Self-install block inside repo_root unless allow_self_install is enabled
+        let fixture = make_fixture_repo("anvil_mcp_self_install_guard");
+        let self_blocked = McpServer::new(fixture.clone(), fixture.clone(), false).unwrap();
+        let self_req = r#"{"jsonrpc":"2.0","id":34,"method":"tools/call","params":{"name":"install_asset","arguments":{"id":"button","lang":"dioxus","out_dir":"tmp_self_out"}}}"#;
+        let self_resp = parse_json(&self_blocked.handle_line(self_req).unwrap()).unwrap();
+        assert_eq!(
+            self_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&Json::Bool(true))
+        );
+        assert!(extract_tool_text(&self_resp).contains("--allow-self-install"));
+        assert!(!fixture.join("tmp_self_out").exists());
+
+        let self_allowed = McpServer::new(fixture.clone(), fixture.clone(), true).unwrap();
+        let allowed_resp = parse_json(&self_allowed.handle_line(self_req).unwrap()).unwrap();
+        assert_eq!(
+            allowed_resp.get("result").and_then(|r| r.get("isError")),
+            Some(&Json::Bool(false))
+        );
+        assert!(fixture.join("tmp_self_out").join("button.rs").is_file());
+
+        let _ = fs::remove_dir_all(&fixture);
         let _ = fs::remove_dir_all(&parent_dir);
     }
 
     #[test]
     fn mcp_error_handling_and_escaping_roundtrip() {
         let ws = make_temp_dir("anvil_mcp_errors");
-        let server = McpServer::new(repo_root(), ws.clone()).expect("server init");
+        let server = McpServer::new(repo_root(), ws.clone(), false).expect("server init");
 
         // Malformed JSON -> -32700
         let parse_err = parse_json(&server.handle_line("{bad json").unwrap()).unwrap();

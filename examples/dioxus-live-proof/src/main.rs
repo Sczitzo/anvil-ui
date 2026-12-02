@@ -14,7 +14,7 @@ use shader_check::validate_all_shaders;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use ui::blocks::{
-    AiChatWorkspace, AuthFlow, BentoFeatureGrid, BentoTileData, CollapsibleSidebar,
+    AiChatWorkbench, AuthFlow, BentoGrid, BentoTileData, CollapsibleSidebar,
     CommandItemData, CommandPalette, DataTable, DataTableColumnData, DataTableRowData, DatePicker,
     FileDropzone, MarketingHero, MultiStepForm, PipelineRowData, PricingGrid, PricingTierData,
     QueuedFileData, SaasDashboardShell,
@@ -24,6 +24,7 @@ use ui::primitives::{Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Car
 
 const TOKENS_CSS: &str = include_str!("../../../dist/tokens/tokens.css");
 const ANVIL_CSS: &str = include_str!("../../../core/styles/anvil.css");
+const SHOWROOM_CSS: &str = include_str!("../../../showroom/showroom.css");
 
 fn app() -> Element {
     let mut theme = use_signal(|| "forge".to_string());
@@ -93,7 +94,7 @@ fn app() -> Element {
             monthly_price: "$19".into(),
             annual_price: "$15".into(),
             summary: "Sample team tier for blocks & shaders.".into(),
-            features: vec!["All 7 Rust/Dioxus blocks".into(), "3 WGSL GPU shaders".into()],
+            features: vec!["All 12 Rust/Dioxus blocks".into(), "3 WGSL GPU shaders".into()],
             cta: "Choose Studio".into(),
             featured: true,
         },
@@ -110,7 +111,7 @@ fn app() -> Element {
 
     let pipeline_rows = vec![
         PipelineRowData {
-            artifact: "adapters/dioxus/blocks.rs".into(),
+            artifact: "adapters/dioxus/mod.rs".into(),
             target: "Dioxus 0.7 Liveview".into(),
             status: "Passing".into(),
             variant: BadgeVariant::Success,
@@ -170,7 +171,7 @@ fn app() -> Element {
         BentoTileData {
             title: "Compiled Directly From adapters/dioxus/".into(),
             badge: "Zero Drift".into(),
-            summary: "This running Rust binary includes adapters/dioxus/primitives.rs, blocks.rs, and charts.rs via #[path], proving real Dioxus 0.7 compilation.".into(),
+            summary: "This running Rust binary includes adapters/dioxus/mod.rs and its component modules via #[path], proving real Dioxus 0.7 compilation.".into(),
             wide: true,
         },
         BentoTileData {
@@ -279,6 +280,7 @@ fn app() -> Element {
                 div { class: "sr-header__inner",
                     a { class: "sr-brand", href: "#top",
                         span { "anvil-ui · Real Rust Proof" }
+                        Badge { variant: BadgeVariant::Primary, "v0.5.0" }
                     }
 
                     nav { class: "sr-nav", "aria-label": "Proof sections",
@@ -411,7 +413,7 @@ fn app() -> Element {
                         kpis: vec![
                             ("Shaders Validated".into(), format!("{passed_shaders} / {total_shaders} naga")),
                             ("Active Theme".into(), format!("{} ({mode_str})", theme())),
-                            ("Rendered Blocks".into(), "7 / 7 blocks".into()),
+                            ("Rendered Blocks".into(), "12 / 12 blocks".into()),
                         ],
                         rows: pipeline_rows,
                         onaction: move |_| {
@@ -422,7 +424,7 @@ fn app() -> Element {
                             )));
                         },
                     }
-                    AiChatWorkspace {
+                    AiChatWorkbench {
                         assistant_name: "Anvil Rust Agent".to_string(),
                         threads: vec!["Dioxus 0.7 Proof".into(), "naga WGSL Validation".into()],
                         user_prompt: last_prompt(),
@@ -508,6 +510,7 @@ fn app() -> Element {
                         }
                         FileDropzone {
                             id_prefix: "proof-dropzone".to_string(),
+                            show_demo_presets: true,
                             onchange: move |files: Vec<QueuedFileData>| {
                                 toast_state.set(Some((
                                     ToastVariant::Info,
@@ -547,7 +550,7 @@ fn app() -> Element {
                     div { class: "sr-section__head",
                         h2 { "Bento Feature Grid" }
                     }
-                    BentoFeatureGrid { tiles: bento_tiles }
+                    BentoGrid { tiles: bento_tiles }
                 }
             }
 
@@ -595,6 +598,7 @@ async fn serve_index() -> Html<String> {
     <title>anvil-ui — Real Compiled Rust Dioxus 0.7 Proof</title>
     <link rel="stylesheet" href="/assets/tokens.css" />
     <link rel="stylesheet" href="/assets/anvil.css" />
+    <link rel="stylesheet" href="/assets/showroom.css" />
   </head>
   <body>
     <div id="main"></div>
@@ -638,6 +642,12 @@ async fn main() {
             get(|| async {
                 (StatusCode::OK, [(header::CONTENT_TYPE, "text/css; charset=utf-8")], ANVIL_CSS)
             }),
+        )
+        .route(
+            "/assets/showroom.css",
+            get(|| async {
+                (StatusCode::OK, [(header::CONTENT_TYPE, "text/css; charset=utf-8")], SHOWROOM_CSS)
+            }),
         );
 
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
@@ -657,6 +667,7 @@ mod tests {
     #[tokio::test]
     async fn app_virtual_dom_builds_with_data_viz_and_tokens() {
         assert!(TOKENS_CSS.contains("--av-primary"));
+        assert!(SHOWROOM_CSS.contains(".sr-header"));
         assert!(ANVIL_CSS.contains(".av-chart-grid"));
         assert!(ANVIL_CSS.contains(".av-table-card"));
         assert!(ANVIL_CSS.contains(".av-workflow-grid"));

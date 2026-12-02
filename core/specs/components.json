@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "primitives": {
     "button": {
       "description": "Interactive trigger for actions and form submissions.",
@@ -31,7 +31,7 @@
       "variants": ["neutral", "primary", "success", "warning", "danger"]
     },
     "dialog": {
-      "description": "Modal overlay with focus trapping, backdrop dismissal, and focus restoration.",
+      "description": "Modal overlay with Escape and backdrop dismissal, accessible headings, and optional footer.",
       "slots": ["title", "description", "body", "footer"],
       "aria": {
         "role": "dialog",
@@ -81,7 +81,7 @@
       "uses": ["badge", "button", "input", "select"]
     },
     "ai-chat-workspace": {
-      "description": "AI assistant workspace with thread sidebar, collapsible reasoning disclosure, copyable code output, and live prompt composer.",
+      "description": "AI workbench (AiChatWorkbench) with thread sidebar, collapsible reasoning disclosure, copyable code output, and live prompt composer.",
       "category": "ai",
       "uses": ["badge", "button", "input"]
     },
@@ -91,7 +91,7 @@
       "uses": ["badge", "button", "card"]
     },
     "command-palette": {
-      "description": "Quick-action command modal with live search filtering, keyboard list navigation, shortcut hints, and empty state.",
+      "description": "Searchable command modal with live filtering, keyboard list navigation, shortcut hints, and empty state.",
       "category": "saas",
       "uses": ["badge", "dialog", "input"]
     },
@@ -101,7 +101,7 @@
       "uses": ["button", "card", "input", "tabs"]
     },
     "bento-feature-grid": {
-      "description": "Asymmetric 12-column showcase grid combining upstream theme bridges, contrast metrics, and CLI quickstart.",
+      "description": "Asymmetric 12-column showcase grid (BentoGrid) combining upstream theme bridges, contrast metrics, and CLI quickstart.",
       "category": "marketing",
       "uses": ["badge", "card"]
     },
@@ -121,12 +121,12 @@
       "uses": ["button", "input", "card"]
     },
     "date-picker": {
-      "description": "Accessible calendar date picker with month navigation, aria-selected days, and ISO date readout.",
+      "description": "Accessible calendar date picker with WAI-ARIA grid rows, month navigation, keyboard day movement, and ISO date readout.",
       "category": "forms",
-      "uses": ["button", "input"]
+      "uses": ["button"]
     },
     "file-dropzone": {
-      "description": "Drag-and-drop file upload surface with format/size validation and removable file queue.",
+      "description": "Drag-and-drop file upload surface with extension/size validation, sample preset triggers, and removable file queue.",
       "category": "forms",
       "uses": ["button", "badge"]
     },

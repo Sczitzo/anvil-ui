@@ -6,9 +6,10 @@
 
 ## How It Works
 
-- Runs locally over JSON-RPC 2.0 (`stdio`): protocol messages go to `stdout` and diagnostics go to `stderr`.
+- Runs locally over JSON-RPC 2.0 (`stdio`): protocol messages go to `stdout` and diagnostics go to `stderr`. Negotiates `protocolVersion` `"2024-11-05"` or `"2025-03-26"` (defaulting to `"2024-11-05"`).
 - Uses the `anvil-ui` catalog (`core/registry.json` and `dist/`) as its read-only asset source.
-- Confines all file writes from `install_asset` strictly inside `--workspace-root` (default `.`), rejecting `..` path traversal, escaping absolute paths, and symlinks that resolve outside the workspace root.
+- Confines all file writes from `install_asset` strictly inside `--workspace-root` (default `.`), lexically rejecting UNC/verbatim/device paths (`\\`, `//`, `\\?\`), drive-relative paths (`C:foo`), NUL bytes, `..` path traversal, escaping absolute paths, and symlinks that resolve outside the workspace root (or destination symlink files).
+- **Built-in self-install protection**: `install_asset` refuses to write inside the `anvil-ui` repository root unless `--allow-self-install` is explicitly passed. Set `--workspace-root` to your projects parent directory (e.g. `C:\Users\you\scratch` or `/path/to/projects`) or to a separate app repo outside `anvil-ui` rather than inside `anvil-ui` itself.
 
 ---
 
@@ -30,20 +31,22 @@ cargo build --release -p anvil-cli
 ## Command Usage
 
 ```bash
-/path/to/anvil-ui/target/release/anvil mcp --workspace-root /path/to/your-project
+/path/to/anvil-ui/target/release/anvil mcp --workspace-root /path/to/projects
 ```
 
 Or without prebuilding:
 
 ```bash
-cargo run --manifest-path /path/to/anvil-ui/Cargo.toml -p anvil-cli -- mcp --workspace-root /path/to/your-project
+cargo run --manifest-path /path/to/anvil-ui/Cargo.toml -p anvil-cli -- mcp --workspace-root /path/to/projects
 ```
+
+Pass `--allow-self-install` only if you intentionally want `install_asset` to write into a folder inside the `anvil-ui` repository itself (such as `examples/`).
 
 ---
 
 ## Client Configuration Snippets
 
-Replace `/path/to/anvil-ui` and `/path/to/your-project` with absolute paths on your machine. On Windows JSON files, use forward slashes (`C:/...`) or escaped backslashes (`C:\\...`).
+Replace `/path/to/anvil-ui` with your clone path and set `--workspace-root` to your projects parent directory (for example `/home/you/projects` or `C:\\Users\\you\\.gemini\\antigravity\\scratch`) or a target app repository outside `anvil-ui`. On Windows JSON files, use forward slashes (`C:/...`) or escaped backslashes (`C:\\...`).
 
 ### Antigravity
 
@@ -61,7 +64,7 @@ Edit Antigravity's MCP config file at:
       "args": [
         "mcp",
         "--workspace-root",
-        "/path/to/your-project"
+        "/path/to/projects"
       ]
     }
   }
@@ -78,7 +81,7 @@ Edit Antigravity's MCP config file at:
       "args": [
         "mcp",
         "--workspace-root",
-        "C:\\path\\to\\your-project"
+        "C:\\Users\\you\\scratch"
       ]
     }
   }
@@ -97,7 +100,7 @@ Add to your `claude_desktop_config.json`:
       "args": [
         "mcp",
         "--workspace-root",
-        "/path/to/your-project"
+        "/path/to/projects"
       ]
     }
   }
@@ -123,7 +126,7 @@ Add to `.cursor/mcp.json` in your project (or global Cursor MCP config):
 }
 ```
 
-> **Using `cargo run` instead of a release binary?** Set `"command": "cargo"` and `"args": ["run", "--quiet", "--manifest-path", "/path/to/anvil-ui/Cargo.toml", "-p", "anvil-cli", "--", "mcp", "--workspace-root", "/path/to/your-project"]`.
+> **Using `cargo run` instead of a release binary?** Set `"command": "cargo"` and `"args": ["run", "--quiet", "--manifest-path", "/path/to/anvil-ui/Cargo.toml", "-p", "anvil-cli", "--", "mcp", "--workspace-root", "/path/to/projects"]`.
 
 ---
 
@@ -141,18 +144,22 @@ Reads the metadata and source file contents for a single catalog item.
   - `lang` *(optional string)* — Target adapter/format (`rust`, `dioxus`, `react`, `css`, `wgsl`) to filter returned files.
 
 ### 3. `get_theme_tokens`
-Returns theme tokens from `core/tokens/themes.json` or generated output files.
+Returns theme tokens from `core/tokens/themes.json` or generated output files, along with `includedThemes` metadata indicating which theme(s) are contained in the returned payload:
+- `json`: returns only the requested `theme` (`includedThemes: ["<theme>"]`).
+- Multi-theme outputs (`css`, `rust`, `typescript`, `python`, `go`, `swift`, `kotlin`, `csharp`, `gpuiKit`): return all 3 presets (`includedThemes: ["forge", "vellum", "obsidian"]`).
+- `dioxusTheme`: contains only `forge` (`includedThemes: ["forge"]`); requesting `vellum` or `obsidian` with `format: "dioxusTheme"` returns an explicit error.
 - **Arguments**:
   - `theme` *(required string)* — Theme preset name (`forge`, `vellum`, or `obsidian`).
   - `format` *(optional string)* — Output format (`json`, `css`, `rust`, `typescript`, `python`, `go`, `swift`, `kotlin`, `csharp`, `gpuiKit`, `dioxusTheme`; defaults to `json`).
 
 ### 4. `install_asset`
-Copies an asset's source files (plus transitive dependencies) into a directory inside `--workspace-root`:
-- `dioxus` installs also copy `anvil.css` and `tokens.css`.
-- `react` installs copy standalone `.tsx` module(s) plus `anvil.css`, `tokens.css`, and `tokens.ts`.
+Copies an asset's per-component source files (plus transitive dependencies) into a directory inside `--workspace-root`:
+- `dioxus` installs copy `adapters/dioxus/components/<snake_id>.rs` modules, `anvil.css`, and `tokens.css`, and automatically generate or update `mod.rs` (`pub mod ...;` + `pub use ...::*;`).
+- `react` installs copy standalone `adapters/react/components/<id>.tsx` module(s) plus `anvil.css`, `tokens.css`, and `tokens.ts`.
 - `css` installs also copy `tokens.css`.
 - **Arguments**:
   - `id` *(required string)* — Catalog item ID to install.
   - `lang` *(required string)* — Target language/format (`rust`, `dioxus`, `react`, `css`, or `wgsl`).
-  - `out_dir` *(required string)* — Relative destination directory inside `--workspace-root` (e.g. `src/anvil`, `src/ui`, or `assets/shaders`).
-- **Workspace confinement**: Paths containing `..`, absolute paths outside `--workspace-root`, or symlinks pointing outside `--workspace-root` are rejected before any file is written.
+  - `out_dir` *(required string)* — Relative destination directory inside `--workspace-root` (e.g. `my-app/src/anvil`, `my-app/src/ui`, or `my-app/assets/shaders`).
+  - `overwrite` *(optional boolean, default `false`)* — Set `true` to replace existing destination files (matching CLI `--force`); by default, `install_asset` fails without partial writes if any target file already exists.
+- **Safety guarantees**: Refuses writes inside the `anvil-ui` repository root unless `--allow-self-install` is set, and rejects `..`, UNC/verbatim/drive-relative paths, NUL bytes, escaping absolute paths, and symlinks before writing any file.

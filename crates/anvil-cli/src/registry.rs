@@ -163,14 +163,61 @@ impl<'a> Parser<'a> {
 
     fn parse_number(&mut self) -> Result<Json, String> {
         let start = self.pos;
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            if b.is_ascii_digit() || matches!(b, b'-' | b'+' | b'.' | b'e' | b'E') {
+        if self.bytes.get(self.pos) == Some(&b'-') {
+            self.pos += 1;
+        }
+        match self.bytes.get(self.pos).copied() {
+            Some(b'0') => {
                 self.pos += 1;
-            } else {
-                break;
+                if matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                    return Err(format!("Invalid leading zero in number at byte {start}"));
+                }
+            }
+            Some(b'1'..=b'9') => {
+                self.pos += 1;
+                while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                    self.pos += 1;
+                }
+            }
+            _ => return Err(format!("Invalid JSON number at byte {start}")),
+        }
+
+        if self.bytes.get(self.pos) == Some(&b'.') {
+            self.pos += 1;
+            if !matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                return Err(format!(
+                    "Expected digit after decimal point at byte {}",
+                    self.pos
+                ));
+            }
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
             }
         }
+
+        if matches!(self.bytes.get(self.pos), Some(b'e' | b'E')) {
+            self.pos += 1;
+            if matches!(self.bytes.get(self.pos), Some(b'+' | b'-')) {
+                self.pos += 1;
+            }
+            if !matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                return Err(format!("Expected digit in exponent at byte {}", self.pos));
+            }
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+        }
+
+        if matches!(
+            self.bytes.get(self.pos),
+            Some(b'0'..=b'9' | b'.' | b'e' | b'E' | b'+' | b'-')
+        ) {
+            return Err(format!(
+                "Unexpected numeric character '{}' at byte {}",
+                self.bytes[self.pos] as char, self.pos
+            ));
+        }
+
         let s = std::str::from_utf8(&self.bytes[start..self.pos]).map_err(|e| e.to_string())?;
         Ok(Json::Number(s.to_string()))
     }
@@ -211,12 +258,36 @@ impl<'a> Parser<'a> {
                     b't' => out.push('\t'),
                     b'u' => {
                         let code = self.parse_hex4()?;
-                        let ch = char::from_u32(code as u32)
-                            .ok_or_else(|| format!("Invalid unicode scalar {code:#x}"))?;
+                        let ch = if (0xD800..=0xDBFF).contains(&code) {
+                            if self.bytes.get(self.pos..self.pos + 2) != Some(b"\\u") {
+                                return Err(format!(
+                                    "Unpaired high UTF-16 surrogate \\u{code:04x}"
+                                ));
+                            }
+                            self.pos += 2;
+                            let low = self.parse_hex4()?;
+                            if !(0xDC00..=0xDFFF).contains(&low) {
+                                return Err(format!(
+                                    "Invalid low UTF-16 surrogate \\u{low:04x} after \\u{code:04x}"
+                                ));
+                            }
+                            let combined = 0x10000
+                                + (((code as u32 - 0xD800) << 10) | (low as u32 - 0xDC00));
+                            char::from_u32(combined).ok_or_else(|| {
+                                format!("Invalid combined unicode scalar {combined:#x}")
+                            })?
+                        } else if (0xDC00..=0xDFFF).contains(&code) {
+                            return Err(format!("Unpaired low UTF-16 surrogate \\u{code:04x}"));
+                        } else {
+                            char::from_u32(code as u32)
+                                .ok_or_else(|| format!("Invalid unicode scalar {code:#x}"))?
+                        };
                         out.push(ch);
                     }
                     _ => return Err(format!("Unsupported escape \\{}", esc as char)),
                 }
+            } else if b < 0x20 {
+                return Err(format!("Unescaped control character {b:#x} in string"));
             } else {
                 let slice = std::str::from_utf8(&self.bytes[self.pos - 1..])
                     .map_err(|e| e.to_string())?;
@@ -313,11 +384,11 @@ fn expected_dioxus_symbol(id: &str) -> &'static str {
         "toast" => "pub fn Toast",
         "marketing-hero" => "pub fn MarketingHero",
         "saas-dashboard-shell" => "pub fn SaasDashboardShell",
-        "ai-chat-workspace" => "pub fn AiChatWorkspace",
+        "ai-chat-workspace" => "pub fn AiChatWorkbench",
         "pricing-grid" => "pub fn PricingGrid",
         "command-palette" => "pub fn CommandPalette",
         "auth-flow" => "pub fn AuthFlow",
-        "bento-feature-grid" => "pub fn BentoFeatureGrid",
+        "bento-feature-grid" => "pub fn BentoGrid",
         "chart-suite" => "pub fn BarChart",
         "data-table" => "pub fn DataTable",
         "multi-step-form" => "pub fn MultiStepForm",
@@ -541,4 +612,41 @@ pub fn find_repo_root(start: &Path) -> Option<PathBuf> {
         cur = dir.parent();
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_decodes_utf16_surrogate_pairs_and_rejects_unpaired() {
+        let parsed = parse_json(r#"{"emoji":"\uD83D\uDE00","text":"hi\u0021"}"#).expect("valid");
+        assert_eq!(parsed.get("emoji").and_then(Json::as_str), Some("😀"));
+        assert_eq!(parsed.get("text").and_then(Json::as_str), Some("hi!"));
+
+        assert!(parse_json(r#""\uD83D""#).is_err());
+        assert!(parse_json(r#""\uD83D\u0041""#).is_err());
+        assert!(parse_json(r#""\uDE00""#).is_err());
+    }
+
+    #[test]
+    fn json_enforces_strict_rfc8259_numbers() {
+        for valid in ["0", "-0", "42", "-3.14", "1e10", "2.5E-3", "6.02e+23"] {
+            assert_eq!(
+                parse_json(valid),
+                Ok(Json::Number(valid.to_string())),
+                "expected valid number {valid}"
+            );
+        }
+
+        for invalid in [
+            "---+++", "-", "-.", "01", "-01", "1.", "1e", "1e+", "1e-", "+1", ".5", "1.2.3",
+            "1-2",
+        ] {
+            assert!(
+                parse_json(invalid).is_err(),
+                "expected rejection for invalid JSON number '{invalid}'"
+            );
+        }
+    }
 }

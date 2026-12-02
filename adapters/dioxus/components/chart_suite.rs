@@ -1,5 +1,5 @@
-//! Copy-and-own Dioxus 0.7 accessible SVG chart components (`BarChart`, `LineChart`, `DonutChart`)
-//! styled by `core/styles/anvil.css` and `var(--av-*)` design tokens.
+//! Accessible SVG chart suite (`BarChart`, `LineChart`, `DonutChart`) styled by `core/styles/anvil.css`
+//! and `var(--av-*)` design tokens.
 
 use dioxus::prelude::*;
 
@@ -23,9 +23,15 @@ fn sanitize_value(v: f64) -> f64 {
     }
 }
 
+fn sanitize_non_negative(v: f64) -> f64 {
+    sanitize_value(v).max(0.0)
+}
+
 fn format_number(v: f64) -> String {
-    let clean = sanitize_value(v);
-    if (clean - clean.round()).abs() < 1e-9 {
+    let clean = sanitize_non_negative(v);
+    if clean.abs() < 1e-9 {
+        "0".to_string()
+    } else if (clean - clean.round()).abs() < 1e-9 {
         format!("{:.0}", clean)
     } else {
         let s = format!("{clean:.2}");
@@ -33,23 +39,65 @@ fn format_number(v: f64) -> String {
     }
 }
 
+fn is_valid_css_var(s: &str) -> bool {
+    let Some(inner) = s
+        .strip_prefix("var(--av-")
+        .and_then(|rest| rest.strip_suffix(')'))
+    else {
+        return false;
+    };
+    !inner.is_empty()
+        && inner
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+fn is_valid_hex_color(s: &str) -> bool {
+    let Some(hex) = s.strip_prefix('#') else {
+        return false;
+    };
+    matches!(hex.len(), 3 | 4 | 6 | 8) && hex.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn is_valid_named_color(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphabetic())
+}
+
+fn is_valid_css_color(s: &str) -> bool {
+    is_valid_css_var(s) || is_valid_hex_color(s) || is_valid_named_color(s)
+}
+
 fn resolve_color(color: Option<&str>, index: usize) -> String {
-    match color {
-        Some(c) if !c.trim().is_empty() => c.trim().to_string(),
+    match color.map(str::trim) {
+        Some(c) if is_valid_css_color(c) => c.to_string(),
         _ => default_token(index).to_string(),
     }
 }
 
+fn is_activate_key(evt: &KeyboardEvent) -> bool {
+    matches!(evt.key(), Key::Enter) || matches!(evt.key(), Key::Character(ref ch) if ch == " ")
+}
+
 fn select_on_key(evt: KeyboardEvent, mut selected_idx: Signal<Option<usize>>, idx: usize) {
-    match evt.key() {
-        Key::Enter | Key::Character(_)
-            if matches!(evt.key(), Key::Enter)
-                || matches!(evt.key(), Key::Character(ref ch) if ch == " ") =>
-        {
-            evt.prevent_default();
-            selected_idx.set(Some(idx));
-        }
-        _ => {}
+    if is_activate_key(&evt) {
+        evt.prevent_default();
+        selected_idx.set(Some(idx));
+    }
+}
+
+fn toggle_selection(mut selected_idx: Signal<Option<usize>>, idx: usize) {
+    let next = if selected_idx() == Some(idx) {
+        None
+    } else {
+        Some(idx)
+    };
+    selected_idx.set(next);
+}
+
+fn toggle_on_key(evt: KeyboardEvent, selected_idx: Signal<Option<usize>>, idx: usize) {
+    if is_activate_key(&evt) {
+        evt.prevent_default();
+        toggle_selection(selected_idx, idx);
     }
 }
 
@@ -136,6 +184,7 @@ fn chart_legend(
     entries: Vec<(String, String, String)>,
     active_idx: Option<usize>,
     mut selected_idx: Signal<Option<usize>>,
+    toggle_mode: bool,
 ) -> Element {
     rsx! {
         ul { class: "av-chart__legend",
@@ -148,8 +197,18 @@ fn chart_legend(
                                 r#type: "button",
                                 class: if is_selected { "av-chart__legend-btn is-selected" } else { "av-chart__legend-btn" },
                                 "aria-pressed": "{is_selected}",
-                                onclick: move |_| selected_idx.set(Some(i)),
-                                onfocus: move |_| selected_idx.set(Some(i)),
+                                onclick: move |_| {
+                                    if toggle_mode {
+                                        toggle_selection(selected_idx, i);
+                                    } else {
+                                        selected_idx.set(Some(i));
+                                    }
+                                },
+                                onfocus: move |_| {
+                                    if !toggle_mode {
+                                        selected_idx.set(Some(i));
+                                    }
+                                },
                                 span { class: "av-chart__swatch", style: "background-color: {fill};", "aria-hidden": "true" }
                                 span { class: "av-chart__legend-label", "{label}" }
                                 span { class: "av-chart__legend-val av-tabular", "{val_str}" }
@@ -215,7 +274,7 @@ pub fn BarChart(
 
     let max_val = data
         .iter()
-        .map(|d| sanitize_value(d.value).max(0.0))
+        .map(|d| sanitize_non_negative(d.value))
         .fold(0.0_f64, f64::max)
         .max(1.0);
 
@@ -259,7 +318,7 @@ pub fn BarChart(
                 {cartesian_grid_lines(width, pad_left, pad_right, pad_top, plot_h, max_val, &unit)}
                 for (i, datum) in data.iter().enumerate() {
                     {
-                        let val = sanitize_value(datum.value).max(0.0);
+                        let val = sanitize_non_negative(datum.value);
                         let bar_h = (val / max_val) * plot_h;
                         let x = pad_left + slot_w * (i as f64) + (slot_w - bar_w) / 2.0;
                         let y = pad_top + plot_h - bar_h;
@@ -311,7 +370,7 @@ pub fn BarChart(
                     }
                 }
             }
-            {chart_legend(legend_entries, active_idx, selected_idx)}
+            {chart_legend(legend_entries, active_idx, selected_idx, false)}
         }
     }
 }
@@ -348,7 +407,7 @@ pub fn LineChart(
 
     let max_val = data
         .iter()
-        .map(|d| sanitize_value(d.value).max(0.0))
+        .map(|d| sanitize_non_negative(d.value))
         .fold(0.0_f64, f64::max)
         .max(1.0);
 
@@ -357,7 +416,7 @@ pub fn LineChart(
         .iter()
         .enumerate()
         .map(|(i, d)| {
-            let val = sanitize_value(d.value).max(0.0);
+            let val = sanitize_non_negative(d.value);
             let x = if n == 1 {
                 pad_left + plot_w / 2.0
             } else {
@@ -460,7 +519,7 @@ pub fn LineChart(
                     }
                 }
             }
-            {chart_legend(legend_entries, active_idx, selected_idx)}
+            {chart_legend(legend_entries, active_idx, selected_idx, false)}
         }
     }
 }
@@ -473,7 +532,7 @@ pub fn DonutChart(
     center_label: Option<String>,
     #[props(default)] unit: String,
 ) -> Element {
-    let mut selected_idx = use_signal(|| if data.is_empty() { None } else { Some(0usize) });
+    let selected_idx = use_signal(|| None::<usize>);
     let active_idx = selected_idx().filter(|&i| i < data.len());
 
     let desc_text = if description.trim().is_empty() {
@@ -482,10 +541,7 @@ pub fn DonutChart(
         description.clone()
     };
 
-    let total: f64 = data
-        .iter()
-        .map(|d| sanitize_value(d.value).max(0.0))
-        .sum();
+    let total: f64 = data.iter().map(|d| sanitize_non_negative(d.value)).sum();
 
     if data.is_empty() || total <= 0.0 {
         return rsx! {
@@ -528,7 +584,7 @@ pub fn DonutChart(
     let mut offset = 0.0_f64;
     let mut slice_offsets = Vec::with_capacity(data.len());
     for d in &data {
-        let seg_len = (sanitize_value(d.value).max(0.0) / total) * circumference;
+        let seg_len = (sanitize_non_negative(d.value) / total) * circumference;
         slice_offsets.push((seg_len, offset));
         offset += seg_len;
     }
@@ -536,22 +592,23 @@ pub fn DonutChart(
     let center_text = active_idx
         .and_then(|idx| data.get(idx))
         .map(|d| format!("{}{}", format_number(d.value), unit))
-        .or_else(|| center_label.filter(|c| !c.trim().is_empty()))
+        .or_else(|| center_label.clone().filter(|c| !c.trim().is_empty()))
         .unwrap_or_else(|| format!("{}{}", format_number(total), unit));
 
     let readout = active_idx
         .and_then(|idx| data.get(idx))
         .map(|d| {
-            let pct = (sanitize_value(d.value).max(0.0) / total) * 100.0;
-            format!("{}: {}{} ({pct:.0}%)", d.label, format_number(d.value), unit)
+            let val = sanitize_non_negative(d.value);
+            let pct = (val / total) * 100.0;
+            format!("{}: {}{} ({pct:.0}%)", d.label, format_number(val), unit)
         })
-        .unwrap_or_else(|| "Select or focus a segment to inspect its value.".to_string());
+        .unwrap_or_else(|| format!("All segments: {center_text}"));
 
     let legend_entries: Vec<(String, String, String)> = data
         .iter()
         .enumerate()
         .map(|(i, d)| {
-            let val = sanitize_value(d.value).max(0.0);
+            let val = sanitize_non_negative(d.value);
             let pct = (val / total) * 100.0;
             (
                 d.label.clone(),
@@ -589,14 +646,18 @@ pub fn DonutChart(
                     for (i, datum) in data.iter().enumerate() {
                         {
                             let (seg_len, seg_offset) = slice_offsets[i];
-                            let val = sanitize_value(datum.value).max(0.0);
+                            let val = sanitize_non_negative(datum.value);
                             let pct = (val / total) * 100.0;
                             let fill = resolve_color(datum.color.as_deref(), i);
                             let is_selected = active_idx == Some(i);
                             let cls = if is_selected { "av-chart__slice is-selected" } else { "av-chart__slice" };
                             let sw = if is_selected { "26" } else { "22" };
                             let dash = format!("{seg_len:.2} {circumference:.2}");
-                            let dash_off = format!("{:.2}", -seg_offset);
+                            let dash_off = if seg_offset.abs() < 1e-9 {
+                                "0.00".to_string()
+                            } else {
+                                format!("{:.2}", -seg_offset)
+                            };
                             let aria_lbl = format!("{}: {}{} ({pct:.0}%)", datum.label, format_number(val), unit);
                             rsx! {
                                 circle {
@@ -614,9 +675,8 @@ pub fn DonutChart(
                                     role: "button",
                                     "aria-label": "{aria_lbl}",
                                     "aria-pressed": "{is_selected}",
-                                    onclick: move |_| selected_idx.set(Some(i)),
-                                    onfocus: move |_| selected_idx.set(Some(i)),
-                                    onkeydown: move |evt| select_on_key(evt, selected_idx, i),
+                                    onclick: move |_| toggle_selection(selected_idx, i),
+                                    onkeydown: move |evt| toggle_on_key(evt, selected_idx, i),
                                     title { "{aria_lbl}" }
                                 }
                             }
@@ -631,7 +691,7 @@ pub fn DonutChart(
                         "{center_text}"
                     }
                 }
-                {chart_legend(legend_entries, active_idx, selected_idx)}
+                {chart_legend(legend_entries, active_idx, selected_idx, true)}
             }
         }
     }

@@ -5,26 +5,131 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const starterDir = import.meta.dirname;
+const repoRoot = path.resolve(starterDir, "..", "..");
 const anvilDir = path.join(starterDir, "src", "anvil");
 
-// 1. Assert all CLI-installed files exist and are non-empty.
-const expectedFiles = [
-  "anvil.css",
-  "tokens.css",
-  "tokens.ts",
-  "primitives.tsx",
-  "blocks.tsx",
-  "charts.tsx",
-];
-
-for (const fileName of expectedFiles) {
-  const fullPath = path.join(anvilDir, fileName);
-  assert.ok(fs.existsSync(fullPath), `Missing CLI-installed file: ${fullPath}`);
-  const stat = fs.statSync(fullPath);
-  assert.ok(stat.size > 0, `CLI-installed file is empty: ${fullPath}`);
+// 1. Byte-for-byte parity between src/anvil/* and repo source files, with zero legacy monoliths.
+const legacyMonoliths = ["primitives.tsx", "charts.tsx", "blocks.tsx"];
+for (const legacy of legacyMonoliths) {
+  const legacyPath = path.join(anvilDir, legacy);
+  assert.ok(
+    !fs.existsSync(legacyPath),
+    `Legacy monolith file must not exist in src/anvil/: ${legacy}`
+  );
 }
 
-// 2. Verify tokens.ts strips cleanly and imports directly in Node 24 with forge/vellum/obsidian tokens.
+const parityTargets = [
+  ["anvil.css", path.join(repoRoot, "core", "styles", "anvil.css")],
+  ["tokens.css", path.join(repoRoot, "dist", "tokens", "tokens.css")],
+  ["tokens.ts", path.join(repoRoot, "dist", "tokens", "tokens.ts")],
+  ["badge.tsx", path.join(repoRoot, "adapters", "react", "components", "badge.tsx")],
+  ["button.tsx", path.join(repoRoot, "adapters", "react", "components", "button.tsx")],
+  ["card.tsx", path.join(repoRoot, "adapters", "react", "components", "card.tsx")],
+  ["chart-suite.tsx", path.join(repoRoot, "adapters", "react", "components", "chart-suite.tsx")],
+  ["collapsible-sidebar.tsx", path.join(repoRoot, "adapters", "react", "components", "collapsible-sidebar.tsx")],
+  ["data-table.tsx", path.join(repoRoot, "adapters", "react", "components", "data-table.tsx")],
+  ["date-picker.tsx", path.join(repoRoot, "adapters", "react", "components", "date-picker.tsx")],
+  ["file-dropzone.tsx", path.join(repoRoot, "adapters", "react", "components", "file-dropzone.tsx")],
+  ["input.tsx", path.join(repoRoot, "adapters", "react", "components", "input.tsx")],
+  ["multi-step-form.tsx", path.join(repoRoot, "adapters", "react", "components", "multi-step-form.tsx")],
+  ["select.tsx", path.join(repoRoot, "adapters", "react", "components", "select.tsx")],
+];
+
+const expectedInstalledNames = new Set(parityTargets.map(([name]) => name));
+const actualInstalledNames = fs.readdirSync(anvilDir).sort();
+assert.deepEqual(
+  actualInstalledNames,
+  [...expectedInstalledNames].sort(),
+  `Unexpected or missing files in src/anvil/: got [${actualInstalledNames.join(", ")}]`
+);
+
+for (const [installedName, sourcePath] of parityTargets) {
+  const installedPath = path.join(anvilDir, installedName);
+  assert.ok(fs.existsSync(installedPath), `Missing CLI-installed file: ${installedPath}`);
+  assert.ok(fs.existsSync(sourcePath), `Missing repo source file: ${sourcePath}`);
+
+  const installedBuf = fs.readFileSync(installedPath);
+  const sourceBuf = fs.readFileSync(sourcePath);
+  assert.ok(installedBuf.length > 0, `Installed file is empty: ${installedName}`);
+  assert.ok(
+    installedBuf.equals(sourceBuf),
+    `Byte-for-byte drift detected in src/anvil/${installedName} vs ${path.relative(repoRoot, sourcePath)}`
+  );
+}
+
+// 2. Strict CSS class parity:
+//    - Every .av-* class used in adapters/react/components/*.tsx AND adapters/dioxus/components/*.rs
+//      must exist in core/styles/anvil.css.
+//    - Zero .sr-* classes in core/styles/anvil.css or adapters/.
+const coreAnvilCssPath = path.join(repoRoot, "core", "styles", "anvil.css");
+const coreAnvilCss = fs.readFileSync(coreAnvilCssPath, "utf8");
+const definedAvClasses = new Set(
+  [...coreAnvilCss.matchAll(/\.(av-[a-z0-9_-]+)/g)].map((m) => m[1])
+);
+
+const cssSrClasses = [...coreAnvilCss.matchAll(/(?<![a-z0-9-])sr-[a-z0-9_-]+/g)].map(
+  (m) => m[0]
+);
+assert.equal(
+  cssSrClasses.length,
+  0,
+  `core/styles/anvil.css must not contain .sr-* classes, found: ${[...new Set(cssSrClasses)].join(", ")}`
+);
+
+function walkFiles(dir, exts) {
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkFiles(full, exts));
+    } else if (exts.some((ext) => entry.name.endsWith(ext))) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+const adapterCodeFiles = [
+  ...walkFiles(path.join(repoRoot, "adapters", "react"), [".ts", ".tsx"]),
+  ...walkFiles(path.join(repoRoot, "adapters", "dioxus"), [".rs"]),
+];
+
+for (const filePath of adapterCodeFiles) {
+  const rel = path.relative(repoRoot, filePath);
+  const src = fs.readFileSync(filePath, "utf8");
+  const srHits = [...src.matchAll(/(?<![a-z0-9-])sr-[a-z0-9_-]+/g)].map((m) => m[0]);
+  assert.equal(
+    srHits.length,
+    0,
+    `${rel} must not contain .sr-* classes, found: ${[...new Set(srHits)].join(", ")}`
+  );
+}
+
+const componentFilesForCssParity = [
+  ...walkFiles(path.join(repoRoot, "adapters", "react", "components"), [".tsx"]),
+  ...walkFiles(path.join(repoRoot, "adapters", "dioxus", "components"), [".rs"]),
+];
+
+const missingCssViolations = [];
+for (const filePath of componentFilesForCssParity) {
+  const rel = path.relative(repoRoot, filePath);
+  const src = fs.readFileSync(filePath, "utf8");
+  const usedAvClasses = [...src.matchAll(/(?<![a-z0-9-])av-[a-z0-9_-]+/g)]
+    .map((m) => m[0])
+    .filter((cls) => !cls.endsWith("-") && !cls.endsWith("--"));
+  const missing = [...new Set(usedAvClasses)].filter((cls) => !definedAvClasses.has(cls));
+  if (missing.length > 0) {
+    missingCssViolations.push(`${rel}: ${missing.join(", ")}`);
+  }
+}
+
+assert.equal(
+  missingCssViolations.length,
+  0,
+  `Missing .av-* class definitions in core/styles/anvil.css:\n  ${missingCssViolations.join("\n  ")}`
+);
+
+// 3. Verify tokens.ts strips cleanly and imports directly in Node 24 with forge/vellum/obsidian tokens.
 const tokensPath = path.join(anvilDir, "tokens.ts");
 const tokensSource = fs.readFileSync(tokensPath, "utf8");
 const strippedTokens = stripTypeScriptTypes(tokensSource);
@@ -49,29 +154,12 @@ for (const preset of ["forge", "vellum", "obsidian"]) {
   }
 }
 
-// 3. Verify stylesheets contain theme presets and workflow/chart classes.
+// 4. Verify tokens.css and exported symbols in installed component files + App.tsx/main.tsx imports.
 const tokensCss = fs.readFileSync(path.join(anvilDir, "tokens.css"), "utf8");
 assert.ok(tokensCss.includes("--av-primary"), "tokens.css missing --av-primary");
 assert.ok(tokensCss.includes('[data-theme="vellum"]'), "tokens.css missing vellum theme");
 assert.ok(tokensCss.includes('[data-theme="obsidian"]'), "tokens.css missing obsidian theme");
 assert.ok(tokensCss.includes('[data-mode="dark"]'), "tokens.css missing dark mode");
-
-const anvilCss = fs.readFileSync(path.join(anvilDir, "anvil.css"), "utf8");
-for (const cls of [
-  ".av-chart-grid",
-  ".av-table-card",
-  ".av-stepper",
-  ".av-datepicker",
-  ".av-dropzone",
-  ".av-sidebar",
-]) {
-  assert.ok(anvilCss.includes(cls), `anvil.css missing selector ${cls}`);
-}
-
-// 4. Verify exported symbols across primitives.tsx, charts.tsx, blocks.tsx.
-const primitivesSource = fs.readFileSync(path.join(anvilDir, "primitives.tsx"), "utf8");
-const chartsSource = fs.readFileSync(path.join(anvilDir, "charts.tsx"), "utf8");
-const blocksSource = fs.readFileSync(path.join(anvilDir, "blocks.tsx"), "utf8");
 
 function collectExports(source) {
   const names = new Set();
@@ -83,126 +171,19 @@ function collectExports(source) {
   return names;
 }
 
-const exportMap = new Map([
-  ["./anvil/tokens", collectExports(tokensSource)],
-  ["./anvil/primitives", collectExports(primitivesSource)],
-  ["./anvil/charts", collectExports(chartsSource)],
-  ["./anvil/blocks", collectExports(blocksSource)],
-]);
-
-const requiredSymbols = [
-  ["./anvil/primitives", ["Button", "Badge", "InputField", "Select"]],
-  ["./anvil/charts", ["BarChart", "LineChart", "DonutChart"]],
-  [
-    "./anvil/blocks",
-    [
-      "DataTable",
-      "MultiStepForm",
-      "DatePicker",
-      "FileDropzone",
-      "CollapsibleSidebar",
-    ],
-  ],
-];
-
-for (const [specifier, symbols] of requiredSymbols) {
-  const exported = exportMap.get(specifier);
-  for (const sym of symbols) {
-    assert.ok(
-      exported?.has(sym),
-      `Expected exported symbol '${sym}' in ${specifier}`
-    );
+const exportMap = new Map();
+for (const [installedName] of parityTargets) {
+  if (installedName.endsWith(".ts") || installedName.endsWith(".tsx")) {
+    const stem = installedName.replace(/\.(tsx|ts)$/, "");
+    const content = fs.readFileSync(path.join(anvilDir, installedName), "utf8");
+    exportMap.set(`./anvil/${stem}`, collectExports(content));
   }
-}
-
-// 5. Verify balanced delimiters and zero broken imports across TSX files and src/App.tsx.
-function checkBalancedDelimiters(source, label) {
-  const stack = [];
-  const pairs = new Map([
-    ["{", "}"],
-    ["(", ")"],
-    ["[", "]"],
-  ]);
-  const closers = new Set(pairs.values());
-  let inString = null;
-  let inLineComment = false;
-  let inBlockComment = false;
-
-  for (let i = 0; i < source.length; i += 1) {
-    const ch = source[i];
-    const next = source[i + 1];
-
-    if (inLineComment) {
-      if (ch === "\n") inLineComment = false;
-      continue;
-    }
-    if (inBlockComment) {
-      if (ch === "*" && next === "/") {
-        inBlockComment = false;
-        i += 1;
-      }
-      continue;
-    }
-    if (inString) {
-      if (ch === "\\") {
-        i += 1;
-        continue;
-      }
-      if (ch === inString) {
-        inString = null;
-      }
-      continue;
-    }
-
-    if (ch === "/" && next === "/") {
-      inLineComment = true;
-      i += 1;
-      continue;
-    }
-    if (ch === "/" && next === "*") {
-      inBlockComment = true;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' || ch === "'" || ch === "`") {
-      inString = ch;
-      continue;
-    }
-
-    if (pairs.has(ch)) {
-      stack.push(pairs.get(ch));
-    } else if (closers.has(ch)) {
-      const expected = stack.pop();
-      assert.equal(expected, ch, `Unbalanced '${ch}' in ${label}`);
-    }
-  }
-
-  assert.equal(stack.length, 0, `Unclosed delimiter(s) in ${label}: ${stack.join("")}`);
-}
-
-for (const [label, source] of [
-  ["primitives.tsx", primitivesSource],
-  ["charts.tsx", chartsSource],
-  ["blocks.tsx", blocksSource],
-]) {
-  checkBalancedDelimiters(source, label);
-  const imports = [...source.matchAll(/^\s*import\s+.*?from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1]
-  );
-  assert.deepEqual(
-    imports,
-    ["react"],
-    `${label} must only import "react", found: ${imports.join(", ")}`
-  );
 }
 
 const appPath = path.join(starterDir, "src", "App.tsx");
 const mainPath = path.join(starterDir, "src", "main.tsx");
 const appSource = fs.readFileSync(appPath, "utf8");
 const mainSource = fs.readFileSync(mainPath, "utf8");
-
-checkBalancedDelimiters(appSource, "src/App.tsx");
-checkBalancedDelimiters(mainSource, "src/main.tsx");
 
 function resolveLocalModule(fromFile, specifier) {
   const base = path.resolve(path.dirname(fromFile), specifier);
@@ -214,7 +195,6 @@ function resolveLocalModule(fromFile, specifier) {
   return null;
 }
 
-// Check all imports in src/App.tsx and src/main.tsx.
 for (const [filePath, source] of [
   [appPath, appSource],
   [mainPath, mainSource],
@@ -260,5 +240,5 @@ assert.ok(
 );
 
 console.log(
-  "OK: react-starter verified 6 CLI-installed files, 3 theme presets (light/dark), 12+ exported components, and src/App.tsx imports."
+  `OK: react-starter verified ${parityTargets.length} byte-identical files, ${componentFilesForCssParity.length} adapter components against ${definedAvClasses.size} .av-* CSS classes (0 .sr-*), and 3 theme presets (forge/vellum/obsidian).`
 );

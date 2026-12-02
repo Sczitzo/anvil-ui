@@ -7,26 +7,27 @@ Minimal Vite + React 19 + TypeScript starter demonstrating live CLI installs int
 From the repository root, after building `anvil-cli` in release mode (`cargo build --release -p anvil-cli`):
 
 ```bash
-target/release/anvil add data-table --lang react --out examples/react-starter/src/anvil
-target/release/anvil add multi-step-form --lang react --out examples/react-starter/src/anvil
-target/release/anvil add date-picker --lang react --out examples/react-starter/src/anvil
-target/release/anvil add file-dropzone --lang react --out examples/react-starter/src/anvil
-target/release/anvil add collapsible-sidebar --lang react --out examples/react-starter/src/anvil
-target/release/anvil add chart-suite --lang react --out examples/react-starter/src/anvil
+target/release/anvil add button --lang react --out examples/react-starter/src/anvil --force
+target/release/anvil add badge --lang react --out examples/react-starter/src/anvil --force
+target/release/anvil add input --lang react --out examples/react-starter/src/anvil --force
+target/release/anvil add select --lang react --out examples/react-starter/src/anvil --force
+target/release/anvil add chart-suite --lang react --out examples/react-starter/src/anvil --force
+target/release/anvil add data-table --lang react --out examples/react-starter/src/anvil --force
+target/release/anvil add multi-step-form --lang react --out examples/react-starter/src/anvil --force
+target/release/anvil add date-picker --lang react --out examples/react-starter/src/anvil --force
+target/release/anvil add file-dropzone --lang react --out examples/react-starter/src/anvil --force
+target/release/anvil add collapsible-sidebar --lang react --out examples/react-starter/src/anvil --force
 ```
 
-This copied standalone zero-dependency React adapters (`primitives.tsx`, `blocks.tsx`, `charts.tsx`) alongside `tokens.css`, `tokens.ts`, and `anvil.css`.
+This copied modular per-component React adapters (`button.tsx`, `badge.tsx`, `input.tsx`, `select.tsx`, `card.tsx`, `chart-suite.tsx`, `data-table.tsx`, `multi-step-form.tsx`, `date-picker.tsx`, `file-dropzone.tsx`, `collapsible-sidebar.tsx`) alongside `tokens.css`, `tokens.ts`, and `anvil.css`.
 
-## Zero-Network Verification (Node 24)
-
-```bash
-node examples/react-starter/verify.mjs
-```
-
-## Running the Vite Dev Server (Optional, requires npm install)
+## Type-Checking, Build & Parity Verification
 
 ```bash
 cd examples/react-starter
 npm install
-npm run dev
+npx tsc -p tsconfig.json --noEmit
+npx tsc -p tsconfig.adapters.json --noEmit
+npm run build
+node verify.mjs
 ```

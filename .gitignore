@@ -1,5 +1,7 @@
 target/
 examples/dioxus-live-proof/target/
+node_modules/
+examples/react-starter/dist/
 __pycache__/
 *.pyc
 .DS_Store

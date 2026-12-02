@@ -9,7 +9,7 @@ env:
 
 jobs:
   checks:
-    name: Tokens, Rust, Node & Live Proof
+    name: Tokens, Rust, Node, React & Live Proof
     runs-on: ubuntu-latest
 
     steps:
@@ -35,7 +35,23 @@ jobs:
       - name: Check showroom JavaScript syntax
         run: node --check showroom/showroom.js
 
-      - name: Verify React starter adapter exports and tokens
+      - name: Install React starter dependencies
+        working-directory: examples/react-starter
+        run: npm ci
+
+      - name: Type-check React starter app
+        working-directory: examples/react-starter
+        run: npx tsc --noEmit
+
+      - name: Type-check all 21 React adapters
+        working-directory: examples/react-starter
+        run: npx tsc -p tsconfig.adapters.json --noEmit
+
+      - name: Build React starter with Vite
+        working-directory: examples/react-starter
+        run: npm run build
+
+      - name: Verify React starter parity, CSS classes, and tokens
         run: node examples/react-starter/verify.mjs
 
       - name: Set up Rust toolchain

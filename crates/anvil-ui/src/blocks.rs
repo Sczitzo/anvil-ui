@@ -1,4 +1,4 @@
-//! Thirteen showcase layout blocks built from `anvil-ui` primitives.
+//! Twelve showcase layout blocks built from `anvil-ui` primitives.
 
 use super::escape::escape_html;
 use super::primitives::{
@@ -127,7 +127,7 @@ impl SaasDashboardShell {
         };
 
         format!(
-            "<section class=\"av-shell\"><aside class=\"av-shell__sidebar\"><div class=\"av-shell__brand\">{}</div><nav class=\"av-shell__nav\">{nav_html}</nav></aside><div class=\"av-shell__main\"><div class=\"av-shell__topbar\"><h2>{}</h2><div class=\"sr-row\">{search}{filter_select}{trigger_btn}</div></div><div class=\"av-kpi-strip\">{kpi_html}</div>{rows_html}</div></section>",
+            "<section class=\"av-shell\"><aside class=\"av-shell__sidebar\"><div class=\"av-shell__brand\">{}</div><nav class=\"av-shell__nav\">{nav_html}</nav></aside><div class=\"av-shell__main\"><div class=\"av-shell__topbar\"><h2>{}</h2><div class=\"av-row\">{search}{filter_select}{trigger_btn}</div></div><div class=\"av-kpi-strip\">{kpi_html}</div>{rows_html}</div></section>",
             escape_html(&self.brand),
             escape_html(&self.title),
         )
@@ -226,7 +226,7 @@ impl PricingGrid {
             };
             let cta = Button::new(&tier.cta_label).variant(btn_variant).render();
             cards.push_str(&format!(
-                "<article class=\"av-card av-pricing-card{feat_cls}\"><div class=\"av-card__header\"><div class=\"sr-row\" style=\"justify-content: space-between;\"><h3 class=\"av-card__title\">{}</h3>{badge_html}</div><p class=\"av-card__description\">{}</p></div><div class=\"av-card__body\"><div class=\"av-pricing-price av-tabular\"><span>{}</span><span class=\"av-hint\">{}</span></div><ul class=\"av-pricing-list\">{list_html}</ul></div><div class=\"av-card__footer\">{cta}</div></article>",
+                "<article class=\"av-card av-pricing-card{feat_cls}\"><div class=\"av-card__header\"><div class=\"av-row\" style=\"justify-content: space-between;\"><h3 class=\"av-card__title\">{}</h3>{badge_html}</div><p class=\"av-card__description\">{}</p></div><div class=\"av-card__body\"><div class=\"av-pricing-price av-tabular\"><span>{}</span><span class=\"av-hint\">{}</span></div><ul class=\"av-pricing-list\">{list_html}</ul></div><div class=\"av-card__footer\">{cta}</div></article>",
                 escape_html(&tier.name),
                 escape_html(&tier.summary),
                 escape_html(&tier.price_label),
@@ -409,7 +409,7 @@ impl BentoFeatureGrid {
             };
             let badge = Badge::new(&tile.badge).render();
             html.push_str(&format!(
-                "<article class=\"av-card av-bento__tile{span_cls}\"><div class=\"av-card__header\"><div class=\"sr-row\" style=\"justify-content: space-between;\"><h3 class=\"av-card__title\">{}</h3>{badge}</div></div><div class=\"av-card__body\">{}</div></article>",
+                "<article class=\"av-card av-bento__tile{span_cls}\"><div class=\"av-card__header\"><div class=\"av-row\" style=\"justify-content: space-between;\"><h3 class=\"av-card__title\">{}</h3>{badge}</div></div><div class=\"av-card__body\">{}</div></article>",
                 escape_html(&tile.title),
                 tile.body_html,
             ));
@@ -754,7 +754,13 @@ impl MultiStepForm {
         };
         let prefix = escape_html(raw_prefix);
         let title_esc = escape_html(&self.title);
-        let total = self.steps.len().max(1);
+        if self.steps.is_empty() {
+            return format!(
+                "<section id=\"{prefix}\" class=\"av-card av-stepper\" aria-label=\"{title_esc}\"><div class=\"av-stepper__header\"><div><h3 class=\"av-card__title\">{title_esc}</h3><span class=\"av-hint av-tabular\">0 steps configured</span></div><span class=\"av-badge av-badge--neutral av-tabular\">0%</span></div><div class=\"av-stepper__progress\" role=\"progressbar\" aria-label=\"Form progress\" aria-valuenow=\"0\" aria-valuemin=\"0\" aria-valuemax=\"100\"><div class=\"av-stepper__progress-fill\" style=\"width: 0%\"></div></div><ol class=\"av-stepper__steps\"></ol><div class=\"av-stepper__panel\"><div class=\"av-empty-state\">No steps configured.</div></div></section>"
+            );
+        }
+
+        let total = self.steps.len();
         let active = self.active_step.min(total - 1);
         let pct = if self.completed {
             100
@@ -851,11 +857,17 @@ impl MultiStepForm {
     }
 }
 
+fn clamp_year(year: i32) -> i32 {
+    year.clamp(1, 9999)
+}
+
 fn is_leap_year(year: i32) -> bool {
+    let year = clamp_year(year);
     (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
 }
 
 fn days_in_month(year: i32, month: u8) -> u8 {
+    let year = clamp_year(year);
     match month {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,
@@ -872,12 +884,14 @@ fn days_in_month(year: i32, month: u8) -> u8 {
 
 fn weekday_sunday0(year: i32, month: u8, day: u8) -> u8 {
     const T: [i32; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
-    let mut y = year;
-    if month < 3 {
+    let mut y = clamp_year(year);
+    let m_clamped = month.clamp(1, 12);
+    let d_clamped = day.clamp(1, days_in_month(y, m_clamped));
+    if m_clamped < 3 {
         y -= 1;
     }
-    let m = (month.clamp(1, 12) - 1) as usize;
-    (y + y / 4 - y / 100 + y / 400 + T[m] + day as i32).rem_euclid(7) as u8
+    let m = (m_clamped - 1) as usize;
+    (y + y / 4 - y / 100 + y / 400 + T[m] + d_clamped as i32).rem_euclid(7) as u8
 }
 
 fn month_name(month: u8) -> &'static str {
@@ -916,7 +930,7 @@ impl DatePicker {
         Self {
             id_prefix: id_prefix.into(),
             label: label.into(),
-            year,
+            year: clamp_year(year),
             month: month.clamp(1, 12),
             selected_date: None,
             disabled_dates: Vec::new(),
@@ -949,24 +963,42 @@ impl DatePicker {
             escape_html(&self.id_prefix)
         };
         let label_esc = escape_html(&self.label);
+        let year = clamp_year(self.year);
         let month = self.month.clamp(1, 12);
         let m_name = month_name(month);
-        let total_days = days_in_month(self.year, month);
-        let leading_blanks = weekday_sunday0(self.year, month, 1);
+        let total_days = days_in_month(year, month);
+        let leading_blanks = weekday_sunday0(year, month, 1);
 
-        let mut grid_html = String::new();
+        let mut cells: Vec<String> = Vec::new();
+        let empty_cell = "<div class=\"av-datepicker__cell av-datepicker__cell--empty\" role=\"gridcell\" aria-disabled=\"true\"><span class=\"av-datepicker__day av-datepicker__day--empty\" aria-hidden=\"true\"></span></div>";
         for _ in 0..leading_blanks {
-            grid_html.push_str("<span class=\"av-datepicker__day av-datepicker__day--empty\" aria-hidden=\"true\"></span>");
+            cells.push(empty_cell.to_string());
         }
         for day in 1..=total_days {
-            let iso = format!("{:04}-{:02}-{:02}", self.year, month, day);
+            let iso = format!("{:04}-{:02}-{:02}", year, month, day);
             let is_selected = self.selected_date.as_deref() == Some(iso.as_str());
             let disabled = self.is_disabled(&iso);
             let disabled_attr = if disabled { " disabled" } else { "" };
-            grid_html.push_str(&format!(
-                "<button type=\"button\" class=\"av-datepicker__day av-tabular\" data-date=\"{iso}\" aria-label=\"{m_name} {day}, {}\" aria-selected=\"{is_selected}\"{disabled_attr}>{day}</button>",
-                self.year,
+            let aria_disabled = if disabled {
+                " aria-disabled=\"true\""
+            } else {
+                ""
+            };
+            cells.push(format!(
+                "<div class=\"av-datepicker__cell\" role=\"gridcell\" aria-selected=\"{is_selected}\"{aria_disabled}><button type=\"button\" class=\"av-datepicker__day av-tabular\" data-date=\"{iso}\" aria-label=\"{m_name} {day}, {year}\"{disabled_attr}>{day}</button></div>"
             ));
+        }
+        while cells.len() % 7 != 0 {
+            cells.push(empty_cell.to_string());
+        }
+
+        let mut grid_html = String::new();
+        for week in cells.chunks(7) {
+            grid_html.push_str("<div class=\"av-datepicker__row\" role=\"row\">");
+            for cell in week {
+                grid_html.push_str(cell);
+            }
+            grid_html.push_str("</div>");
         }
 
         let weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
@@ -981,9 +1013,7 @@ impl DatePicker {
             .unwrap_or_else(|| "None".to_string());
 
         format!(
-            "<section id=\"{prefix}\" class=\"av-card av-datepicker\" aria-label=\"{label_esc}\"><div class=\"av-datepicker__header\"><div><span class=\"av-label\">{label_esc}</span><div class=\"av-datepicker__title\">{m_name} {}</div></div><div class=\"av-datepicker__nav\"><button type=\"button\" class=\"av-btn av-btn--outline av-btn--sm\" aria-label=\"Previous month\">Prev</button><button type=\"button\" class=\"av-btn av-btn--outline av-btn--sm\" aria-label=\"Next month\">Next</button></div></div><div class=\"av-datepicker__weekdays\">{weekdays}</div><div class=\"av-datepicker__grid\" role=\"grid\" aria-label=\"{m_name} {}\">{grid_html}</div><div class=\"av-datepicker__footer\"><span class=\"av-hint\">Selected date</span><strong class=\"av-tabular\">{selected_readout}</strong></div></section>",
-            self.year,
-            self.year,
+            "<section id=\"{prefix}\" class=\"av-card av-datepicker\" aria-label=\"{label_esc}\"><div class=\"av-datepicker__header\"><div><span class=\"av-label\">{label_esc}</span><div class=\"av-datepicker__title\">{m_name} {year}</div></div><div class=\"av-datepicker__nav\"><button type=\"button\" class=\"av-btn av-btn--outline av-btn--sm\" aria-label=\"Previous month\">Prev</button><button type=\"button\" class=\"av-btn av-btn--outline av-btn--sm\" aria-label=\"Next month\">Next</button></div></div><div class=\"av-datepicker__weekdays\">{weekdays}</div><div class=\"av-datepicker__grid\" role=\"grid\" aria-label=\"{m_name} {year}\">{grid_html}</div><div class=\"av-datepicker__footer\"><span class=\"av-hint\">Selected date</span><strong class=\"av-tabular\">{selected_readout}</strong></div></section>"
         )
     }
 }
@@ -1420,6 +1450,24 @@ mod tests {
     }
 
     #[test]
+    fn multi_step_form_empty_steps_renders_explicit_empty_state() {
+        let empty = MultiStepForm::new("ms-empty", "Empty Wizard", vec![]).render();
+        assert!(empty.contains("0 steps configured"));
+        assert!(empty.contains("No steps configured."));
+        assert!(empty.contains("aria-valuenow=\"0\""));
+        assert!(empty.contains(">0%<"));
+        assert!(!empty.contains("Step 1 of 1"));
+        assert!(!empty.contains("100%"));
+
+        let mut empty_completed = MultiStepForm::new("ms-empty2", "Empty Wizard", vec![]);
+        empty_completed.completed = true;
+        let empty_done = empty_completed.render();
+        assert!(empty_done.contains("0 steps configured"));
+        assert!(!empty_done.contains("All 1 steps verified"));
+        assert!(!empty_done.contains("100%"));
+    }
+
+    #[test]
     fn date_picker_renders_calendar_grid_disabled_selected_and_leap_year() {
         let mut dp = DatePicker::new("dp1", "Deploy <Date>", 2024, 2);
         dp.selected_date = Some("2024-02-29".into());
@@ -1428,9 +1476,44 @@ mod tests {
         let html = dp.render();
         assert!(html.contains("February 2024"));
         assert!(html.contains("Deploy &lt;Date&gt;"));
-        assert!(html.contains("data-date=\"2024-02-29\" aria-label=\"February 29, 2024\" aria-selected=\"true\""));
-        assert!(html.contains("data-date=\"2024-02-01\" aria-label=\"February 1, 2024\" aria-selected=\"false\" disabled"));
+        assert!(html.contains("role=\"grid\""));
+        assert!(html.contains("<div class=\"av-datepicker__row\" role=\"row\">"));
+        assert_eq!(html.matches("class=\"av-datepicker__row\" role=\"row\"").count(), 5);
+        assert_eq!(html.matches("role=\"gridcell\"").count(), 35);
+        assert!(html.contains(
+            "<div class=\"av-datepicker__cell\" role=\"gridcell\" aria-selected=\"true\"><button type=\"button\" class=\"av-datepicker__day av-tabular\" data-date=\"2024-02-29\" aria-label=\"February 29, 2024\">29</button></div>"
+        ));
+        assert!(html.contains(
+            "<div class=\"av-datepicker__cell\" role=\"gridcell\" aria-selected=\"false\" aria-disabled=\"true\"><button type=\"button\" class=\"av-datepicker__day av-tabular\" data-date=\"2024-02-01\" aria-label=\"February 1, 2024\" disabled>1</button></div>"
+        ));
         assert!(html.contains("<strong class=\"av-tabular\">2024-02-29</strong>"));
+    }
+
+    #[test]
+    fn date_picker_clamps_extreme_years_without_panic() {
+        assert_eq!(weekday_sunday0(i32::MIN, 1, 1), weekday_sunday0(1, 1, 1));
+        assert_eq!(weekday_sunday0(0, 1, 1), weekday_sunday0(1, 1, 1));
+        assert_eq!(weekday_sunday0(1, 1, 1), 1);
+        assert_eq!(weekday_sunday0(9999, 12, 31), 5);
+        assert_eq!(weekday_sunday0(2024, 2, 29), 4);
+        assert_eq!(days_in_month(2024, 2), 29);
+        assert_eq!(days_in_month(2023, 2), 28);
+        assert_eq!(days_in_month(1900, 2), 28);
+        assert_eq!(days_in_month(2000, 2), 29);
+
+        let mut dp_min = DatePicker::new("dp-min", "Min Year", i32::MIN, 1);
+        assert_eq!(dp_min.year, 1);
+        dp_min.year = i32::MIN;
+        let min_html = dp_min.render();
+        assert!(min_html.contains("January 1"));
+        assert!(min_html.contains("data-date=\"0001-01-01\""));
+
+        let mut dp_zero = DatePicker::new("dp-zero", "Zero Year", 0, 2);
+        dp_zero.year = 0;
+        let zero_html = dp_zero.render();
+        assert!(zero_html.contains("February 1"));
+        assert!(zero_html.contains("data-date=\"0001-02-28\""));
+        assert!(!zero_html.contains("0001-02-29"));
     }
 
     #[test]

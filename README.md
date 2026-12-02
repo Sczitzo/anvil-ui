@@ -13,8 +13,8 @@ Copy the files you want straight into your app (**Dioxus 0.7**, **standalone Rea
 | Capability | `anvil-ui` *(this repo)* | [`shadcn.io`](https://www.shadcn.io/) | [`DioxusLabs/dioxus-components`](https://github.com/DioxusLabs/dioxus-components) | [`longbridge/gpui-kit`](https://github.com/longbridge/gpui-kit) ([docs](https://gpui-kit.com/)) |
 | --- | --- | --- | --- | --- |
 | **License & Cost** | **Free, MIT** ([`LICENSE`](LICENSE)) | **Freemium / Paid plans** (Individual, Team, Organization tiers for Pro blocks, templates & MCP; upstream [`shadcn/ui`](https://github.com/shadcn-ui/ui) core is MIT) | **Free, MIT / Apache-2.0** | **Free, Apache-2.0** (docs CC BY 4.0) |
-| **Primary Stack** | Zero-dependency Rust (`std`-only), Dioxus 0.7 adapters, standalone React/TSX adapters (`--lang react`), framework-free `--av-*` CSS | Web frameworks (React, Vue, Svelte, Solid) + Tailwind CSS | Rust + Dioxus (`dioxus-primitives` + styled components) | Native Rust GPU-rendered desktop/WASM on Zed's GPUI (`gpui-base` + `gpui-component`) |
-| **Catalog Scope** | 24 copy-and-own assets: 8 primitives, 12 blocks (page blocks, `DataTable`, `MultiStepForm`, `DatePicker`, `FileDropzone`, `CollapsibleSidebar`), 1 SVG chart suite, 3 WGSL shaders | Large web catalog (thousands of blocks, components, templates, animations, icons) | Foundational accessible Dioxus primitives and styled UI components | 75+ desktop widgets, virtualized tables, dock layouts, charts, Tree-sitter/LSP editor |
+| **Primary Stack** | Zero-dependency Rust (`std`-only), per-component Dioxus 0.7 (`adapters/dioxus/components/`) & React/TSX (`--lang react`, `adapters/react/components/`) adapters, strictly scoped `--av-*` / `.av-*` CSS | Web frameworks (React, Vue, Svelte, Solid) + Tailwind CSS | Rust + Dioxus (`dioxus-primitives` + styled components) | Native Rust GPU-rendered desktop/WASM on Zed's GPUI (`gpui-base` + `gpui-component`) |
+| **Catalog Scope** | 24 modular copy-and-own assets: 8 primitives, 12 blocks (page blocks, `DataTable`, `MultiStepForm`, `DatePicker`, `FileDropzone`, `CollapsibleSidebar`), 1 SVG chart suite, 3 WGSL shaders | Large web catalog (thousands of blocks, components, templates, animations, icons) | Foundational accessible Dioxus primitives and styled UI components | 75+ desktop widgets, virtualized tables, dock layouts, charts, Tree-sitter/LSP editor |
 | **GPU Shaders (`wgpu`/WebGPU)** | **Yes** — 3 embedded WGSL shaders validated with `naga` | Web CSS/JS animations (no native `wgpu`/WGSL crate) | No WGSL shader catalog | Uses GPUI GPU renderer internally (not portable WGSL background shaders) |
 | **Multi-Language Tokens** | **8 languages** (CSS, Rust, TS, Python, Go, Swift, Kotlin, C#) + WCAG 2.1 contrast gate | Tailwind CSS / CSS variables | CSS / Tailwind variables | Built-in `ActiveTheme` / `ThemeRegistry` (20+ themes) |
 | **Upstream Theme Bridges** | Exports `dist/themes/gpui-kit.json` & `dist/themes/dx-components-forge.css` | — | Accepts CSS/HSL theme variables (can consume `dx-components-forge.css`) | Accepts JSON theme schemas (can consume `gpui-kit.json`) |
@@ -22,27 +22,29 @@ Copy the files you want straight into your app (**Dioxus 0.7**, **standalone Rea
 
 ---
 
-## What's Inside (v0.4.0 Catalog — 24 Assets)
+## What's Inside (v0.5.0 Catalog — 24 Assets)
 
 ### 8 Core Primitives
 `button` · `input` · `card` · `badge` · `dialog` · `tabs` · `select` · `toast`
 
+Each primitive ships in its own standalone file (`adapters/react/components/<id>.tsx` and `adapters/dioxus/components/<snake_id>.rs`), including a focus-trapped `Dialog` (focus-on-open, `Tab`/`Shift+Tab` wrapping, Escape/backdrop dismissal, and focus restoration on close in React), keyboard-navigable `Tabs` and `Select`, and live-region `Toast`.
+
 ### 12 Copy-and-Own Page, Data & Workflow Blocks
 - `marketing-hero` — Announcement pill, display headline, actions, and multi-language code tabs
 - `saas-dashboard-shell` — Sidebar navigation, KPI cards, live filterable activity table, and empty state
-- `ai-chat-workspace` — Thread sidebar, collapsible reasoning steps, copyable code output, and prompt bar
+- `ai-chat-workspace` (`AiChatWorkbench`) — Thread sidebar, collapsible reasoning steps, copyable code output, and prompt bar
 - `pricing-grid` — Monthly/Annual toggle, tabular pricing, featured tier, and feature checklists
-- `command-palette` — `Ctrl+K` quick-action modal with live search, arrow-key navigation, and empty state
+- `command-palette` (`CommandPalette`) — `Ctrl+K` / `Cmd+K` quick-action modal toggle (`enableShortcut` / `onOpenChange` in React, or app-level shortcut binding) with focus-on-open, live search, arrow-key/`Home`/`End` navigation, Escape dismissal, and empty state
 - `auth-flow` — Password / Magic Link tabs, show/hide password toggle, and accessible validation
-- `bento-feature-grid` — Asymmetric grid showcasing live upstream theme bridges and contrast checks
+- `bento-feature-grid` (`BentoGrid`) — Asymmetric grid showcasing live upstream theme bridges and contrast checks
 - `data-table` — Keyboard-accessible sortable `DataTable` (`aria-sort`), live search filter, page size selector, pagination controls, and empty state
-- `multi-step-form` (`MultiStepForm`) — Guided wizard form with step progress indicator, required-field validation, and confirmation/reset state
-- `date-picker` (`DatePicker`) — Accessible calendar grid with month navigation, `aria-selected` days, and ISO date readout
-- `file-dropzone` (`FileDropzone`) — Drag-and-drop and file-input upload surface with extension/size validation and removable file queue
+- `multi-step-form` (`MultiStepForm`) — Guided wizard form with step progress indicator, required-field & email validation, empty-steps guard, and confirmation/reset state
+- `date-picker` (`DatePicker`) — WAI-ARIA 1.2 calendar `grid` (`row` / `gridcell`) with `1..=9999` year clamping, `minDate`/`maxDate` skipping, month navigation, cross-month keyboard day movement, and ISO date readout
+- `file-dropzone` (`FileDropzone`) — Drag-and-drop (`onDrop` / `ondrop` with drag-depth flicker guard) and `<input type="file">` upload surface with extension/size validation, optional demo presets (`demoPresets` / `show_demo_presets`), and removable file queue
 - `collapsible-sidebar` (`CollapsibleSidebar`) — Responsive navigation sidebar with `aria-expanded` collapse toggle, item badges, and active route readout
 
 ### 1 Accessible SVG Chart Suite
-- `chart-suite` — Theme-tokenized SVG `BarChart`, `LineChart`, and `DonutChart` powered by `--av-*` variables, `<title>` / `<desc>`, `tabular-nums`, interactive datum readout, and HTML escaping (categorized under `data` in `core/registry.json`)
+- `chart-suite` — Theme-tokenized SVG `BarChart`, `LineChart`, and `DonutChart` powered by `--av-*` variables (strictly validated custom colors), `<title>` / `<desc>`, `tabular-nums`, interactive datum readout, and HTML escaping (categorized under `data` in `core/registry.json`)
 
 ### 3 Cross-Platform WGSL GPU Shaders (`wgpu` + WebGPU)
 - `forge-aurora` — Smooth architectural light sweep using active theme colors
@@ -74,7 +76,7 @@ python -m unittest -v tools/test_generate_tokens.py
 ```
 
 ### 3. Run the Rust Tests & Copy-and-Own CLI
-Install standalone Dioxus 0.7 components, zero-dependency React/TSX components (`--lang react`, automatically copying `anvil.css`, `tokens.css`, and `tokens.ts`), Rust builders, CSS, or WGSL shaders:
+Install standalone per-component Dioxus 0.7 modules (`adapters/dioxus/components/<snake_id>.rs`, automatically generating/updating `<out>/mod.rs` with `pub mod` + `pub use` re-exports), zero-dependency React/TSX modules (`--lang react`, `adapters/react/components/<id>.tsx`, automatically copying scoped `anvil.css`, `tokens.css`, and `tokens.ts`), Rust builders, CSS, or WGSL shaders. Existing destination files are protected by default—pass `--force` to overwrite:
 
 ```bash
 cargo test --workspace
@@ -82,7 +84,7 @@ cargo run -p anvil-cli -- list
 cargo run -p anvil-cli -- check
 cargo run -p anvil-cli -- add command-palette --lang dioxus --out ./my-app/src/ui
 cargo run -p anvil-cli -- add multi-step-form --lang react --out ./my-react-app/src/anvil
-cargo run -p anvil-cli -- add chart-suite --lang react --out ./my-react-app/src/anvil
+cargo run -p anvil-cli -- add chart-suite --lang react --out ./my-react-app/src/anvil --force
 cargo run -p anvil-cli -- add forge-aurora --lang wgsl --out ./my-app/shaders
 ```
 
@@ -91,7 +93,7 @@ cargo run -p anvil-cli -- add forge-aurora --lang wgsl --out ./my-app/shaders
 cargo build --release -p anvil-cli
 # Binary at target/release/anvil (or target\release\anvil.exe on Windows)
 ```
-See [`docs/mcp-setup.md`](docs/mcp-setup.md) for Claude Desktop, Cursor, and Antigravity (`~/.gemini/config/mcp_config.json`) setup snippets and tool documentation (`list_assets`, `get_asset`, `get_theme_tokens`, `install_asset`).
+Point `--workspace-root` to your projects parent directory (for example `/path/to/projects` or `C:\Users\you\scratch`) or an external app repo—`install_asset` has built-in self-install protection and refuses writes inside `anvil-ui` unless `--allow-self-install` is passed. `install_asset` defaults to `overwrite: false`, and `get_theme_tokens` reports `includedThemes` so callers know which presets are included. See [`docs/mcp-setup.md`](docs/mcp-setup.md) for Antigravity (`~/.gemini/config/mcp_config.json`), Claude Desktop, and Cursor setup snippets.
 
 ### 5. Run the Compiled Dioxus 0.7 App + `naga` Shader Proof
 ```bash
@@ -100,10 +102,14 @@ cargo run --manifest-path examples/dioxus-live-proof/Cargo.toml
 # Open http://127.0.0.1:4174/
 ```
 
-### 6. Verify the React Starter (`examples/react-starter`)
-`examples/react-starter/` demonstrates real `anvil add ... --lang react` installs alongside a zero-network Node 24 verification script:
+### 6. Build & Verify the React Starter (`examples/react-starter`)
+`examples/react-starter/` demonstrates real `anvil add ... --lang react` per-component installs with a real Vite + React 19 + strict TypeScript build alongside a zero-network Node 24 parity check (`verify.mjs` enforces byte-for-byte file parity and 100% `.av-*` CSS class parity across React & Dioxus adapters with zero `.sr-*` leakage):
 
 ```bash
+npm --prefix examples/react-starter ci
+npx --prefix examples/react-starter tsc -p examples/react-starter/tsconfig.json --noEmit
+npx --prefix examples/react-starter tsc -p examples/react-starter/tsconfig.adapters.json --noEmit
+npm --prefix examples/react-starter run build
 node examples/react-starter/verify.mjs
 ```
 
@@ -114,13 +120,13 @@ node examples/react-starter/verify.mjs
 ```text
 anvil-ui/
 ├── .github/workflows/
-│   ├── ci.yml                  # GitHub Actions CI (Python tokens + Node 24 + Rust workspace + live proof)
+│   ├── ci.yml                  # GitHub Actions CI (Python tokens + React/TS/Vite + Node 24 parity + Rust + live proof)
 │   └── pages.yml               # GitHub Pages deployment for the interactive showroom
 ├── core/
 │   ├── tokens/themes.json      # Master colors, fonts, radii, shadows, spacing, and motion (Forge default)
 │   ├── shaders/*.wgsl          # Cross-platform WGSL GPU shaders (wgpu + WebGPU)
 │   ├── specs/components.json   # Language-agnostic component/block contracts & ARIA rules
-│   ├── styles/anvil.css        # Framework-free CSS powered by --av-* custom properties
+│   ├── styles/anvil.css        # Strictly .av-* scoped component CSS (no .sr-* classes or global resets)
 │   └── registry.json           # Machine-readable catalog (24 assets) for CLI & MCP server
 ├── dist/
 │   ├── tokens/                 # Generated tokens (CSS, TS, Python, Go, Swift, Kotlin, C#)
@@ -128,18 +134,18 @@ anvil-ui/
 ├── crates/
 │   ├── anvil-tokens/           # Generated Rust theme tokens + CSS variable helpers
 │   ├── anvil-ui/               # Zero-dependency Rust HTML/SVG/ARIA builders & embedded WGSL shaders
-│   └── anvil-cli/              # CLI (list, info, add, check) + stdio MCP server (mcp)
+│   └── anvil-cli/              # CLI (list, info, add [--force], check) + stdio MCP server (mcp)
 ├── adapters/
-│   ├── dioxus/                 # Copy-and-own Dioxus 0.7 primitives, blocks & charts
-│   └── react/                  # Standalone copy-and-own React/TSX primitives, blocks & charts
+│   ├── dioxus/                 # 21 per-component Dioxus 0.7 modules (components/*.rs), components/mod.rs & mod.rs
+│   └── react/                  # 21 standalone per-component React/TSX modules (components/*.tsx) & index.ts
 ├── examples/
 │   ├── dioxus-live-proof/      # Compiled Dioxus 0.7 Liveview + naga WGSL compiler proof app
-│   └── react-starter/          # CLI-installed React/TSX starter + Node 24 verify.mjs check
-├── showroom/                   # Interactive multi-theme, shader, data-viz, workflow, and block showcase
-├── docs/mcp-setup.md           # Claude Desktop, Cursor & Antigravity MCP setup guide
+│   └── react-starter/          # CLI-installed React 19 + Vite + strict TypeScript starter & verify.mjs check
+├── showroom/                   # Interactive showcase (index.html, showroom.css, showroom.js)
+├── docs/mcp-setup.md           # Antigravity, Claude Desktop & Cursor MCP setup guide
 ├── tools/                      # Token/theme generator + WCAG contrast & drift tests
 ├── CONTRIBUTING.md             # Contribution & verification guide
-├── CHANGELOG.md                # Release history (v0.1.0 – v0.4.0)
+├── CHANGELOG.md                # Release history (v0.1.0 – v0.5.0)
 └── LICENSE                     # MIT License
 ```
 
@@ -147,6 +153,7 @@ anvil-ui/
 
 ## Documentation & Links
 
+- [Dioxus Adapter Guide](adapters/dioxus/README.md)
 - [React Adapter Guide](adapters/react/README.md)
 - [React Starter Example](examples/react-starter/README.md)
 - [MCP Server Setup Guide](docs/mcp-setup.md)

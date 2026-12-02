@@ -1,4 +1,4 @@
-name: Deploy Showroom to GitHub Pages
+name: Deploy Showroom to GitHub Pages (v0.5.0)
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Stage _site directory for showroom
+      - name: Stage _site directory for v0.5.0 showroom
         run: |
           rm -rf _site
           mkdir -p _site/showroom _site/dist/tokens _site/core/styles _site/core/shaders
@@ -37,17 +37,23 @@ jobs:
           cp -r core/styles/. _site/core/styles/
           cp -r core/shaders/. _site/core/shaders/
           cp core/registry.json _site/core/registry.json
+          test -f _site/showroom/index.html
+          test -f _site/showroom/showroom.css
+          test -f _site/showroom/showroom.js
+          test -f _site/dist/tokens/tokens.css
+          test -f _site/core/styles/anvil.css
+          test -f _site/core/registry.json
           cat <<'EOF' > _site/index.html
           <!doctype html>
           <html lang="en">
             <head>
               <meta charset="utf-8" />
               <meta http-equiv="refresh" content="0; url=./showroom/" />
-              <title>anvil-ui Showroom</title>
+              <title>anvil-ui v0.5.0 Showroom</title>
               <script>window.location.replace("./showroom/");</script>
             </head>
             <body>
-              <p>Redirecting to <a href="./showroom/">anvil-ui Showroom</a>...</p>
+              <p>Redirecting to <a href="./showroom/">anvil-ui v0.5.0 Showroom</a>...</p>
             </body>
           </html>
           EOF

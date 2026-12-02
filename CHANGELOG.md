@@ -2,6 +2,29 @@
 
 All notable changes to `anvil-ui` are documented in this file.
 
+## [0.5.0] — 2026-12-01 (Wave 6 — Red-Team Hardening & Per-Component Split)
+
+### Added
+- **One-File-Per-Component Modular Adapters**:
+  - Split `adapters/react/` into 21 standalone files under `adapters/react/components/<id>.tsx` (including `ai-chat-workbench.tsx` and `bento-grid.tsx`) plus unified re-exports in `adapters/react/index.ts`, removing the `primitives.tsx`/`charts.tsx`/`blocks.tsx` monoliths and duplicate inline primitive boilerplate.
+  - Split `adapters/dioxus/` into 21 standalone files under `adapters/dioxus/components/<snake_id>.rs` plus `adapters/dioxus/components/mod.rs` and `adapters/dioxus/mod.rs` (preserving `primitives`, `charts`, and `blocks` submodules).
+- **Automatic `mod.rs` Generation & Overwrite Guard in CLI/MCP**:
+  - `anvil add <id> --lang dioxus` (and MCP `install_asset`) now automatically creates or updates `<out>/mod.rs` with sorted `pub mod <stem>;` and `pub use <stem>::*;` exports while preserving existing modules.
+  - Added `--force` flag to `anvil add` and `overwrite: bool` (default `false`) to MCP `install_asset`, refusing partial overwrites unless explicitly enabled.
+- **Dedicated Showroom Stylesheet (`showroom/showroom.css`)**: Extracted all `.sr-*` layout classes and unscoped `html`/`body`/typography resets out of `core/styles/anvil.css` into `showroom/showroom.css`, keeping `anvil.css` strictly scoped to `.av-*` and `[class^="av-"]` / `[class*=" av-"]`.
+- **Real React 19 + Vite + Strict TypeScript Build & CI**: Added `vite.config.ts`, `tsconfig.adapters.json`, `package-lock.json`, and real `npm ci` + `tsc --noEmit` + `tsc -p tsconfig.adapters.json --noEmit` + `npm run build` steps in `.github/workflows/ci.yml`, plus upgraded `examples/react-starter/verify.mjs` to enforce byte-for-byte parity and 100% `.av-*` CSS class parity across React and Dioxus adapters with zero `.sr-*` leakage.
+
+### Security & Hardening
+- **MCP & CLI Hardening (`crates/anvil-cli`)**:
+  - Added `--allow-self-install` opt-in guard on `anvil mcp`; by default `install_asset` refuses writes inside the `anvil-ui` repository root (`--workspace-root` should point to a projects parent directory or external app repo).
+  - Hardened `confine_out_dir` to lexically reject UNC/verbatim/device paths (`\\`, `//`, `\\?\`), drive-relative paths (`C:foo`), NUL bytes, and `..` segments before any filesystem probe, plus destination symlink checks.
+  - Added UTF-16 surrogate pair decoding and strict RFC 8259 numeric grammar validation in `crates/anvil-cli/src/registry.rs`.
+  - Negotiated MCP `protocolVersion` (`"2024-11-05"` / `"2025-03-26"`) and added `includedThemes` metadata (plus explicit non-`forge` error on `dioxusTheme`) in `get_theme_tokens`.
+- **Rust SSR, Dioxus, React & Showroom Fixes**:
+  - `charts.rs` & `chart-suite`: Strictly validated custom SVG colors against `var(--av-[a-z0-9-]+)`, hex, and ASCII color names (neutralizing CSS injection), unified non-negative clamping with `-0` suppression, and initialized `DonutChart` unselected showing `centerLabel`.
+  - `DatePicker` & `blocks.rs`: Clamped calendar years to `1..=9999`, adopted WAI-ARIA 1.2 `role="grid"` (`role="row"` -> `role="gridcell"` -> `<button>`), added `minDate`/`maxDate` (`min_date`/`max_date`) skipping with cross-month keyboard navigation, and added an explicit empty-steps state on `MultiStepForm`.
+  - `Dialog`, `CommandPalette` & `FileDropzone`: Added `Dialog` focus-on-open, `Tab`/`Shift+Tab` focus wrapping, and focus restoration on close; wired global `Ctrl+K` / `Cmd+K` toggle (`enableShortcut`/`onOpenChange`) on React `CommandPalette`; wired real drag-and-drop (`ondrop`/`onDrop` with `drag_depth` flicker guard) and `<input type="file">` ingestion on `FileDropzone` with clean `false`/`[]` defaults.
+
 ## [0.4.0] — 2026-12-01 (Wave 5)
 
 ### Added

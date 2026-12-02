@@ -1,16 +1,19 @@
 import * as React from "react";
 import { getTokens, type ColorMode, type ThemePreset } from "./anvil/tokens";
-import { Badge, Button, InputField, Select } from "./anvil/primitives";
-import { BarChart, DonutChart, LineChart, type ChartDatum } from "./anvil/charts";
+import { Badge } from "./anvil/badge";
+import { Button } from "./anvil/button";
+import { InputField } from "./anvil/input";
+import { Select } from "./anvil/select";
+import { BarChart, DonutChart, LineChart, type ChartDatum } from "./anvil/chart-suite";
 import {
-  CollapsibleSidebar,
   DataTable,
-  DatePicker,
-  FileDropzone,
-  MultiStepForm,
   type DataTableColumnData,
   type DataTableRowData,
-} from "./anvil/blocks";
+} from "./anvil/data-table";
+import { MultiStepForm } from "./anvil/multi-step-form";
+import { DatePicker } from "./anvil/date-picker";
+import { FileDropzone, type DropzonePreset } from "./anvil/file-dropzone";
+import { CollapsibleSidebar } from "./anvil/collapsible-sidebar";
 
 const ADOPTION_DATA: ChartDatum[] = [
   { label: "Primitives", value: 42 },
@@ -41,13 +44,19 @@ const TABLE_COLUMNS: DataTableColumnData[] = [
 ];
 
 const TABLE_ROWS: DataTableRowData[] = [
-  { id: "button", cells: ["button", "primitive", "React + Dioxus", "2.1"] },
-  { id: "data-table", cells: ["data-table", "block", "React + Dioxus", "6.9"] },
-  { id: "multi-step-form", cells: ["multi-step-form", "block", "React + Dioxus", "5.4"] },
-  { id: "date-picker", cells: ["date-picker", "block", "React + Dioxus", "4.8"] },
-  { id: "file-dropzone", cells: ["file-dropzone", "block", "React + Dioxus", "5.1"] },
-  { id: "collapsible-sidebar", cells: ["collapsible-sidebar", "block", "React + Dioxus", "3.9"] },
-  { id: "chart-suite", cells: ["chart-suite", "chart", "React + Dioxus", "7.4"] },
+  { id: "button", cells: ["button", "primitive", "React + Dioxus", "0.9"] },
+  { id: "data-table", cells: ["data-table", "block", "React + Dioxus", "7.7"] },
+  { id: "multi-step-form", cells: ["multi-step-form", "block", "React + Dioxus", "9.6"] },
+  { id: "date-picker", cells: ["date-picker", "block", "React + Dioxus", "10.6"] },
+  { id: "file-dropzone", cells: ["file-dropzone", "block", "React + Dioxus", "7.4"] },
+  { id: "collapsible-sidebar", cells: ["collapsible-sidebar", "block", "React + Dioxus", "3.5"] },
+  { id: "chart-suite", cells: ["chart-suite", "chart", "React + Dioxus", "19.0"] },
+];
+
+const DROPZONE_DEMO_PRESETS: DropzonePreset[] = [
+  { label: "+ themes.json", name: "themes.json", sizeBytes: 43008 },
+  { label: "Test bad .zip", name: "invalid-archive.zip", sizeBytes: 120000 },
+  { label: "Test >512 KB", name: "oversized-pack.json", sizeBytes: 750000 },
 ];
 
 export default function App() {
@@ -76,13 +85,13 @@ export default function App() {
         fontFamily: "var(--av-font-sans)",
       }}
     >
-      <header className="sr-header">
-        <div className="sr-header__inner">
-          <div className="sr-row">
+      <header className="starter-header">
+        <div className="starter-header__inner">
+          <div className="av-row">
             <strong>anvil-ui React Starter</strong>
-            <Badge variant="primary">v0.4.0</Badge>
+            <Badge variant="primary">v0.5.0</Badge>
           </div>
-          <div className="sr-controls">
+          <div className="starter-controls">
             <Select
               id="starter-theme"
               label="Theme"
@@ -105,13 +114,13 @@ export default function App() {
         </div>
       </header>
 
-      <main className="sr-main">
-        <section className="sr-section">
-          <div className="sr-section__head">
+      <main className="starter-main">
+        <section className="starter-section">
+          <div className="starter-section__head">
             <h1>{activeTokens.label} ({mode})</h1>
             <p>{statusMessage}</p>
           </div>
-          <div className="sr-row" style={{ alignItems: "flex-end" }}>
+          <div className="av-row" style={{ alignItems: "flex-end" }}>
             <div style={{ minWidth: "16rem", flex: "1 1 16rem" }}>
               <InputField
                 id="starter-project-name"
@@ -130,8 +139,8 @@ export default function App() {
           </div>
         </section>
 
-        <section className="sr-section">
-          <div className="sr-section__head">
+        <section className="starter-section">
+          <div className="starter-section__head">
             <h2>Workflow Blocks</h2>
             <p>Installed directly via target\release\anvil.exe add ... --lang react.</p>
           </div>
@@ -148,6 +157,7 @@ export default function App() {
             />
             <FileDropzone
               id="starter-dropzone"
+              demoPresets={DROPZONE_DEMO_PRESETS}
               onFilesChange={(files) =>
                 setStatusMessage(`Staged ${files.length} file(s) in dropzone.`)
               }
@@ -168,8 +178,8 @@ export default function App() {
           </div>
         </section>
 
-        <section className="sr-section">
-          <div className="sr-section__head">
+        <section className="starter-section">
+          <div className="starter-section__head">
             <h2>Charts &amp; Data Table</h2>
           </div>
           <div className="av-chart-grid">

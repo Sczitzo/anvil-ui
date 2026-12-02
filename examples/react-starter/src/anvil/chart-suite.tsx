@@ -18,16 +18,17 @@ function defaultToken(index: number): string {
   return SERIES_TOKENS[index % SERIES_TOKENS.length];
 }
 
-function sanitizeValue(v: number): number {
-  return Number.isFinite(v) ? v : 0;
+function sanitizeNonNegative(v: number): number {
+  return Number.isFinite(v) && v > 0 ? v : 0;
 }
 
 function formatNumber(v: number): string {
-  const clean = sanitizeValue(v);
+  const clean = sanitizeNonNegative(v);
   if (Math.abs(clean - Math.round(clean)) < 1e-9) {
-    return clean.toFixed(0);
+    return clean === 0 ? "0" : clean.toFixed(0);
   }
-  return clean.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+  const formatted = clean.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+  return formatted === "-0" ? "0" : formatted;
 }
 
 function resolveColor(color: string | undefined, index: number): string {
@@ -45,20 +46,19 @@ function selectOnKey(
 }
 
 interface EmptyCartesianChartProps {
-  kind: "bar" | "line";
   title: string;
   descText: string;
 }
 
-function EmptyCartesianChart({ kind, title, descText }: EmptyCartesianChartProps) {
+function EmptyCartesianChart({ title, descText }: EmptyCartesianChartProps) {
   return (
-    <figure className={`av-chart av-chart--${kind}`}>
+    <figure className="av-chart">
       <div className="av-chart__header">
         <h3 className="av-chart__title">{title}</h3>
         <p className="av-chart__desc">{descText}</p>
       </div>
       <svg
-        className="av-chart__svg av-chart__svg--empty"
+        className="av-chart__svg"
         viewBox="0 0 520 180"
         role="img"
         aria-label={`${title}: No data available`}
@@ -150,9 +150,15 @@ interface ChartLegendProps {
   entries: LegendEntry[];
   activeIdx: number | null;
   onSelect: (index: number) => void;
+  selectOnFocus?: boolean;
 }
 
-function ChartLegend({ entries, activeIdx, onSelect }: ChartLegendProps) {
+function ChartLegend({
+  entries,
+  activeIdx,
+  onSelect,
+  selectOnFocus = true,
+}: ChartLegendProps) {
   return (
     <ul className="av-chart__legend">
       {entries.map((entry, i) => {
@@ -164,7 +170,7 @@ function ChartLegend({ entries, activeIdx, onSelect }: ChartLegendProps) {
               className={`av-chart__legend-btn${isSelected ? " is-selected" : ""}`}
               aria-pressed={isSelected}
               onClick={() => onSelect(i)}
-              onFocus={() => onSelect(i)}
+              onFocus={selectOnFocus ? () => onSelect(i) : undefined}
             >
               <span
                 className="av-chart__swatch"
@@ -204,7 +210,7 @@ export function BarChart({
     description.trim().length > 0 ? description : `Bar chart showing ${title}`;
 
   if (data.length === 0) {
-    return <EmptyCartesianChart kind="bar" title={title} descText={descText} />;
+    return <EmptyCartesianChart title={title} descText={descText} />;
   }
 
   const width = 520;
@@ -218,7 +224,7 @@ export function BarChart({
 
   const maxVal = Math.max(
     1,
-    ...data.map((d) => Math.max(0, sanitizeValue(d.value)))
+    ...data.map((d) => sanitizeNonNegative(d.value))
   );
   const slotW = plotW / data.length;
   const barW = Math.min(56, Math.max(12, slotW * 0.58));
@@ -235,7 +241,7 @@ export function BarChart({
   }));
 
   return (
-    <figure className="av-chart av-chart--bar">
+    <figure className="av-chart">
       <div className="av-chart__header">
         <div className="av-chart__title-row">
           <h3 className="av-chart__title">{title}</h3>
@@ -263,7 +269,7 @@ export function BarChart({
           unit={unit}
         />
         {data.map((datum, i) => {
-          const val = Math.max(0, sanitizeValue(datum.value));
+          const val = sanitizeNonNegative(datum.value);
           const barH = (val / maxVal) * plotH;
           const x = padLeft + slotW * i + (slotW - barW) / 2;
           const y = padTop + plotH - barH;
@@ -275,7 +281,7 @@ export function BarChart({
           const valY = Math.max(12, y - 6);
 
           return (
-            <g key={`${datum.label}-${i}`} className="av-chart__item">
+            <g key={`${datum.label}-${i}`}>
               <rect
                 className={`av-chart__bar${isSelected ? " is-selected" : ""}`}
                 x={x.toFixed(1)}
@@ -350,7 +356,7 @@ export function LineChart({
     description.trim().length > 0 ? description : `Line chart showing ${title}`;
 
   if (data.length === 0) {
-    return <EmptyCartesianChart kind="line" title={title} descText={descText} />;
+    return <EmptyCartesianChart title={title} descText={descText} />;
   }
 
   const width = 520;
@@ -364,12 +370,12 @@ export function LineChart({
 
   const maxVal = Math.max(
     1,
-    ...data.map((d) => Math.max(0, sanitizeValue(d.value)))
+    ...data.map((d) => sanitizeNonNegative(d.value))
   );
 
   const n = data.length;
   const points = data.map((d, i) => {
-    const val = Math.max(0, sanitizeValue(d.value));
+    const val = sanitizeNonNegative(d.value);
     const x =
       n === 1 ? padLeft + plotW / 2 : padLeft + (plotW * i) / (n - 1);
     const y = padTop + plotH - (val / maxVal) * plotH;
@@ -393,7 +399,7 @@ export function LineChart({
   }));
 
   return (
-    <figure className="av-chart av-chart--line">
+    <figure className="av-chart">
       <div className="av-chart__header">
         <div className="av-chart__title-row">
           <h3 className="av-chart__title">{title}</h3>
@@ -438,7 +444,7 @@ export function LineChart({
           const ariaLabel = `${datum.label}: ${valStr}`;
 
           return (
-            <g key={`${datum.label}-${i}`} className="av-chart__item">
+            <g key={`${datum.label}-${i}`}>
               <circle
                 className={`av-chart__point${isSelected ? " is-selected" : ""}`}
                 cx={x.toFixed(1)}
@@ -494,9 +500,7 @@ export function DonutChart({
   centerLabel,
   unit = "",
 }: DonutChartProps) {
-  const [selectedIdx, setSelectedIdx] = React.useState<number | null>(
-    data.length > 0 ? 0 : null
-  );
+  const [selectedIdx, setSelectedIdx] = React.useState<number | null>(null);
   const activeIdx =
     selectedIdx !== null && selectedIdx < data.length ? selectedIdx : null;
 
@@ -504,19 +508,23 @@ export function DonutChart({
     description.trim().length > 0 ? description : `Donut chart showing ${title}`;
 
   const total = data.reduce(
-    (sum, d) => sum + Math.max(0, sanitizeValue(d.value)),
+    (sum, d) => sum + sanitizeNonNegative(d.value),
     0
   );
 
+  const toggleSlice = (index: number) => {
+    setSelectedIdx((prev) => (prev === index ? null : index));
+  };
+
   if (data.length === 0 || total <= 0) {
     return (
-      <figure className="av-chart av-chart--donut">
+      <figure className="av-chart">
         <div className="av-chart__header">
           <h3 className="av-chart__title">{title}</h3>
           <p className="av-chart__desc">{descText}</p>
         </div>
         <svg
-          className="av-chart__svg av-chart__svg--empty"
+          className="av-chart__svg av-chart__svg--donut"
           viewBox="0 0 200 200"
           role="img"
           aria-label={`${title}: No data available`}
@@ -550,7 +558,7 @@ export function DonutChart({
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
   const slices = data.map((d) => {
-    const segLen = (Math.max(0, sanitizeValue(d.value)) / total) * circumference;
+    const segLen = (sanitizeNonNegative(d.value) / total) * circumference;
     const segOffset = offset;
     offset += segLen;
     return { segLen, segOffset };
@@ -565,13 +573,15 @@ export function DonutChart({
 
   const readout = activeDatum
     ? `${activeDatum.label}: ${formatNumber(activeDatum.value)}${unit} (${(
-        (Math.max(0, sanitizeValue(activeDatum.value)) / total) *
+        (sanitizeNonNegative(activeDatum.value) / total) *
         100
       ).toFixed(0)}%)`
-    : "Select or focus a segment to inspect its value.";
+    : centerLabel && centerLabel.trim().length > 0
+      ? `All segments: ${centerLabel}`
+      : "Select a segment to inspect its value.";
 
   const legendEntries: LegendEntry[] = data.map((d, i) => {
-    const val = Math.max(0, sanitizeValue(d.value));
+    const val = sanitizeNonNegative(d.value);
     const pct = (val / total) * 100;
     return {
       label: d.label,
@@ -581,7 +591,7 @@ export function DonutChart({
   });
 
   return (
-    <figure className="av-chart av-chart--donut">
+    <figure className="av-chart">
       <div className="av-chart__header">
         <div className="av-chart__title-row">
           <h3 className="av-chart__title">{title}</h3>
@@ -610,10 +620,11 @@ export function DonutChart({
           />
           {data.map((datum, i) => {
             const { segLen, segOffset } = slices[i];
-            const val = Math.max(0, sanitizeValue(datum.value));
+            const val = sanitizeNonNegative(datum.value);
             const pct = (val / total) * 100;
             const fill = resolveColor(datum.color, i);
             const isSelected = activeIdx === i;
+            const dashOffset = segOffset === 0 ? "0.00" : (-segOffset).toFixed(2);
             const ariaLabel = `${datum.label}: ${formatNumber(val)}${unit} (${pct.toFixed(0)}%)`;
 
             return (
@@ -627,15 +638,14 @@ export function DonutChart({
                 stroke={fill}
                 strokeWidth={isSelected ? "26" : "22"}
                 strokeDasharray={`${segLen.toFixed(2)} ${circumference.toFixed(2)}`}
-                strokeDashoffset={(-segOffset).toFixed(2)}
+                strokeDashoffset={dashOffset}
                 transform="rotate(-90 100 100)"
                 tabIndex={0}
                 role="button"
                 aria-label={ariaLabel}
                 aria-pressed={isSelected}
-                onClick={() => setSelectedIdx(i)}
-                onFocus={() => setSelectedIdx(i)}
-                onKeyDown={(e) => selectOnKey(e, () => setSelectedIdx(i))}
+                onClick={() => toggleSlice(i)}
+                onKeyDown={(e) => selectOnKey(e, () => toggleSlice(i))}
               >
                 <title>{ariaLabel}</title>
               </circle>
@@ -654,7 +664,8 @@ export function DonutChart({
         <ChartLegend
           entries={legendEntries}
           activeIdx={activeIdx}
-          onSelect={setSelectedIdx}
+          onSelect={toggleSlice}
+          selectOnFocus={false}
         />
       </div>
     </figure>
