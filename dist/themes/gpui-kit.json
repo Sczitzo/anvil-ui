@@ -1,0 +1,133 @@
+{
+  "$schema": "https://raw.githubusercontent.com/longbridge/gpui-kit/main/.theme-schema.json",
+  "name": "Anvil UI Themes",
+  "author": "Anvil UI Contributors",
+  "themes": [
+    {
+      "name": "Forge Light",
+      "mode": "light",
+      "colors": {
+        "background": "#ffffff",
+        "foreground": "#09090b",
+        "secondary.background": "#f4f4f5",
+        "secondary.foreground": "#18181b",
+        "muted.background": "#f4f4f5",
+        "muted.foreground": "#52525b",
+        "primary.background": "#18181b",
+        "primary.foreground": "#fafafa",
+        "accent.background": "#27272a",
+        "accent.foreground": "#fafafa",
+        "danger.background": "#b91c1c",
+        "danger.foreground": "#ffffff",
+        "border": "#e4e4e7",
+        "input.border": "#71717a",
+        "ring": "#18181b"
+      }
+    },
+    {
+      "name": "Forge Dark",
+      "mode": "dark",
+      "colors": {
+        "background": "#09090b",
+        "foreground": "#fafafa",
+        "secondary.background": "#27272a",
+        "secondary.foreground": "#fafafa",
+        "muted.background": "#1c1c22",
+        "muted.foreground": "#a1a1aa",
+        "primary.background": "#fafafa",
+        "primary.foreground": "#09090b",
+        "accent.background": "#e4e4e7",
+        "accent.foreground": "#09090b",
+        "danger.background": "#f87171",
+        "danger.foreground": "#180808",
+        "border": "#27272a",
+        "input.border": "#71717a",
+        "ring": "#fafafa"
+      }
+    },
+    {
+      "name": "Vellum Light",
+      "mode": "light",
+      "colors": {
+        "background": "#faf7f2",
+        "foreground": "#1a1613",
+        "secondary.background": "#ece4d7",
+        "secondary.foreground": "#1a1613",
+        "muted.background": "#f2ece1",
+        "muted.foreground": "#574f47",
+        "primary.background": "#1a1613",
+        "primary.foreground": "#faf7f2",
+        "accent.background": "#a93f21",
+        "accent.foreground": "#ffffff",
+        "danger.background": "#b42318",
+        "danger.foreground": "#ffffff",
+        "border": "#dfd5c7",
+        "input.border": "#7c7267",
+        "ring": "#a93f21"
+      }
+    },
+    {
+      "name": "Vellum Dark",
+      "mode": "dark",
+      "colors": {
+        "background": "#141210",
+        "foreground": "#f3ece1",
+        "secondary.background": "#2d2722",
+        "secondary.foreground": "#f3ece1",
+        "muted.background": "#27221e",
+        "muted.foreground": "#b8aca0",
+        "primary.background": "#f3ece1",
+        "primary.foreground": "#141210",
+        "accent.background": "#f08a65",
+        "accent.foreground": "#1b0c06",
+        "danger.background": "#f87171",
+        "danger.foreground": "#1a0808",
+        "border": "#342d27",
+        "input.border": "#8a7e72",
+        "ring": "#f08a65"
+      }
+    },
+    {
+      "name": "Obsidian Light",
+      "mode": "light",
+      "colors": {
+        "background": "#f4f6fa",
+        "foreground": "#0b1220",
+        "secondary.background": "#e2e8f0",
+        "secondary.foreground": "#0f172a",
+        "muted.background": "#e8edf5",
+        "muted.foreground": "#475569",
+        "primary.background": "#1d4ed8",
+        "primary.foreground": "#ffffff",
+        "accent.background": "#0f766e",
+        "accent.foreground": "#ffffff",
+        "danger.background": "#be123c",
+        "danger.foreground": "#ffffff",
+        "border": "#d5deeb",
+        "input.border": "#64748b",
+        "ring": "#1d4ed8"
+      }
+    },
+    {
+      "name": "Obsidian Dark",
+      "mode": "dark",
+      "colors": {
+        "background": "#0b101b",
+        "foreground": "#f1f5f9",
+        "secondary.background": "#1e293b",
+        "secondary.foreground": "#f1f5f9",
+        "muted.background": "#1b2436",
+        "muted.foreground": "#94a3b8",
+        "primary.background": "#60a5fa",
+        "primary.foreground": "#081120",
+        "accent.background": "#2dd4bf",
+        "accent.foreground": "#04201d",
+        "danger.background": "#fb7185",
+        "danger.foreground": "#1f070c",
+        "border": "#243047",
+        "input.border": "#64748b",
+        "ring": "#60a5fa"
+      }
+    }
+  ]
+}

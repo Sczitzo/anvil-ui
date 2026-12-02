@@ -1,0 +1,14 @@
+[package]
+name = "anvil-live-proof"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+anvil-ui = { path = "../../crates/anvil-ui" }
+axum = "0.8"
+dioxus = "0.7"
+dioxus-liveview = { version = "0.7", features = ["axum"] }
+naga = { version = "24", features = ["wgsl-in"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }

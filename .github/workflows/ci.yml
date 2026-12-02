@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  checks:
+    name: Tokens, Rust, Node & Live Proof
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Verify generated tokens and WCAG contrast gate
+        run: python tools/generate_tokens.py --check
+
+      - name: Run Python token generator unit tests
+        run: python -m unittest -v tools/test_generate_tokens.py
+
+      - name: Check showroom JavaScript syntax
+        run: node --check showroom/showroom.js
+
+      - name: Verify React starter adapter exports and tokens
+        run: node examples/react-starter/verify.mjs
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            examples/dioxus-live-proof
+
+      - name: Run Rust workspace unit tests
+        run: cargo test --workspace
+
+      - name: Verify registry and Dioxus/React/WGSL asset contracts
+        run: cargo run -p anvil-cli -- check
+
+      - name: Run compiled Dioxus 0.7 & naga shader proof tests
+        run: cargo test --manifest-path examples/dioxus-live-proof/Cargo.toml

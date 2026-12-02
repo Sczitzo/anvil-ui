@@ -1,0 +1,8 @@
+[package]
+name = "anvil-tokens"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Generated multi-theme design tokens for anvil-ui."
+
+[dependencies]

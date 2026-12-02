@@ -1,0 +1,324 @@
+{
+  "name": "anvil-ui",
+  "version": "0.4.0",
+  "license": "MIT",
+  "defaultTheme": "forge",
+  "themes": ["forge", "vellum", "obsidian"],
+  "tokenOutputs": {
+    "css": "dist/tokens/tokens.css",
+    "rust": "crates/anvil-tokens/src/generated.rs",
+    "typescript": "dist/tokens/tokens.ts",
+    "python": "dist/tokens/tokens.py",
+    "go": "dist/tokens/tokens.go",
+    "swift": "dist/tokens/Tokens.swift",
+    "kotlin": "dist/tokens/Tokens.kt",
+    "csharp": "dist/tokens/Tokens.cs",
+    "gpuiKit": "dist/themes/gpui-kit.json",
+    "dioxusTheme": "dist/themes/dx-components-forge.css"
+  },
+  "items": [
+    {
+      "id": "button",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Accessible button with 5 variants, 3 sizes, disabled and loading states.",
+      "dependencies": [],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
+        "dioxus": ["adapters/dioxus/primitives.rs"],
+        "react": ["adapters/react/primitives.tsx"]
+      }
+    },
+    {
+      "id": "input",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Labeled text input with hint, disabled state, and aria-invalid error message.",
+      "dependencies": [],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
+        "dioxus": ["adapters/dioxus/primitives.rs"],
+        "react": ["adapters/react/primitives.tsx"]
+      }
+    },
+    {
+      "id": "card",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Structured card surface with header, body, and footer slots.",
+      "dependencies": [],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
+        "dioxus": ["adapters/dioxus/primitives.rs"],
+        "react": ["adapters/react/primitives.tsx"]
+      }
+    },
+    {
+      "id": "badge",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Semantic status badge across neutral, primary, success, warning, and danger tones.",
+      "dependencies": [],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
+        "dioxus": ["adapters/dioxus/primitives.rs"],
+        "react": ["adapters/react/primitives.tsx"]
+      }
+    },
+    {
+      "id": "dialog",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Modal dialog with focus trap, Escape dismissal, and accessible headings.",
+      "dependencies": ["button"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
+        "dioxus": ["adapters/dioxus/primitives.rs"],
+        "react": ["adapters/react/primitives.tsx"]
+      }
+    },
+    {
+      "id": "tabs",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Keyboard-navigable tablist and tabpanel group.",
+      "dependencies": [],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
+        "dioxus": ["adapters/dioxus/primitives.rs"],
+        "react": ["adapters/react/primitives.tsx"]
+      }
+    },
+    {
+      "id": "select",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Accessible custom select combobox with keyboard option navigation.",
+      "dependencies": [],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
+        "dioxus": ["adapters/dioxus/primitives.rs"],
+        "react": ["adapters/react/primitives.tsx"]
+      }
+    },
+    {
+      "id": "toast",
+      "kind": "primitive",
+      "category": "core",
+      "description": "Live-region toast notification with severity tones and manual dismiss.",
+      "dependencies": ["button"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/primitives.rs"],
+        "dioxus": ["adapters/dioxus/primitives.rs"],
+        "react": ["adapters/react/primitives.tsx"]
+      }
+    },
+    {
+      "id": "marketing-hero",
+      "kind": "block",
+      "category": "marketing",
+      "description": "Split marketing hero with announcement badge, headline, dual CTAs, and live token card.",
+      "dependencies": ["badge", "button", "card", "tabs"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "saas-dashboard-shell",
+      "kind": "block",
+      "category": "saas",
+      "description": "SaaS application shell with sidebar, KPI metrics, searchable activity table, and empty state.",
+      "dependencies": ["badge", "button", "input", "select"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "ai-chat-workspace",
+      "kind": "block",
+      "category": "ai",
+      "description": "AI workspace with conversation list, collapsible reasoning steps, copyable code, and prompt composer.",
+      "dependencies": ["badge", "button", "input"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "pricing-grid",
+      "kind": "block",
+      "category": "marketing",
+      "description": "Three-tier pricing section with monthly/annual toggle, highlighted tier, and tabular figures.",
+      "dependencies": ["badge", "button", "card"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "command-palette",
+      "kind": "block",
+      "category": "saas",
+      "description": "Keyboard-first Ctrl+K command modal with live filtering, shortcut badges, and empty state.",
+      "dependencies": ["badge", "dialog", "input"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "auth-flow",
+      "kind": "block",
+      "category": "saas",
+      "description": "Authentication flow with password and magic-link tabs, password toggle, and error validation.",
+      "dependencies": ["button", "card", "input", "tabs"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "bento-feature-grid",
+      "kind": "block",
+      "category": "marketing",
+      "description": "Asymmetric 12-column bento grid showcasing upstream theme bridges, contrast gates, and CLI usage.",
+      "dependencies": ["badge", "card"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "chart-suite",
+      "kind": "block",
+      "category": "data",
+      "description": "Accessible theme-tokenized SVG Bar, Line, and Donut charts with interactive datum readout.",
+      "dependencies": [],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/escape.rs", "crates/anvil-ui/src/charts.rs"],
+        "dioxus": ["adapters/dioxus/charts.rs"],
+        "react": ["adapters/react/charts.tsx"]
+      }
+    },
+    {
+      "id": "data-table",
+      "kind": "block",
+      "category": "data",
+      "description": "Sortable, searchable, and paginated data table with aria-sort headers, page size selector, and empty state.",
+      "dependencies": ["button", "input"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "multi-step-form",
+      "kind": "block",
+      "category": "forms",
+      "description": "Guided multi-step wizard form with progress indicator, step validation, and confirmation state.",
+      "dependencies": ["button", "input", "card"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "date-picker",
+      "kind": "block",
+      "category": "forms",
+      "description": "Accessible calendar date picker with month navigation, aria-selected days, and ISO date readout.",
+      "dependencies": ["button", "input"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "file-dropzone",
+      "kind": "block",
+      "category": "forms",
+      "description": "Drag-and-drop file upload surface with format and size validation and removable file queue.",
+      "dependencies": ["button", "badge"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "collapsible-sidebar",
+      "kind": "block",
+      "category": "navigation",
+      "description": "Responsive navigation sidebar with aria-expanded collapse toggle, item badges, and active state.",
+      "dependencies": ["button", "badge"],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/blocks.rs"],
+        "dioxus": ["adapters/dioxus/blocks.rs"],
+        "react": ["adapters/react/blocks.tsx"]
+      }
+    },
+    {
+      "id": "forge-aurora",
+      "kind": "shader",
+      "category": "effects",
+      "description": "Cross-platform WGSL aurora light sweep shader bound to active theme colors.",
+      "dependencies": [],
+      "files": {
+        "wgsl": ["core/shaders/forge-aurora.wgsl"]
+      }
+    },
+    {
+      "id": "anvil-grid-pulse",
+      "kind": "shader",
+      "category": "effects",
+      "description": "Cross-platform WGSL cursor-reactive dot matrix shader with soft radial ripple.",
+      "dependencies": [],
+      "files": {
+        "wgsl": ["core/shaders/anvil-grid-pulse.wgsl"]
+      }
+    },
+    {
+      "id": "obsidian-plasma",
+      "kind": "shader",
+      "category": "effects",
+      "description": "Cross-platform WGSL layered sine-contour liquid plasma shader.",
+      "dependencies": [],
+      "files": {
+        "wgsl": ["core/shaders/obsidian-plasma.wgsl"]
+      }
+    }
+  ]
+}

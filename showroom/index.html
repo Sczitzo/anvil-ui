@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en" data-theme="forge" data-mode="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>anvil-ui — Blocks, Themes &amp; WGSL Shaders Showroom</title>
+    <link rel="stylesheet" href="../dist/tokens/tokens.css" />
+    <link rel="stylesheet" href="../core/styles/anvil.css" />
+  </head>
+  <body>
+    <a class="sr-skip-link" href="#shaders-block">Skip to content</a>
+    <header class="sr-header">
+      <div class="sr-header__inner">
+        <a class="sr-brand" href="#top">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16l-2 5H6L4 7Z" />
+            <path d="M8 12v5l-2 3h12l-2-3v-5" />
+          </svg>
+          <span>anvil-ui</span>
+        </a>
+
+        <nav class="sr-nav" aria-label="Showroom sections">
+          <a href="#shaders-block">Shaders</a>
+          <a href="#wave2-blocks">Wave 2 Blocks</a>
+          <a href="#upstream-themes">Upstream Themes</a>
+          <a href="#dashboard-block">SaaS &amp; AI</a>
+          <a href="#data-viz">Data Viz</a>
+          <a href="#workflow-blocks">Workflows</a>
+          <a href="#primitives">Primitives</a>
+          <a href="#exports">8 Languages</a>
+        </nav>
+
+        <div class="sr-controls">
+          <button id="open-cmdk-btn" type="button" class="av-btn av-btn--outline av-btn--sm" aria-keyshortcuts="Control+K">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <span>Commands</span>
+            <kbd class="av-hint">Ctrl+K</kbd>
+          </button>
+
+          <div class="sr-segmented" role="group" aria-label="Theme preset">
+            <button type="button" data-theme-pick="forge" aria-pressed="true">Forge</button>
+            <button type="button" data-theme-pick="vellum" aria-pressed="false">Vellum</button>
+            <button type="button" data-theme-pick="obsidian" aria-pressed="false">Obsidian</button>
+          </div>
+
+          <button id="mode-toggle" type="button" class="av-btn av-btn--outline av-btn--sm" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <span id="mode-toggle-label">Dark Mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="sr-main">
+      <!-- Block 1: Marketing Hero -->
+      <section id="hero-block" class="sr-section" aria-labelledby="hero-heading">
+        <div class="av-hero">
+          <div class="av-hero__copy">
+            <span class="av-badge av-badge--neutral">MIT Open Source · Forge Default</span>
+            <h1 id="hero-heading" class="av-hero__title">Drop-in blocks, themes, and WGSL shaders for Rust.</h1>
+            <p class="av-hero__lead">
+              Plug straight into <code>DioxusLabs/dioxus-components</code>, <code>longbridge/gpui-kit</code>, or any web stack. One master theme file feeds 8 languages, 7 page blocks, and 3 GPU shaders with zero subscriptions.
+            </p>
+            <div class="av-hero__actions">
+              <a href="#shaders-block" class="av-btn av-btn--primary av-btn--lg">Explore GPU Shaders</a>
+              <a href="#upstream-themes" class="av-btn av-btn--outline av-btn--lg">Get Upstream Bridges</a>
+            </div>
+          </div>
+
+          <div class="av-card av-card--elevated">
+            <div class="av-card__header">
+              <h2 class="av-card__title">Install Blocks &amp; Shaders via CLI</h2>
+              <p class="av-card__description">Copy-and-own templates wired to the Forge theme.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="av-tabs" data-tabs="hero-cli">
+                <div class="av-tablist" role="tablist" aria-label="Install snippets">
+                  <button type="button" class="av-tab" role="tab" aria-selected="true" aria-controls="hero-panel-cli" id="hero-tab-cli">Blocks</button>
+                  <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="hero-panel-wgsl" id="hero-tab-wgsl" tabindex="-1">Shaders</button>
+                  <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="hero-panel-rust" id="hero-tab-rust" tabindex="-1">Rust</button>
+                </div>
+                <div class="av-tabpanel" role="tabpanel" id="hero-panel-cli" aria-labelledby="hero-tab-cli" tabindex="0">
+                  <pre class="av-code-pre"><code>cargo run -p anvil-cli -- add command-palette --lang dioxus --out ./src/ui
+cargo run -p anvil-cli -- add pricing-grid --lang dioxus --out ./src/ui</code></pre>
+                </div>
+                <div class="av-tabpanel" role="tabpanel" id="hero-panel-wgsl" aria-labelledby="hero-tab-wgsl" tabindex="0" hidden>
+                  <pre class="av-code-pre"><code>cargo run -p anvil-cli -- add forge-aurora --lang wgsl --out ./shaders
+cargo run -p anvil-cli -- add anvil-grid-pulse --lang wgsl --out ./shaders</code></pre>
+                </div>
+                <div class="av-tabpanel" role="tabpanel" id="hero-panel-rust" aria-labelledby="hero-tab-rust" tabindex="0" hidden>
+                  <pre class="av-code-pre"><code>use anvil_ui::shaders::{shader_by_id, validate_wgsl_contract};
+let wgsl = shader_by_id("forge-aurora").unwrap().wgsl_source;
+assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Wave 2: Cross-Platform WGSL GPU Shaders -->
+      <section id="shaders-block" class="sr-section" aria-labelledby="shaders-heading">
+        <div class="sr-section__head">
+          <h2 id="shaders-heading">Cross-Platform WGSL GPU Shaders</h2>
+          <p>Interactive 2D canvas previews of the 3 WGSL shaders (full <code>.wgsl</code> files in <code>core/shaders/</code> share a 64-byte <code>AnvilUniforms</code> contract for Rust <code>wgpu</code> and browser WebGPU).</p>
+        </div>
+
+        <div class="av-shader-grid">
+          <article class="av-card av-shader-card">
+            <div class="av-card__header">
+              <div class="sr-row" style="justify-content: space-between;">
+                <h3 class="av-card__title">Forge Aurora</h3>
+                <span class="av-badge av-badge--neutral">wgpu + WebGPU</span>
+              </div>
+              <p class="av-card__description">Layered architectural light sweep synced to active theme hues.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="av-shader-stage">
+                <canvas class="av-shader-canvas" data-shader="forge-aurora" aria-label="Forge Aurora preview"></canvas>
+              </div>
+              <div class="av-shader-bar">
+                <button type="button" class="av-btn av-btn--outline av-btn--sm" data-shader-toggle="forge-aurora" data-shader-name="Forge Aurora" aria-label="Pause Forge Aurora">Pause</button>
+                <button type="button" class="av-btn av-btn--ghost av-btn--sm" data-shader-copy="forge-aurora">Copy WGSL</button>
+              </div>
+              <details class="av-reasoning">
+                <summary class="av-reasoning__summary"><span>core/shaders/forge-aurora.wgsl</span><span>View</span></summary>
+                <div class="av-reasoning__body">
+                  <pre class="av-code-pre"><code id="wgsl-forge-aurora"></code></pre>
+                </div>
+              </details>
+            </div>
+          </article>
+
+          <article class="av-card av-shader-card">
+            <div class="av-card__header">
+              <div class="sr-row" style="justify-content: space-between;">
+                <h3 class="av-card__title">Anvil Grid Pulse</h3>
+                <span class="av-badge av-badge--primary">Interactive</span>
+              </div>
+              <p class="av-card__description">Move your pointer over the canvas to drive radial dot-matrix ripples.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="av-shader-stage">
+                <canvas class="av-shader-canvas" data-shader="anvil-grid-pulse" aria-label="Anvil Grid Pulse interactive preview"></canvas>
+              </div>
+              <div class="av-shader-bar">
+                <button type="button" class="av-btn av-btn--outline av-btn--sm" data-shader-toggle="anvil-grid-pulse" data-shader-name="Anvil Grid Pulse" aria-label="Pause Anvil Grid Pulse">Pause</button>
+                <button type="button" class="av-btn av-btn--ghost av-btn--sm" data-shader-copy="anvil-grid-pulse">Copy WGSL</button>
+              </div>
+              <details class="av-reasoning">
+                <summary class="av-reasoning__summary"><span>core/shaders/anvil-grid-pulse.wgsl</span><span>View</span></summary>
+                <div class="av-reasoning__body">
+                  <pre class="av-code-pre"><code id="wgsl-anvil-grid-pulse"></code></pre>
+                </div>
+              </details>
+            </div>
+          </article>
+
+          <article class="av-card av-shader-card">
+            <div class="av-card__header">
+              <div class="sr-row" style="justify-content: space-between;">
+                <h3 class="av-card__title">Obsidian Plasma</h3>
+                <span class="av-badge av-badge--neutral">wgpu + WebGPU</span>
+              </div>
+              <p class="av-card__description">Sine-contour topographic plasma field rendered from surface tokens.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="av-shader-stage">
+                <canvas class="av-shader-canvas" data-shader="obsidian-plasma" aria-label="Obsidian Plasma preview"></canvas>
+              </div>
+              <div class="av-shader-bar">
+                <button type="button" class="av-btn av-btn--outline av-btn--sm" data-shader-toggle="obsidian-plasma" data-shader-name="Obsidian Plasma" aria-label="Pause Obsidian Plasma">Pause</button>
+                <button type="button" class="av-btn av-btn--ghost av-btn--sm" data-shader-copy="obsidian-plasma">Copy WGSL</button>
+              </div>
+              <details class="av-reasoning">
+                <summary class="av-reasoning__summary"><span>core/shaders/obsidian-plasma.wgsl</span><span>View</span></summary>
+                <div class="av-reasoning__body">
+                  <pre class="av-code-pre"><code id="wgsl-obsidian-plasma"></code></pre>
+                </div>
+              </details>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Wave 2 Blocks: Pricing Grid + Auth Flow + Command Palette -->
+      <section id="wave2-blocks" class="sr-section" aria-labelledby="wave2-heading">
+        <div class="sr-section__head">
+          <h2 id="wave2-heading">Wave 2 Copy-and-Own Blocks</h2>
+          <p>Sample SaaS &amp; app blocks ready for <code>anvil-ui</code> and Dioxus 0.7: interactive Pricing Grid, Auth Flow, and <code>Ctrl+K</code> Command Palette.</p>
+        </div>
+
+        <!-- Pricing Grid -->
+        <div class="av-pricing">
+          <div class="av-pricing-toggle">
+            <div>
+              <h3 style="font-size: 1.25rem;">Pricing Grid (Sample Template)</h3>
+              <p class="av-hint">Illustrative template copy — toggle billing period to test live tabular figure updates.</p>
+            </div>
+            <div class="sr-segmented" role="group" aria-label="Billing interval">
+              <button type="button" data-billing-pick="monthly" aria-pressed="true">Monthly</button>
+              <button type="button" data-billing-pick="annual" aria-pressed="false">Annual (Save 20%)</button>
+            </div>
+          </div>
+
+          <div class="av-pricing-grid">
+            <article class="av-card av-pricing-card">
+              <div class="av-card__header">
+                <h3 class="av-card__title">Starter</h3>
+                <p class="av-card__description">Solo builders shipping personal Rust or web tools.</p>
+              </div>
+              <div class="av-card__body">
+                <div class="av-pricing-price av-tabular">
+                  <span data-price-monthly="$0" data-price-annual="$0">$0</span>
+                  <span class="av-hint" data-period-label>/month</span>
+                </div>
+                <ul class="av-pricing-list">
+                  <li>Core Forge, Vellum &amp; Obsidian tokens</li>
+                  <li>All 8 accessible primitives</li>
+                  <li>MIT open-source usage</li>
+                </ul>
+              </div>
+              <div class="av-card__footer">
+                <button type="button" class="av-btn av-btn--outline av-btn--md" data-toast-trigger="info">Use Starter</button>
+              </div>
+            </article>
+
+            <article class="av-card av-pricing-card av-pricing-card--featured">
+              <div class="av-card__header">
+                <div class="sr-row" style="justify-content: space-between;">
+                  <h3 class="av-card__title">Studio</h3>
+                  <span class="av-badge av-badge--primary">Recommended</span>
+                </div>
+                <p class="av-card__description">Product teams building SaaS apps and AI workspaces.</p>
+              </div>
+              <div class="av-card__body">
+                <div class="av-pricing-price av-tabular">
+                  <span data-price-monthly="$19" data-price-annual="$15">$19</span>
+                  <span class="av-hint" data-period-label>/month</span>
+                </div>
+                <ul class="av-pricing-list">
+                  <li>All 7 page blocks + Command Palette</li>
+                  <li>Cross-platform WGSL GPU shaders</li>
+                  <li>gpui-kit &amp; dioxus-components bridges</li>
+                </ul>
+              </div>
+              <div class="av-card__footer">
+                <button type="button" class="av-btn av-btn--primary av-btn--md" data-toast-trigger="success">Choose Studio</button>
+              </div>
+            </article>
+
+            <article class="av-card av-pricing-card">
+              <div class="av-card__header">
+                <h3 class="av-card__title">Enterprise</h3>
+                <p class="av-card__description">Organizations syncing tokens across web and mobile.</p>
+              </div>
+              <div class="av-card__body">
+                <div class="av-pricing-price av-tabular">
+                  <span data-price-monthly="$49" data-price-annual="$39">$49</span>
+                  <span class="av-hint" data-period-label>/month</span>
+                </div>
+                <ul class="av-pricing-list">
+                  <li>8-language automated token CI gate</li>
+                  <li>WCAG 2.1 contrast enforcement</li>
+                  <li>Custom multi-brand registry packs</li>
+                </ul>
+              </div>
+              <div class="av-card__footer">
+                <button type="button" class="av-btn av-btn--outline av-btn--md" data-toast-trigger="info">Contact Sales</button>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Auth Flow + Command Palette Trigger -->
+        <div class="sr-primitives-grid" style="align-items: start;">
+          <article class="av-card">
+            <div class="av-card__header">
+              <h3 class="av-card__title">Auth Flow</h3>
+              <p class="av-card__description">Password / Magic Link tabs, show-password toggle, and inline validation.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="av-tabs" data-tabs="auth-tabs">
+                <div class="av-tablist" role="tablist" aria-label="Sign-in method">
+                  <button type="button" class="av-tab" role="tab" aria-selected="true" aria-controls="auth-panel-pw" id="auth-tab-pw">Password</button>
+                  <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="auth-panel-magic" id="auth-tab-magic" tabindex="-1">Magic Link</button>
+                </div>
+                <div class="av-tabpanel" role="tabpanel" id="auth-panel-pw" aria-labelledby="auth-tab-pw">
+                  <form id="auth-pw-form" class="av-auth-form" novalidate>
+                    <div class="av-field">
+                      <label class="av-label" for="auth-email">Work email</label>
+                      <input id="auth-email" class="av-input" type="email" placeholder="builder@anvil-ui.dev" aria-invalid="false" aria-describedby="auth-email-msg" />
+                      <span id="auth-email-msg" class="av-hint">Enter your workspace email.</span>
+                    </div>
+                    <div class="av-field">
+                      <label class="av-label" for="auth-password">Password</label>
+                      <div class="av-password-row">
+                        <input id="auth-password" class="av-input" type="password" placeholder="Minimum 8 characters" aria-invalid="false" aria-describedby="auth-pw-msg" />
+                        <button id="toggle-pw-btn" type="button" class="av-btn av-btn--outline av-btn--md" aria-label="Show password">Show</button>
+                      </div>
+                      <span id="auth-pw-msg" class="av-hint">Submit empty to verify accessible error recovery.</span>
+                    </div>
+                    <button type="submit" class="av-btn av-btn--primary av-btn--md">Sign in</button>
+                  </form>
+                </div>
+                <div class="av-tabpanel" role="tabpanel" id="auth-panel-magic" aria-labelledby="auth-tab-magic" hidden>
+                  <form id="auth-magic-form" class="av-auth-form" novalidate>
+                    <div class="av-field">
+                      <label class="av-label" for="auth-magic-email">Work email</label>
+                      <input id="auth-magic-email" class="av-input" type="email" placeholder="builder@anvil-ui.dev" aria-invalid="false" aria-describedby="auth-magic-msg" />
+                      <span id="auth-magic-msg" class="av-hint">We email a one-time sign-in link.</span>
+                    </div>
+                    <button type="submit" class="av-btn av-btn--outline av-btn--md">Send Magic Link</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="av-card">
+            <div class="av-card__header">
+              <h3 class="av-card__title">Command Palette (Ctrl+K)</h3>
+              <p class="av-card__description">Keyboard-first quick switcher controlling themes, dark mode, and section jumps.</p>
+            </div>
+            <div class="av-card__body">
+              <p class="av-hint">Press <kbd>Ctrl+K</kbd> anywhere on the page—or click below—to filter actions, test the empty state with <code>zzz</code>, or switch themes.</p>
+              <div class="sr-row">
+                <button id="open-cmdk-card-btn" type="button" class="av-btn av-btn--primary av-btn--md">Launch Command Palette</button>
+              </div>
+              <p id="cmdk-last-action" class="av-hint">Last action: none yet.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Bento Grid + Upstream Theme Bridges -->
+      <section id="upstream-themes" class="sr-section" aria-labelledby="bento-heading">
+        <div class="sr-section__head">
+          <h2 id="bento-heading">Bento Grid &amp; Upstream Rust Theme Bridges</h2>
+          <p>Drop generated <strong>Forge</strong> themes directly into <code>longbridge/gpui-kit</code> or <code>DioxusLabs/dioxus-components</code> without rebuilding their primitives.</p>
+        </div>
+
+        <div class="av-bento">
+          <article class="av-card av-bento__tile av-bento__tile--wide">
+            <div class="av-card__header">
+              <div class="sr-row" style="justify-content: space-between;">
+                <h3 class="av-card__title">Upstream Theme Bridges</h3>
+                <span class="av-badge av-badge--primary">Auto-generated</span>
+              </div>
+            </div>
+            <div class="av-card__body">
+              <div class="av-tabs" data-tabs="bridge-tabs">
+                <div class="av-tablist" role="tablist" aria-label="Upstream theme formats">
+                  <button type="button" class="av-tab" role="tab" aria-selected="true" aria-controls="bridge-panel" id="bridge-tab-gpui" data-bridge="gpui">gpui-kit.json</button>
+                  <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="bridge-panel" id="bridge-tab-dx" data-bridge="dx" tabindex="-1">dx-components-forge.css</button>
+                </div>
+                <div class="av-tabpanel" role="tabpanel" id="bridge-panel" aria-labelledby="bridge-tab-gpui" tabindex="0">
+                  <pre class="av-code-pre"><code id="bridge-code-output"></code></pre>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="av-card av-bento__tile">
+            <div class="av-card__header">
+              <div class="sr-row" style="justify-content: space-between;">
+                <h3 class="av-card__title">Automated Quality Gate</h3>
+                <span class="av-badge av-badge--success">10 Outputs OK</span>
+              </div>
+            </div>
+            <div class="av-card__body">
+              <div class="av-kpi-strip" style="grid-template-columns: 1fr;">
+                <div class="av-kpi-cell">
+                  <div class="av-kpi-cell__label">WCAG 2.1 Contrast Gate</div>
+                  <div class="av-kpi-cell__value av-tabular">&ge; 4.5:1 text · &ge; 3.0:1 UI</div>
+                </div>
+                <div class="av-kpi-cell">
+                  <div class="av-kpi-cell__label">Zero-Dependency Rust Core</div>
+                  <div class="av-kpi-cell__value av-tabular">24 catalog assets verified</div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Block 2: SaaS Dashboard Shell -->
+      <section id="dashboard-block" class="sr-section" aria-labelledby="dashboard-heading">
+        <div class="sr-section__head">
+          <h2 id="dashboard-heading">SaaS Dashboard Shell &amp; AI Chat Workspace</h2>
+          <p>Wave 1 app shells with live table filtering (type <code>zzz</code> for the empty state) and AI assistant reasoning/prompt flows.</p>
+        </div>
+
+        <div class="av-shell">
+          <aside class="av-shell__sidebar" aria-label="Workspace navigation">
+            <div class="av-shell__brand">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+              </svg>
+              <span>Forge Ops</span>
+            </div>
+            <nav class="av-shell__nav">
+              <button type="button" class="av-nav-item" aria-current="page" data-dash-nav="overview">
+                <span>Deployments</span>
+                <span class="av-badge av-badge--neutral av-tabular">5</span>
+              </button>
+              <button type="button" class="av-nav-item" data-dash-nav="tokens">
+                <span>Token Sync</span>
+                <span class="av-badge av-badge--success">OK</span>
+              </button>
+              <button type="button" class="av-nav-item" data-dash-nav="settings">
+                <span>Workspace Keys</span>
+              </button>
+            </nav>
+          </aside>
+
+          <div class="av-shell__main">
+            <div class="av-shell__topbar">
+              <div>
+                <h3 style="font-size: 1.25rem;">Release Pipeline</h3>
+                <p id="dash-view-subtitle" class="av-hint">Live filter across recent token and crate builds.</p>
+              </div>
+              <div class="sr-row">
+                <label class="av-sr-only" for="dash-search">Filter builds</label>
+                <input id="dash-search" class="av-input" type="search" placeholder="Filter service or status..." style="width: 15rem;" />
+                <button type="button" class="av-btn av-btn--primary av-btn--md" data-toast-trigger="success">Trigger Check</button>
+              </div>
+            </div>
+
+            <div class="av-kpi-strip">
+              <div class="av-kpi-cell">
+                <div class="av-kpi-cell__label">Outputs Verified</div>
+                <div class="av-kpi-cell__value av-tabular">10 files</div>
+              </div>
+              <div class="av-kpi-cell">
+                <div class="av-kpi-cell__label">Contrast Gate</div>
+                <div class="av-kpi-cell__value av-tabular">100% pass</div>
+              </div>
+              <div class="av-kpi-cell">
+                <div class="av-kpi-cell__label">Core Crates Build</div>
+                <div class="av-kpi-cell__value av-tabular">0 external deps</div>
+              </div>
+            </div>
+
+            <div class="av-table-wrap">
+              <table class="av-table">
+                <thead>
+                  <tr>
+                    <th>Artifact</th>
+                    <th>Target</th>
+                    <th>Status</th>
+                    <th>Updated</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-table-body"></tbody>
+              </table>
+              <div id="dash-empty-state" class="av-empty-state" hidden>
+                <p><strong>No matching artifacts</strong></p>
+                <p class="av-hint" style="margin-top: 0.25rem;">Try clearing your search filter to see all 5 pipeline runs.</p>
+                <button id="dash-clear-filter" type="button" class="av-btn av-btn--outline av-btn--sm" style="margin-top: 0.75rem;">Reset Filter</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="ai-block" class="av-ai-chat">
+          <aside class="av-ai-chat__threads" aria-label="Chat history">
+            <button id="ai-new-chat" type="button" class="av-btn av-btn--primary av-btn--sm" style="width: 100%;">New Thread</button>
+            <button type="button" class="av-nav-item" aria-current="page" data-ai-thread="rust-button">Rust Shader &amp; Block</button>
+            <button type="button" class="av-nav-item" data-ai-thread="theme-tokens">gpui-kit Theme Bridge</button>
+          </aside>
+
+          <div class="av-ai-chat__main">
+            <div class="av-ai-chat__header">
+              <div class="sr-row">
+                <strong style="font-size: 0.9375rem;">Anvil Agent</strong>
+                <span class="av-badge av-badge--neutral">registry.json connected</span>
+              </div>
+              <span class="av-hint av-tabular">Wave 2 Spec</span>
+            </div>
+
+            <div id="ai-messages" class="av-ai-chat__messages" aria-live="polite">
+              <div class="av-msg av-msg--user">
+                Load the Forge Aurora WGSL shader in Rust.
+              </div>
+
+              <div class="av-msg av-msg--assistant">
+                <details class="av-reasoning">
+                  <summary class="av-reasoning__summary">
+                    <span>Reasoning steps (3)</span>
+                    <span>Toggle</span>
+                  </summary>
+                  <div class="av-reasoning__body">
+                    1. Looked up <code>forge-aurora</code> in <code>core/registry.json</code>.<br />
+                    2. Verified <code>AnvilUniforms</code> contract matches <code>wgpu</code> + WebGPU.<br />
+                    3. Returned the zero-dependency Rust catalog snippet.
+                  </div>
+                </details>
+
+                <div class="av-code-block">
+                  <div class="av-code-block__bar">
+                    <span>rust · crates/anvil-ui</span>
+                    <button id="ai-copy-btn" type="button" class="av-btn av-btn--ghost av-btn--sm">Copy</button>
+                  </div>
+                  <pre><code id="ai-code-snippet">use anvil_ui::shaders::shader_by_id;
+
+let aurora = shader_by_id("forge-aurora").expect("embedded WGSL");
+println!("{}", aurora.wgsl_source);</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <form id="ai-composer-form" class="av-ai-chat__composer">
+              <label class="av-sr-only" for="ai-prompt-input">Ask Anvil Agent</label>
+              <input id="ai-prompt-input" class="av-input" type="text" placeholder="Ask about blocks, WGSL shaders, or theme bridges..." />
+              <button type="submit" class="av-btn av-btn--primary av-btn--md">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Wave 3: Data Visualization (SVG Chart Suite + Sortable/Paginated DataTable) -->
+      <section id="data-viz" class="sr-section" aria-labelledby="dataviz-heading">
+        <div class="sr-section__head">
+          <h2 id="dataviz-heading">Data Visualization &amp; Sortable Data Table</h2>
+          <p>Accessible SVG charts bound directly to <code>--av-*</code> CSS tokens plus a keyboard-sortable, searchable, paginated <code>DataTable</code>. Click or focus any bar, point, or slice to inspect values.</p>
+        </div>
+
+        <div class="av-chart-grid">
+          <figure class="av-chart av-chart--bar">
+            <div class="av-chart__header">
+              <div class="av-chart__title-row">
+                <h3 class="av-chart__title">Catalog Adoption</h3>
+                <span id="bar-chart-readout" class="av-chart__readout av-tabular" role="status" aria-live="polite">Primitives: 42%</span>
+              </div>
+              <p class="av-chart__desc">Weekly copy-and-own installs by asset category.</p>
+            </div>
+            <svg id="sr-bar-chart" class="av-chart__svg" viewBox="0 0 520 240" role="img" aria-label="Catalog Adoption">
+              <title>Catalog Adoption</title>
+              <desc>Weekly copy-and-own installs by asset category.</desc>
+            </svg>
+            <ul id="sr-bar-legend" class="av-chart__legend"></ul>
+          </figure>
+
+          <figure class="av-chart av-chart--line">
+            <div class="av-chart__header">
+              <div class="av-chart__title-row">
+                <h3 class="av-chart__title">Token Check Latency</h3>
+                <span id="line-chart-readout" class="av-chart__readout av-tabular" role="status" aria-live="polite">Mon: 18ms</span>
+              </div>
+              <p class="av-chart__desc">Zero-dependency CLI validation speed across commits.</p>
+            </div>
+            <svg id="sr-line-chart" class="av-chart__svg" viewBox="0 0 520 240" role="img" aria-label="Token Check Latency">
+              <title>Token Check Latency</title>
+              <desc>Zero-dependency CLI validation speed across commits.</desc>
+            </svg>
+            <ul id="sr-line-legend" class="av-chart__legend"></ul>
+          </figure>
+
+          <figure class="av-chart av-chart--donut">
+            <div class="av-chart__header">
+              <div class="av-chart__title-row">
+                <h3 class="av-chart__title">Target Distribution</h3>
+                <span id="donut-chart-readout" class="av-chart__readout av-tabular" role="status" aria-live="polite">Rust Core: 44%</span>
+              </div>
+              <p class="av-chart__desc">Generated exports by runtime environment.</p>
+            </div>
+            <div class="av-chart__donut-layout">
+              <svg id="sr-donut-chart" class="av-chart__svg av-chart__svg--donut" viewBox="0 0 200 200" role="img" aria-label="Target Distribution">
+                <title>Target Distribution</title>
+                <desc>Generated exports by runtime environment.</desc>
+              </svg>
+              <ul id="sr-donut-legend" class="av-chart__legend"></ul>
+            </div>
+          </figure>
+        </div>
+
+        <div id="sr-data-table" class="av-table-card">
+          <div class="av-table-toolbar">
+            <div class="av-field av-table-search">
+              <label class="av-label" for="dt-search">Search catalog benchmarks</label>
+              <input id="dt-search" class="av-input" type="search" placeholder="Search asset, kind, or target (try zzz for empty state)..." />
+            </div>
+            <div class="av-table-controls">
+              <span id="dt-count" class="av-hint av-tabular av-table-meta">12 results</span>
+              <div class="av-field av-table-pagesize">
+                <label class="av-label" for="dt-page-size">Rows per page</label>
+                <select id="dt-page-size" class="av-select__trigger">
+                  <option value="5" selected>5 / page</option>
+                  <option value="10">10 / page</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="av-table-wrap">
+            <table class="av-table">
+              <caption class="av-sr-only">Catalog benchmarks</caption>
+              <thead>
+                <tr>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="av-table__sort" data-dt-sort="asset">
+                      <span>Asset</span>
+                      <span class="av-table__sort-icon" aria-hidden="true">&#8597;</span>
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="av-table__sort" data-dt-sort="category">
+                      <span>Category</span>
+                      <span class="av-table__sort-icon" aria-hidden="true">&#8597;</span>
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort="none">
+                    <button type="button" class="av-table__sort" data-dt-sort="target">
+                      <span>Target</span>
+                      <span class="av-table__sort-icon" aria-hidden="true">&#8597;</span>
+                    </button>
+                  </th>
+                  <th scope="col" class="av-table__th--numeric" aria-sort="none">
+                    <button type="button" class="av-table__sort" data-dt-sort="sizeKb">
+                      <span>Size (KB)</span>
+                      <span class="av-table__sort-icon" aria-hidden="true">&#8597;</span>
+                    </button>
+                  </th>
+                  <th scope="col" class="av-table__th--numeric" aria-sort="none">
+                    <button type="button" class="av-table__sort" data-dt-sort="renderMs">
+                      <span>Render (ms)</span>
+                      <span class="av-table__sort-icon" aria-hidden="true">&#8597;</span>
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="dt-body"></tbody>
+            </table>
+          </div>
+
+          <div class="av-table-pagination">
+            <span id="dt-page-status" class="av-hint av-tabular">Page 1 of 3</span>
+            <div class="av-table-pagination__actions">
+              <button id="dt-prev" type="button" class="av-btn av-btn--outline av-btn--sm">Previous</button>
+              <button id="dt-next" type="button" class="av-btn av-btn--outline av-btn--sm">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Wave 4: Everyday Workflow Blocks -->
+      <section id="workflow-blocks" class="sr-section" aria-labelledby="workflow-heading">
+        <div class="sr-section__head">
+          <h2 id="workflow-heading">Everyday Workflow Blocks</h2>
+          <p>Four interactive v0.4.0 blocks across Rust SSR, Dioxus 0.7, React, and CSS: <code>MultiStepForm</code>, <code>DatePicker</code>, <code>FileDropzone</code>, and <code>CollapsibleSidebar</code>.</p>
+        </div>
+
+        <div class="av-workflow-grid">
+          <!-- 1. MultiStepForm -->
+          <section id="sr-stepper" class="av-card av-stepper" aria-label="Workspace Setup">
+            <div class="av-stepper__header">
+              <div>
+                <h3 class="av-card__title">Multi-Step Form</h3>
+                <span id="sr-stepper-status" class="av-hint av-tabular">Step 1 of 3</span>
+              </div>
+              <span id="sr-stepper-pct" class="av-badge av-badge--neutral av-tabular">33%</span>
+            </div>
+            <div id="sr-stepper-progress" class="av-stepper__progress" role="progressbar" aria-label="Form progress" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100">
+              <div id="sr-stepper-fill" class="av-stepper__progress-fill" style="width: 33%"></div>
+            </div>
+            <ol id="sr-stepper-steps" class="av-stepper__steps"></ol>
+            <div id="sr-stepper-error" class="av-stepper__error" role="alert" hidden>
+              <span class="av-badge av-badge--danger">Error</span>
+              <span id="sr-stepper-error-text"></span>
+            </div>
+            <div id="sr-stepper-panel" class="av-stepper__panel"></div>
+          </section>
+
+          <!-- 2. DatePicker -->
+          <section id="sr-datepicker" class="av-card av-datepicker" aria-label="Target release date">
+            <div class="av-datepicker__header">
+              <div>
+                <span class="av-label">Target release date</span>
+                <div id="sr-dp-title" class="av-datepicker__title">December 2026</div>
+              </div>
+              <div class="av-datepicker__nav">
+                <button id="sr-dp-prev" type="button" class="av-btn av-btn--outline av-btn--sm" aria-label="Previous month">Prev</button>
+                <button id="sr-dp-next" type="button" class="av-btn av-btn--outline av-btn--sm" aria-label="Next month">Next</button>
+              </div>
+            </div>
+            <div class="av-datepicker__weekdays">
+              <span class="av-datepicker__weekday" aria-hidden="true">Su</span>
+              <span class="av-datepicker__weekday" aria-hidden="true">Mo</span>
+              <span class="av-datepicker__weekday" aria-hidden="true">Tu</span>
+              <span class="av-datepicker__weekday" aria-hidden="true">We</span>
+              <span class="av-datepicker__weekday" aria-hidden="true">Th</span>
+              <span class="av-datepicker__weekday" aria-hidden="true">Fr</span>
+              <span class="av-datepicker__weekday" aria-hidden="true">Sa</span>
+            </div>
+            <div id="sr-dp-grid" class="av-datepicker__grid" role="grid" aria-label="December 2026"></div>
+            <div class="av-datepicker__footer">
+              <span class="av-hint">Selected date</span>
+              <strong id="sr-dp-readout" class="av-tabular">2026-12-15</strong>
+            </div>
+          </section>
+
+          <!-- 3. FileDropzone -->
+          <section id="sr-dropzone" class="av-card av-dropzone-card" aria-label="Upload Shaders or Tokens">
+            <div class="av-card__header">
+              <h3 class="av-card__title">File Dropzone</h3>
+              <p class="av-card__description">Accepted: .rs, .wgsl, .json, .css &middot; Max 5 MB per file</p>
+            </div>
+            <div class="av-card__body">
+              <label id="sr-dz-target" class="av-dropzone__target" for="sr-dz-input">
+                <input id="sr-dz-input" class="av-sr-only" type="file" multiple accept=".rs,.wgsl,.json,.css" />
+                <span class="av-dropzone__prompt">Drop files here or click to browse</span>
+                <span class="av-hint">Client extension &amp; size validation (up to 5 MB)</span>
+              </label>
+              <div class="av-dropzone__presets">
+                <button type="button" class="av-btn av-btn--outline av-btn--sm" data-dz-preset="valid">+ themes.json (42 KB)</button>
+                <button type="button" class="av-btn av-btn--outline av-btn--sm" data-dz-preset="bad-ext">Test bad .zip</button>
+                <button type="button" class="av-btn av-btn--outline av-btn--sm" data-dz-preset="too-big">Test &gt;5 MB</button>
+              </div>
+              <div id="sr-dz-error" class="av-dropzone__error" role="alert" hidden>
+                <span class="av-badge av-badge--danger">Invalid</span>
+                <span id="sr-dz-error-text"></span>
+              </div>
+              <ul id="sr-dz-list" class="av-dropzone__list"></ul>
+              <div id="sr-dz-empty" class="av-empty-state" hidden>No files queued yet.</div>
+            </div>
+          </section>
+
+          <!-- 4. CollapsibleSidebar -->
+          <div class="av-sidebar-shell">
+            <aside id="sr-sidebar" class="av-sidebar" aria-label="Anvil Studio navigation">
+              <div class="av-sidebar__header">
+                <span class="av-sidebar__brand">Anvil Studio</span>
+                <button id="sr-sb-toggle" type="button" class="av-btn av-btn--ghost av-btn--sm av-sidebar__toggle" aria-expanded="true" aria-controls="sr-sb-nav" aria-label="Collapse sidebar">&laquo;</button>
+              </div>
+              <nav id="sr-sb-nav" class="av-sidebar__nav">
+                <button type="button" class="av-sidebar__item av-sidebar__item--active" data-sb-item="overview" data-sb-route="/overview" title="Overview" aria-current="page">
+                  <span class="av-sidebar__icon" aria-hidden="true">OV</span>
+                  <span class="av-sidebar__label">Overview</span>
+                  <span class="av-badge av-badge--neutral av-sidebar__badge">24</span>
+                </button>
+                <button type="button" class="av-sidebar__item" data-sb-item="tokens" data-sb-route="/tokens" title="Tokens">
+                  <span class="av-sidebar__icon" aria-hidden="true">TK</span>
+                  <span class="av-sidebar__label">Tokens</span>
+                  <span class="av-badge av-badge--neutral av-sidebar__badge">10</span>
+                </button>
+                <button type="button" class="av-sidebar__item" data-sb-item="shaders" data-sb-route="/shaders" title="Shaders">
+                  <span class="av-sidebar__icon" aria-hidden="true">WG</span>
+                  <span class="av-sidebar__label">Shaders</span>
+                </button>
+                <button type="button" class="av-sidebar__item" data-sb-item="releases" data-sb-route="/releases" title="Releases">
+                  <span class="av-sidebar__icon" aria-hidden="true">RL</span>
+                  <span class="av-sidebar__label">Releases</span>
+                  <span class="av-badge av-badge--neutral av-sidebar__badge">v0.4</span>
+                </button>
+              </nav>
+              <div class="av-sidebar__footer">
+                <span class="av-hint">Route:</span>
+                <strong id="sr-sb-footer-route" class="av-sidebar__active-label av-tabular">/overview</strong>
+              </div>
+            </aside>
+            <div class="av-sidebar-shell__content">
+              <div class="sr-row" style="justify-content: space-between;">
+                <h3 class="av-card__title">Collapsible Sidebar</h3>
+                <span id="sr-sb-state-badge" class="av-badge av-badge--neutral">Expanded</span>
+              </div>
+              <p class="av-hint">Toggle the collapse button to test compact icon rail vs expanded labels &amp; badges.</p>
+              <div class="av-kpi-cell">
+                <div class="av-kpi-cell__label">Active Route</div>
+                <div id="sr-sb-readout" class="av-kpi-cell__value av-tabular" style="font-size: 1.125rem;">/overview</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: 8 Interactive Core Primitives -->
+      <section id="primitives" class="sr-section" aria-labelledby="primitives-heading">
+        <div class="sr-section__head">
+          <h2 id="primitives-heading">Reference Primitives</h2>
+          <p>Eight accessible baseline primitives used across all <code>anvil-ui</code> blocks and Dioxus templates.</p>
+        </div>
+
+        <div class="sr-primitives-grid">
+          <article class="av-card">
+            <div class="av-card__header">
+              <h3 class="av-card__title">Button</h3>
+              <p class="av-card__description">Five variants, three sizes, disabled state, and loading toggle.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="sr-row">
+                <button type="button" class="av-btn av-btn--primary av-btn--md">Primary</button>
+                <button type="button" class="av-btn av-btn--secondary av-btn--md">Secondary</button>
+                <button type="button" class="av-btn av-btn--outline av-btn--md">Outline</button>
+                <button type="button" class="av-btn av-btn--ghost av-btn--md">Ghost</button>
+                <button type="button" class="av-btn av-btn--destructive av-btn--md">Delete</button>
+              </div>
+              <div class="sr-row">
+                <button type="button" class="av-btn av-btn--primary av-btn--sm">Small</button>
+                <button type="button" class="av-btn av-btn--primary av-btn--md">Medium</button>
+                <button type="button" class="av-btn av-btn--primary av-btn--lg">Large</button>
+                <button type="button" class="av-btn av-btn--outline av-btn--md" disabled>Disabled</button>
+                <button id="loading-demo-btn" type="button" class="av-btn av-btn--secondary av-btn--md" aria-busy="false">
+                  <span class="av-spinner" aria-hidden="true" hidden></span>
+                  <span id="loading-demo-label">Test Loading</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <article class="av-card">
+            <div class="av-card__header">
+              <h3 class="av-card__title">Input</h3>
+              <p class="av-card__description">Text, disabled, and live accessible validation feedback.</p>
+            </div>
+            <form id="input-validation-form" class="av-card__body" novalidate>
+              <div class="av-field">
+                <label class="av-label" for="demo-email">Work email (submit empty or invalid to test error state)</label>
+                <input id="demo-email" class="av-input" type="email" placeholder="builder@anvil-ui.dev" aria-describedby="demo-email-msg" aria-invalid="false" />
+                <span id="demo-email-msg" class="av-hint">We validate before sending anything.</span>
+              </div>
+              <div class="sr-row">
+                <div class="av-field" style="flex: 1; min-width: 11rem;">
+                  <label class="av-label" for="demo-disabled">Read-only workspace</label>
+                  <input id="demo-disabled" class="av-input" type="text" value="anvil-core-v0.2" disabled />
+                </div>
+                <button type="submit" class="av-btn av-btn--primary av-btn--md" style="align-self: flex-end;">Validate</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="av-card">
+            <div class="av-card__header">
+              <h3 class="av-card__title">Badge &amp; Card</h3>
+              <p class="av-card__description">Semantic status pills inside a structured card.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="sr-row">
+                <span class="av-badge av-badge--neutral">Neutral</span>
+                <span class="av-badge av-badge--primary">Primary</span>
+                <span class="av-badge av-badge--success">Passing</span>
+                <span class="av-badge av-badge--warning">Beta</span>
+                <span class="av-badge av-badge--danger">Error</span>
+              </div>
+            </div>
+            <div class="av-card__footer">
+              <button type="button" class="av-btn av-btn--ghost av-btn--sm" data-toast-trigger="info">Preview Info Toast</button>
+              <button type="button" class="av-btn av-btn--secondary av-btn--sm" data-toast-trigger="success">Save Draft</button>
+            </div>
+          </article>
+
+          <article class="av-card">
+            <div class="av-card__header">
+              <h3 class="av-card__title">Dialog &amp; Toast</h3>
+              <p class="av-card__description">Focus-trapped modal dialog (Escape closes) and live-region toasts.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="sr-row">
+                <button id="open-dialog-btn" type="button" class="av-btn av-btn--primary av-btn--md">Open Dialog</button>
+                <button type="button" class="av-btn av-btn--outline av-btn--md" data-toast-trigger="warning">Warning Toast</button>
+                <button type="button" class="av-btn av-btn--destructive av-btn--md" data-toast-trigger="danger">Error Toast</button>
+              </div>
+              <p id="dialog-status-readout" class="av-hint">Dialog closed. Focus returns to the trigger button when dismissed.</p>
+            </div>
+          </article>
+
+          <article class="av-card">
+            <div class="av-card__header">
+              <h3 class="av-card__title">Tabs</h3>
+              <p class="av-card__description">Keyboard support: ArrowLeft, ArrowRight, Home, and End.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="av-tabs" data-tabs="primitives-tabs">
+                <div class="av-tablist" role="tablist" aria-label="Component overview">
+                  <button type="button" class="av-tab" role="tab" aria-selected="true" aria-controls="ptab-panel-1" id="ptab-1">Tokens</button>
+                  <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="ptab-panel-2" id="ptab-2" tabindex="-1">Accessibility</button>
+                  <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="ptab-panel-3" id="ptab-3" tabindex="-1">Shaders</button>
+                </div>
+                <div class="av-tabpanel" role="tabpanel" id="ptab-panel-1" aria-labelledby="ptab-1">
+                  Every palette passes WCAG &ge; 4.5:1 text and &ge; 3.0:1 UI border contrast before files are written.
+                </div>
+                <div class="av-tabpanel" role="tabpanel" id="ptab-panel-2" aria-labelledby="ptab-2" hidden>
+                  Roving tabindex keeps Tab jumps fast while Arrow keys move focus smoothly across tabs.
+                </div>
+                <div class="av-tabpanel" role="tabpanel" id="ptab-panel-3" aria-labelledby="ptab-3" hidden>
+                  Three WGSL shaders share one <code>AnvilUniforms</code> struct for Rust <code>wgpu</code> and WebGPU.
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="av-card">
+            <div class="av-card__header">
+              <h3 class="av-card__title">Select</h3>
+              <p class="av-card__description">Accessible combobox with ArrowUp/ArrowDown, Home/End, Enter, and Escape.</p>
+            </div>
+            <div class="av-card__body">
+              <div class="av-field">
+                <span id="select-demo-label" class="av-label">Target Ecosystem</span>
+                <div class="av-select" data-select="adapter-select">
+                  <button type="button" class="av-select__trigger" role="combobox" aria-labelledby="select-demo-label" aria-expanded="false" aria-controls="adapter-listbox">
+                    <span class="av-select__value">Dioxus (dioxus-components + Core)</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                  <ul id="adapter-listbox" class="av-select__listbox" role="listbox" aria-labelledby="select-demo-label" hidden>
+                    <li id="opt-rust" class="av-select__option" role="option" aria-selected="true" data-value="dioxus">Dioxus (dioxus-components + Core)</li>
+                    <li id="opt-gpui" class="av-select__option" role="option" aria-selected="false" data-value="gpui-kit">GPUI (gpui-kit Theme Bridge)</li>
+                    <li id="opt-ts" class="av-select__option" role="option" aria-selected="false" data-value="typescript">TypeScript (React / Web)</li>
+                    <li id="opt-py" class="av-select__option" role="option" aria-selected="false" data-value="python">Python (FastHTML / HTMX)</li>
+                    <li id="opt-go" class="av-select__option" role="option" aria-selected="false" data-value="go">Go (Templ / Web)</li>
+                    <li id="opt-native" class="av-select__option" role="option" aria-selected="false" data-value="swift">Swift / Kotlin / C# Tokens</li>
+                  </ul>
+                </div>
+                <span id="select-readout" class="av-hint">Selected adapter: dioxus</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Section: Live 8-Language Token Export Viewer -->
+      <section id="exports" class="sr-section" aria-labelledby="exports-heading">
+        <div class="sr-section__head">
+          <h2 id="exports-heading">Generated Multi-Language Tokens</h2>
+          <p>Switch themes or toggle Light/Dark mode in the top bar—this preview updates live to show exact generated values for each language.</p>
+        </div>
+
+        <div class="av-tabs" data-tabs="lang-export-tabs">
+          <div class="av-tablist" role="tablist" aria-label="Language exports">
+            <button type="button" class="av-tab" role="tab" aria-selected="true" aria-controls="exp-panel" id="exp-tab-rust" data-lang="rust">Rust</button>
+            <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="exp-panel" id="exp-tab-css" data-lang="css" tabindex="-1">CSS</button>
+            <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="exp-panel" id="exp-tab-ts" data-lang="ts" tabindex="-1">TypeScript</button>
+            <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="exp-panel" id="exp-tab-py" data-lang="py" tabindex="-1">Python</button>
+            <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="exp-panel" id="exp-tab-go" data-lang="go" tabindex="-1">Go</button>
+            <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="exp-panel" id="exp-tab-swift" data-lang="swift" tabindex="-1">Swift</button>
+            <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="exp-panel" id="exp-tab-kotlin" data-lang="kotlin" tabindex="-1">Kotlin</button>
+            <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="exp-panel" id="exp-tab-cs" data-lang="cs" tabindex="-1">C#</button>
+          </div>
+          <div class="av-tabpanel" role="tabpanel" id="exp-panel" aria-labelledby="exp-tab-rust" tabindex="0">
+            <pre class="av-code-pre"><code id="export-code-output"></code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Accessible Dialog -->
+    <div id="demo-dialog-backdrop" class="av-dialog-backdrop" hidden>
+      <div id="demo-dialog" class="av-dialog" role="dialog" aria-modal="true" aria-labelledby="demo-dialog-title" aria-describedby="demo-dialog-desc">
+        <div class="av-dialog__header">
+          <div>
+            <h2 id="demo-dialog-title" class="av-dialog__title">Confirm Theme Export</h2>
+            <p id="demo-dialog-desc" class="av-dialog__description">Press Escape, click outside, or Tab to cycle focus safely inside this modal.</p>
+          </div>
+          <button id="dialog-close-x" type="button" class="av-btn av-btn--ghost av-btn--sm" aria-label="Close dialog">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="av-field">
+          <label class="av-label" for="dialog-project-name">Output directory</label>
+          <input id="dialog-project-name" class="av-input" type="text" value="./dist/themes" />
+        </div>
+        <div class="av-dialog__footer">
+          <button id="dialog-cancel-btn" type="button" class="av-btn av-btn--outline av-btn--md">Cancel</button>
+          <button id="dialog-confirm-btn" type="button" class="av-btn av-btn--primary av-btn--md">Export All 10</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Command Palette Modal (Wave 2) -->
+    <div id="cmdk-backdrop" class="av-dialog-backdrop" hidden>
+      <div id="cmdk-dialog" class="av-dialog av-cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
+        <div class="av-field">
+          <label class="av-sr-only" for="cmdk-input">Search commands</label>
+          <input id="cmdk-input" class="av-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmdk-list" placeholder="Type a command, theme, or section..." />
+        </div>
+        <ul id="cmdk-list" class="av-cmdk__list" role="listbox" aria-label="Available commands"></ul>
+        <div id="cmdk-empty" class="av-empty-state" hidden>No matching commands.</div>
+      </div>
+    </div>
+
+    <!-- Live Toast Region -->
+    <div id="toast-viewport" class="av-toast-viewport" role="status" aria-live="polite" aria-atomic="false"></div>
+
+    <script src="./showroom.js"></script>
+  </body>
+</html>

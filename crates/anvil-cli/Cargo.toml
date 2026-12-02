@@ -1,0 +1,13 @@
+[package]
+name = "anvil-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CLI for listing, inspecting, copying, and verifying anvil-ui assets."
+
+[[bin]]
+name = "anvil"
+path = "src/main.rs"
+
+[dependencies]
+anvil-ui = { path = "../anvil-ui" }

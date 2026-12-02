@@ -1,0 +1,9 @@
+[package]
+name = "anvil-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Zero-dependency Rust UI primitives and layout blocks sharing the anvil-ui contract."
+
+[dependencies]
+anvil-tokens = { path = "../anvil-tokens" }
