@@ -133,14 +133,14 @@ Add to `.cursor/mcp.json` in your project (or global Cursor MCP config):
 ## Available MCP Tools
 
 ### 1. `list_assets`
-Lists all 25 items in the `anvil-ui` catalog (8 primitives, 12 page/data/workflow blocks, 1 decorative effect block, 1 SVG chart suite, and 3 WGSL shaders).
+Lists all 26 items in the `anvil-ui` catalog (8 primitives, 12 page/data/workflow blocks, 2 decorative effect blocks, 1 SVG chart suite, and 3 WGSL shaders).
 - **Arguments**:
   - `category` *(optional string)* — Filter results by category (`core`, `marketing`, `saas`, `ai`, `data`, `forms`, `navigation`, `effects`).
 
 ### 2. `get_asset`
 Reads the metadata and source file contents for a single catalog item.
 - **Arguments**:
-  - `id` *(required string)* — Catalog item ID (e.g. `multi-step-form`, `date-picker`, `chart-suite`, `data-table`, `forge-aurora`).
+  - `id` *(required string)* — Catalog item ID (e.g. `snow-village`, `frost-surface`, `multi-step-form`, `date-picker`, `chart-suite`, `data-table`, `forge-aurora`).
   - `lang` *(optional string)* — Target adapter/format (`rust`, `dioxus`, `react`, `css`, `wgsl`) to filter returned files.
 
 ### 3. `get_theme_tokens`

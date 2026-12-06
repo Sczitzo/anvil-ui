@@ -4,7 +4,7 @@ These modular templates bring `anvil-ui` primitives, charts, and blocks directly
 
 ## Layout
 
-- `adapters/dioxus/components/` — 21 standalone per-component modules (`button.rs`, `chart_suite.rs`, `date_picker.rs`, `file_dropzone.rs`, etc.) plus `components/mod.rs`
+- `adapters/dioxus/components/` — 23 standalone per-component modules (`button.rs`, `chart_suite.rs`, `date_picker.rs`, `file_dropzone.rs`, `frost_surface.rs`, `snow_village.rs`, etc.) plus `components/mod.rs`
 - `adapters/dioxus/mod.rs` — unified re-exports (`components::*` plus `primitives`, `charts`, and `blocks` submodules)
 
 ## Install into your Dioxus app

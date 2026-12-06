@@ -55,3 +55,6 @@ Switch themes and color modes by setting `data-theme` (`"forge"`, `"vellum"`, or
   - `date-picker.tsx`: `DatePicker`
   - `file-dropzone.tsx`: `FileDropzone`
   - `collapsible-sidebar.tsx`: `CollapsibleSidebar`
+- **Effects (`adapters/react/components/`)**:
+  - `frost-surface.tsx`: `FrostSurface` (`FrostSurfaceProps`)
+  - `snow-village.tsx`: `SnowVillage` (`SnowVillageProps`, `villageSeasonState`, `villageRootClass`, `villageRootStyle`, `parseIsoDate`, `VILLAGE_MILESTONES`)

@@ -27,6 +27,8 @@
           <a href="#dashboard-block">SaaS &amp; AI</a>
           <a href="#data-viz">Data Viz</a>
           <a href="#workflow-blocks">Workflows</a>
+          <a href="#effects-block">Frost</a>
+          <a href="#village-block">Snow Village</a>
           <a href="#primitives">Primitives</a>
           <a href="#exports">8 Languages</a>
         </nav>
@@ -383,7 +385,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
                 </div>
                 <div class="av-kpi-cell">
                   <div class="av-kpi-cell__label">Zero-Dependency Rust Core</div>
-                  <div class="av-kpi-cell__value av-tabular">25 modular per-component assets</div>
+                  <div class="av-kpi-cell__value av-tabular">26 modular per-component assets</div>
                 </div>
               </div>
             </div>
@@ -658,7 +660,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
       <section id="workflow-blocks" class="sr-section" aria-labelledby="workflow-heading">
         <div class="sr-section__head">
           <h2 id="workflow-heading">Everyday Workflow Blocks</h2>
-          <p>Four interactive v0.5.0 blocks across Rust SSR, Dioxus 0.7, React, and CSS (part of 25 modular per-component assets): <code>MultiStepForm</code>, <code>DatePicker</code>, <code>FileDropzone</code>, and <code>CollapsibleSidebar</code>.</p>
+          <p>Four interactive v0.5.0 blocks across Rust SSR, Dioxus 0.7, React, and CSS (part of 26 modular per-component assets): <code>MultiStepForm</code>, <code>DatePicker</code>, <code>FileDropzone</code>, and <code>CollapsibleSidebar</code>.</p>
         </div>
 
         <div class="av-workflow-grid">
@@ -835,6 +837,62 @@ println!("{}", aurora.wgsl_source);</code></pre>
             <div data-frost-mount="tile"></div>
             <div data-frost-mount="header"></div>
           </div>
+      </section>
+
+      <!-- Effects: SnowVillage Time Machine (markup & SVG mirror SnowVillage::render & snow-village.tsx) -->
+      <section id="village-block" class="sr-section" aria-labelledby="village-heading">
+        <div class="sr-section__head">
+          <h2 id="village-heading">Snow Village</h2>
+          <p>A Nordic paper-cut winter village living along the top edge of any wrapped element across the 25 days of December (<code>Dec 1</code>–<code>Dec 25</code>) using <code>SnowVillage</code> (Rust SSR, Dioxus 0.7, React). Use <strong>Live Today</strong> (saves today's build progress locally) or scrub through the full winter season with the <strong>Time Machine</strong> without overwriting saved progress.</p>
+        </div>
+
+        <div class="sr-village-controls" role="group" aria-label="Snow Village Time Machine controls">
+          <div class="sr-village-row">
+            <div class="sr-village-actions">
+              <div class="sr-segmented" role="group" aria-label="Village clock mode">
+                <button id="village-mode-live" type="button" data-village-mode="live" aria-pressed="true">Live Today</button>
+                <button id="village-mode-tm" type="button" data-village-mode="timemachine" aria-pressed="false">Time Machine</button>
+              </div>
+              <div class="sr-segmented" role="group" aria-label="Build speed">
+                <button id="village-speed-1200" type="button" data-village-speed="1200" aria-pressed="true">20 min</button>
+                <button id="village-speed-20" type="button" data-village-speed="20" aria-pressed="false">20 sec preview</button>
+              </div>
+            </div>
+            <span id="village-status-readout" class="av-hint av-tabular" role="status" aria-live="polite">Live Today · 0% · 20 min</span>
+          </div>
+
+          <div class="sr-village-sliders">
+            <div class="av-field">
+              <div class="sr-village-slider-head">
+                <label class="av-label" for="village-date-slider">Season date (27 stops)</label>
+                <span id="village-date-readout" class="av-hint av-tabular">Nov 30 · Before December</span>
+              </div>
+              <input id="village-date-slider" class="sr-village-range" type="range" min="0" max="26" step="1" value="0" />
+            </div>
+
+            <div class="av-field">
+              <div class="sr-village-slider-head">
+                <label class="av-label" for="village-progress-slider">Day build progress</label>
+                <span id="village-progress-readout" class="av-hint av-tabular">0%</span>
+              </div>
+              <input id="village-progress-slider" class="sr-village-range" type="range" min="0" max="100" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="sr-village-actions">
+            <button id="village-replay-btn" type="button" class="av-btn av-btn--primary av-btn--sm">Watch day build</button>
+            <button id="village-pause-btn" type="button" class="av-btn av-btn--outline av-btn--sm" aria-pressed="false">Pause</button>
+            <button id="village-reset-btn" type="button" class="av-btn av-btn--outline av-btn--sm">Reset today's progress</button>
+            <button id="village-frost-toggle" type="button" class="av-btn av-btn--outline av-btn--sm" aria-pressed="false">Pair with Frost sky (snow + aurora)</button>
+          </div>
+        </div>
+
+        <div id="sr-village" data-village-mount="prompt"></div>
+        <div class="sr-village-gallery">
+          <div data-village-mount="button"></div>
+          <div data-village-mount="tile"></div>
+          <div data-village-mount="header"></div>
+        </div>
       </section>
 
       <!-- Section: 8 Interactive Core Primitives -->

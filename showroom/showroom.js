@@ -317,7 +317,7 @@
     btn.addEventListener("click", () => {
       const v = btn.dataset.toastTrigger;
       const copy = {
-        info: ["Registry Ready", "25 v0.5.0 modular assets indexed in core/registry.json."],
+        info: ["Registry Ready", "26 v0.5.0 modular assets indexed in core/registry.json."],
         success: ["Build Verified", "All WCAG contrast checks, shaders, and Rust tests passed."],
         warning: ["Unsaved Tokens", "Run generate_tokens.py after editing themes.json."],
         danger: ["Contrast Alert", "Foreground/background ratio fell below 4.5:1."],
@@ -438,7 +438,7 @@
     card.className = "av-card";
     const body = document.createElement("div");
     body.className = "av-card__body";
-    body.textContent = `Matched "${prompt}" against core/registry.json: run \`cargo run -p anvil-cli -- list\` to inspect all 25 v0.5.0 modular assets.`;
+    body.textContent = `Matched "${prompt}" against core/registry.json: run \`cargo run -p anvil-cli -- list\` to inspect all 26 v0.5.0 modular assets.`;
     card.appendChild(body);
     reply.appendChild(card);
     aiMessages.appendChild(reply);
@@ -812,6 +812,8 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     { id: "jump-pricing", label: "Jump to Pricing Grid", group: "Navigate", shortcut: "#blocks", run: () => document.getElementById("wave2-blocks").scrollIntoView() },
     { id: "jump-dataviz", label: "Jump to Charts & Data Table", group: "Navigate", shortcut: "#data-viz", run: () => document.getElementById("data-viz").scrollIntoView() },
     { id: "jump-workflows", label: "Jump to Workflow Blocks", group: "Navigate", shortcut: "#workflows", run: () => document.getElementById("workflow-blocks").scrollIntoView() },
+    { id: "jump-frost", label: "Jump to Frost Surface Effect", group: "Navigate", shortcut: "#effects", run: () => document.getElementById("effects-block").scrollIntoView() },
+    { id: "jump-village", label: "Jump to Snow Village", group: "Navigate", shortcut: "#village", run: () => document.getElementById("village-block").scrollIntoView() },
     { id: "jump-bridges", label: "Jump to Upstream Theme Bridges", group: "Navigate", shortcut: "#themes", run: () => document.getElementById("upstream-themes").scrollIntoView() },
     { id: "jump-primitives", label: "Jump to Reference Primitives", group: "Navigate", shortcut: "#core", run: () => document.getElementById("primitives").scrollIntoView() },
   ];
@@ -2340,5 +2342,982 @@ assert t.primary == "${primary}"`,
         frostPauseBtn.textContent = frostState.still ? "Resume effects" : "Pause effects";
       });
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 18. SnowVillage Time Machine (mirrors crates/anvil-ui/src/village.rs &
+  //     adapters/react/components/snow-village.tsx)
+  // ---------------------------------------------------------------------------
+  const VILLAGE_CAP_PATH =
+    "M0 10V7.6Q5 7 9 7.4Q14 4.2 20 7.2Q30 7.8 38 7.1Q44 3.6 52 6.9Q60 7.6 70 7.3Q76 5.4 82 7.2Q94 7.9 104 7.2Q111 2.8 120 6.8Q128 7.7 138 7.3Q143 5.2 149 7.1Q160 7.8 170 7.2Q177 4 186 7Q193 7.6 200 7.6V10Z";
+  const VILLAGE_DEFAULT_DURATION = 1200;
+  const VILLAGE_STORAGE_KEY = "anvil:snow-village:v1:default";
+
+  const VILLAGE_MILESTONES = [
+    { day: 1, actorX: 240, supplyX: 200, action: "walk", label: "First Footprints & Trail Marker" },
+    { day: 2, actorX: 46, supplyX: 96, action: "build", label: "Pine Grove — First Sapling" },
+    { day: 3, actorX: 64, supplyX: 104, action: "build", label: "Pine Grove — Tall Spruce" },
+    { day: 4, actorX: 84, supplyX: 46, action: "build", label: "Pine Grove — Split-Rail Fence" },
+    { day: 5, actorX: 124, supplyX: 88, action: "roll", label: "Snowman — Rolling the Base" },
+    { day: 6, actorX: 124, supplyX: 88, action: "roll", label: "Snowman — Stacking Torso & Head" },
+    { day: 7, actorX: 124, supplyX: 160, action: "build", label: "Snowman — Scarf, Twig Arms & Cap" },
+    { day: 8, actorX: 190, supplyX: 150, action: "chop", label: "Campfire — Stone Ring & Woodpile" },
+    { day: 9, actorX: 190, supplyX: 150, action: "build", label: "Campfire — First Warm Flame" },
+    { day: 10, actorX: 190, supplyX: 224, action: "build", label: "Campfire — Log Bench, Kettle & Winter Fox" },
+    { day: 11, actorX: 260, supplyX: 220, action: "stack", label: "Igloo — Packed Snow Foundation" },
+    { day: 12, actorX: 260, supplyX: 220, action: "stack", label: "Igloo — Raising the Dome" },
+    { day: 13, actorX: 260, supplyX: 296, action: "stack", label: "Igloo — Capstone & Entry Tunnel" },
+    { day: 14, actorX: 260, supplyX: 218, action: "lantern", label: "Igloo — Hearth Glow Inside" },
+    { day: 15, actorX: 330, supplyX: 290, action: "dig", label: "Ice Fishing — Clearing & Digging Hole" },
+    { day: 16, actorX: 330, supplyX: 370, action: "fish", label: "Ice Fishing — Stool, Bucket & Rod" },
+    { day: 17, actorX: 330, supplyX: 368, action: "fish", label: "Ice Fishing — Bobber & Winter Catch" },
+    { day: 18, actorX: 386, supplyX: 348, action: "build", label: "Toboggan Sled & Supply Pack" },
+    { day: 19, actorX: 396, supplyX: 358, action: "lantern", label: "Village Lantern Posts" },
+    { day: 20, actorX: 372, supplyX: 336, action: "build", label: "Stepping Stones & Signpost" },
+    { day: 21, actorX: 436, supplyX: 394, action: "chop", label: "Timber Shelter — A-Frame Beams" },
+    { day: 22, actorX: 436, supplyX: 394, action: "build", label: "Timber Shelter — Snow Roof & Window" },
+    { day: 23, actorX: 436, supplyX: 394, action: "build", label: "Timber Shelter — Chimney & Smoke" },
+    { day: 24, actorX: 158, supplyX: 196, action: "lantern", label: "Village Spruce — Warm Starlight" },
+    { day: 25, actorX: 158, supplyX: 196, action: "lantern", label: "Solstice Finale — Crown Star" },
+  ];
+
+  const VILLAGE_STOPS = [
+    { iso: "2026-11-30", short: "Nov 30" },
+    ...Array.from({ length: 25 }, (_, i) => {
+      const d = i + 1;
+      return { iso: `2026-12-${String(d).padStart(2, "0")}`, short: `Dec ${d}` };
+    }),
+    { iso: "2027-01-15", short: "Jan 15" },
+  ];
+
+  const villageToU32 = (v) =>
+    !Number.isFinite(v)
+      ? v === Infinity
+        ? 0xffffffff
+        : 0
+      : Math.min(0xffffffff, Math.max(0, Math.floor(v))) >>> 0;
+
+  function villageIsLeapYear(year) {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  }
+
+  function villageDaysInMonth(year, month) {
+    if ([1, 3, 5, 7, 8, 10, 12].includes(month)) return 31;
+    if ([4, 6, 9, 11].includes(month)) return 30;
+    if (month === 2) return villageIsLeapYear(year) ? 29 : 28;
+    return 0;
+  }
+
+  function parseIsoDate(input) {
+    if (typeof input !== "string") return null;
+    const trimmed = input.replace(/^[ \t\n\f\r]+|[ \t\n\f\r]+$/g, "");
+    const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(trimmed);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (year < 1 || year > 9999 || month < 1 || month > 12) return null;
+    const maxDay = villageDaysInMonth(year, month);
+    if (day < 1 || day > maxDay) return null;
+    return { year, month, day };
+  }
+
+  function localTodayIso() {
+    const now = new Date();
+    const y = String(now.getFullYear()).padStart(4, "0");
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function formatShortIsoDate(iso) {
+    const parsed = parseIsoDate(iso);
+    if (!parsed) return iso;
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${months[parsed.month - 1]} ${parsed.day}`;
+  }
+
+  function villageSeasonState(date, workDuration = VILLAGE_DEFAULT_DURATION, elapsed = 0, progress) {
+    const dur = villageToU32(workDuration);
+    const el = villageToU32(elapsed);
+    const parsed = date !== undefined ? parseIsoDate(date) : parseIsoDate(localTodayIso());
+
+    let season = { kind: "pre" };
+    if (parsed) {
+      if (parsed.month === 12 && parsed.day >= 1 && parsed.day <= 25) {
+        season = { kind: "building", day: parsed.day };
+      } else if ((parsed.month === 12 && parsed.day >= 26 && parsed.day <= 31) || parsed.month === 1 || parsed.month === 2) {
+        season = { kind: "complete" };
+      }
+    }
+
+    if (season.kind === "pre") {
+      return {
+        season,
+        completedDays: 0,
+        activeDay: null,
+        isDayComplete: false,
+        effectiveElapsed: 0,
+        delayCs: 0,
+        progressPct: 0,
+        isPinned: false,
+        action: "none",
+        actorX: 240,
+        supplyX: 200,
+        focusX: 240,
+        label: "Before December",
+      };
+    }
+
+    if (season.kind === "complete") {
+      return {
+        season,
+        completedDays: 25,
+        activeDay: null,
+        isDayComplete: true,
+        effectiveElapsed: 0,
+        delayCs: 0,
+        progressPct: 100,
+        isPinned: false,
+        action: "rest",
+        actorX: 206,
+        supplyX: 206,
+        focusX: 206,
+        label: "Finished Winter Village",
+      };
+    }
+
+    const day = season.day;
+    const milestone = VILLAGE_MILESTONES[day - 1];
+    const finiteProgress = progress !== undefined && progress !== null && Number.isFinite(progress) ? progress : undefined;
+    const isDayComplete =
+      (finiteProgress !== undefined && finiteProgress >= 1) ||
+      dur === 0 ||
+      (finiteProgress === undefined && el >= dur);
+
+    let effectiveElapsed;
+    let delayCs;
+    if (finiteProgress !== undefined) {
+      const p = Math.min(1, Math.max(0, finiteProgress));
+      if (isDayComplete) {
+        effectiveElapsed = dur;
+        delayCs = dur * 100;
+      } else {
+        const maxCs = dur * 100 - 1;
+        delayCs = Math.min(Math.round(p * dur * 100), maxCs);
+        effectiveElapsed = Math.floor(delayCs / 100);
+      }
+    } else {
+      effectiveElapsed = Math.min(el, dur);
+      delayCs = effectiveElapsed * 100;
+    }
+
+    let progressPct;
+    if (isDayComplete) {
+      progressPct = 100;
+    } else if (finiteProgress !== undefined) {
+      const p = Math.min(1, Math.max(0, finiteProgress));
+      progressPct = Math.min(99, Math.round(p * 100));
+    } else {
+      progressPct = Math.min(100, Math.floor((effectiveElapsed * 100) / dur));
+    }
+
+    const completedDays = isDayComplete ? day : day - 1;
+    const isPinned = finiteProgress !== undefined;
+    const action = isDayComplete ? "rest" : milestone.action;
+    const actorX = isDayComplete ? (day >= 9 ? 206 : milestone.actorX) : milestone.actorX;
+    const supplyX = isDayComplete ? actorX : milestone.supplyX;
+
+    return {
+      season,
+      completedDays,
+      activeDay: day,
+      isDayComplete,
+      effectiveElapsed,
+      delayCs,
+      progressPct,
+      isPinned,
+      action,
+      actorX,
+      supplyX,
+      focusX: actorX,
+      label: milestone.label,
+    };
+  }
+
+  function villageRootClass(surface, state, still) {
+    const cls = [
+      "av-village",
+      surface === "bare" ? "av-village--bare" : "av-village--card",
+      state.season.kind === "pre"
+        ? "av-village--pre"
+        : state.season.kind === "building"
+          ? "av-village--building"
+          : "av-village--complete",
+    ];
+    if (state.season.kind === "building" && state.isDayComplete) cls.push("av-village--day-done");
+    if (state.isPinned) cls.push("av-village--pinned");
+    if (still) cls.push("av-village--still");
+    if (state.action !== "none") cls.push(`av-village--act-${state.action}`);
+    return cls.join(" ");
+  }
+
+  function villagePctTenths(x) {
+    const tenths = Math.floor((x * 1000 + 240) / 480);
+    return `${Math.floor(tenths / 10)}.${tenths % 10}`;
+  }
+
+  function villageDelaySeconds(delayCs) {
+    const whole = Math.floor(delayCs / 100);
+    const rem = delayCs % 100;
+    return rem === 0 ? String(whole) : `${whole}.${String(rem).padStart(2, "0")}`;
+  }
+
+  function villageRootStyleVars(state, workDuration = VILLAGE_DEFAULT_DURATION) {
+    const isBuilding = state.season.kind === "building";
+    const dur = isBuilding ? villageToU32(workDuration) : 0;
+    const delayCs = isBuilding ? state.delayCs : 0;
+    return {
+      "--av-village-duration": `${dur}s`,
+      "--av-village-delay": `-${villageDelaySeconds(delayCs)}s`,
+      "--av-village-focus-x": `${villagePctTenths(state.focusX)}%`,
+      "--av-village-progress": `${state.progressPct}%`,
+      "--av-village-actor-x": `${villagePctTenths(state.actorX)}%`,
+      "--av-village-supply-x": `${villagePctTenths(state.supplyX)}%`,
+    };
+  }
+
+  function villageDayStatus(day, state) {
+    if (state.season.kind === "pre") return "future";
+    if (state.season.kind === "complete") return "done";
+    const active = state.season.day;
+    if (day < active) return "done";
+    if (day === active) return state.isDayComplete ? "done" : "active";
+    return "future";
+  }
+
+  function villageShowsFox(state) {
+    if (state.season.kind === "pre") return false;
+    if (state.season.kind === "complete") return true;
+    return state.season.day >= 10;
+  }
+
+  function readStoredVillageElapsed(key, todayIso, maxDuration) {
+    try {
+      if (!window.localStorage) return 0;
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return 0;
+      if (parsed.date !== todayIso || typeof parsed.elapsed !== "number" || !Number.isFinite(parsed.elapsed) || parsed.elapsed < 0) {
+        return 0;
+      }
+      return Math.min(maxDuration, Math.floor(parsed.elapsed));
+    } catch {
+      return 0;
+    }
+  }
+
+  function writeStoredVillageElapsed(key, todayIso, elapsed) {
+    try {
+      if (!window.localStorage) return;
+      window.localStorage.setItem(
+        key,
+        JSON.stringify({
+          date: todayIso,
+          elapsed: Math.max(0, Math.floor(elapsed)),
+        })
+      );
+    } catch {
+      // Ignore unavailable or quota-blocked localStorage.
+    }
+  }
+
+  const VILLAGE_FOX_MARKUP =
+    '<ellipse cx="220" cy="61.4" rx="5.2" ry="1.4" fill="var(--av-village-snow-shade, #cbd5e1)"/>' +
+    '<path d="M215 61C215 57.5 218.5 55.8 221.8 56.4C224.2 56.9 225.4 58.9 225.2 61Z" fill="var(--av-village-fox, #c86432)"/>' +
+    '<path d="M214.5 58.6L213.2 55.8L215.6 56.8L217 55.4L217.5 58.4Z" fill="var(--av-village-fox, #c86432)"/>' +
+    '<circle cx="214.2" cy="58.8" r="0.5" fill="var(--av-village-cloak, #2d3a4b)"/>' +
+    '<g class="av-village__fox-tail">' +
+    '<path d="M224.2 60.6C227.5 60.2 228.8 57.6 226.8 56.4C225 55.3 223.2 57.2 224 59Z" fill="var(--av-village-fox, #c86432)"/>' +
+    '<path d="M227.6 57.8C228.5 57 227.8 55.8 226.4 56.2C225.8 56.8 226.4 57.8 227.6 57.8Z" fill="var(--av-village-snow, #e2e8f0)"/>' +
+    "</g>";
+
+  const VILLAGE_KEEPER_BODY_MARKUP =
+    '<ellipse cx="0" cy="61.8" rx="4.2" ry="1.1" fill="var(--av-village-snow-shade, #cbd5e1)"/>' +
+    '<rect x="-2.4" y="58.5" width="1.9" height="3.4" rx="0.8" fill="var(--av-village-cloak, #2d3a4b)"/>' +
+    '<rect x="0.5" y="58.5" width="1.9" height="3.4" rx="0.8" fill="var(--av-village-cloak, #2d3a4b)"/>' +
+    '<path d="M-4 59L-2.8 50.2C-2.5 48.6 2.5 48.6 2.8 50.2L4 59Z" fill="var(--av-village-cloak, #2d3a4b)"/>' +
+    '<circle cx="0" cy="47.2" r="2.8" fill="var(--av-village-cloak, #2d3a4b)"/>' +
+    '<path d="M-2.2 46.8C-2.2 44.8 2.2 44.8 2.2 46.8C2.2 47.7 1.4 48.6 0 48.6C-1.4 48.6 -2.2 47.7 -2.2 46.8Z" fill="var(--av-village-snow, #e2e8f0)" opacity="0.85"/>' +
+    '<rect x="-2.6" y="49.6" width="5.2" height="1.7" rx="0.8" fill="var(--av-village-scarf, #c2413b)"/>' +
+    '<path class="av-village__keeper-scarf" d="M-2.2 50.2C-4.8 50.4 -6.6 51.8 -7.2 53.5C-5.4 53.4 -3.6 52.4 -2 51.2Z" fill="var(--av-village-scarf, #c2413b)"/>';
+
+  function villageKeeperPropMarkup(action, activeDay) {
+    switch (action) {
+      case "none":
+        return "";
+      case "walk":
+        return '<line x1="3.8" y1="50" x2="5.2" y2="62" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.2" stroke-linecap="round"/>';
+      case "build":
+        return '<path d="M3.2 54.5L6.2 52.5M5.2 51.2L7.2 53.6" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.3" stroke-linecap="round"/>';
+      case "roll":
+        return '<circle cx="4.6" cy="54.5" r="2.4" fill="var(--av-village-snow, #e2e8f0)" stroke="var(--av-village-snow-shade, #cbd5e1)" stroke-width="0.6"/>';
+      case "chop":
+        return '<path d="M3.2 55.2L6.6 51.4" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.2" stroke-linecap="round"/><polygon points="5.6,50.8 7.6,51.8 6.4,53.2" fill="var(--av-village-stone, #64748b)"/>';
+      case "stack":
+        return '<rect x="2.6" y="52.2" width="4.2" height="2.8" rx="0.6" fill="var(--av-village-snow, #e2e8f0)" stroke="var(--av-village-snow-shade, #cbd5e1)" stroke-width="0.6"/>';
+      case "lantern":
+        return '<g class="av-village__glow"><circle cx="5.2" cy="55.5" r="3.8" fill="var(--av-village-glow, #fbbf24)" opacity="0.38"/><rect x="4.2" y="54" width="2" height="2.8" rx="0.4" fill="var(--av-village-ember, #f59e0b)" stroke="var(--av-village-cloak, #2d3a4b)" stroke-width="0.5"/></g>';
+      case "dig":
+        return '<line x1="3.2" y1="51" x2="6.4" y2="59.5" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.1" stroke-linecap="round"/><polygon points="5.2,59 7.4,58.4 7.2,61.2 5.4,61" fill="var(--av-village-stone, #64748b)"/>';
+      case "fish":
+        return '<path d="M3 55.5L8.5 49.5" stroke="var(--av-village-wood, #7c5638)" stroke-width="1" stroke-linecap="round"/><line x1="8.5" y1="49.5" x2="8.5" y2="57.5" stroke="var(--av-village-ice, #79acd6)" stroke-width="0.7"/>';
+      case "rest":
+        if (activeDay !== null && activeDay < 9) {
+          return '<g class="av-village__glow"><circle cx="5.2" cy="55.5" r="3.8" fill="var(--av-village-glow, #fbbf24)" opacity="0.38"/><rect x="4.2" y="54" width="2" height="2.8" rx="0.4" fill="var(--av-village-ember, #f59e0b)" stroke="var(--av-village-cloak, #2d3a4b)" stroke-width="0.5"/></g>';
+        }
+        return '<rect x="3.2" y="53.4" width="2.6" height="2.6" rx="0.5" fill="var(--av-village-scarf, #c2413b)"/><path class="av-village__steam" d="M4 52.2Q3.5 50.8 4.4 49.5M5.2 52.2Q5.8 50.8 5 49.5" fill="none" stroke="var(--av-village-snow-shade, #cbd5e1)" stroke-width="0.7" stroke-linecap="round"/>';
+      default:
+        return "";
+    }
+  }
+
+  const VILLAGE_DAY_PARTS = [
+    [
+      '<ellipse cx="224" cy="64" rx="1.7" ry="0.8" fill="var(--av-village-snow-shade, #cbd5e1)"/><ellipse cx="229" cy="63.3" rx="1.7" ry="0.8" fill="var(--av-village-snow-shade, #cbd5e1)"/><ellipse cx="234" cy="63.9" rx="1.7" ry="0.8" fill="var(--av-village-snow-shade, #cbd5e1)"/>',
+      '<rect x="239" y="50" width="2.2" height="12.2" rx="0.6" fill="var(--av-village-wood, #7c5638)"/>',
+      '<path d="M236.5 52H245.5L248 53.8L245.5 55.6H236.5Z" fill="var(--av-village-wood, #7c5638)"/><path d="M238.5 50.2Q240 48.8 241.6 50.2Z" fill="var(--av-village-snow, #e2e8f0)"/>',
+    ],
+    [
+      '<rect x="42.8" y="56.5" width="2.4" height="5.5" fill="var(--av-village-wood, #7c5638)"/>',
+      '<polygon points="44,40 36.5,50.5 51.5,50.5" fill="var(--av-village-pine, #2f5d50)"/><polygon points="44,46.5 34.5,57.5 53.5,57.5" fill="var(--av-village-pine, #2f5d50)"/>',
+      '<polygon points="44,40 40.8,44.5 47.2,44.5" fill="var(--av-village-snow, #e2e8f0)"/><polygon points="44,46.5 40.2,50.5 47.8,50.5" fill="var(--av-village-snow, #e2e8f0)"/>',
+    ],
+    [
+      '<rect x="62.2" y="55" width="3.6" height="7" fill="var(--av-village-wood, #7c5638)"/>',
+      '<polygon points="64,22 55.5,35.5 72.5,35.5" fill="var(--av-village-pine, #2f5d50)"/><polygon points="64,30.5 52.5,46 75.5,46" fill="var(--av-village-pine, #2f5d50)"/><polygon points="64,40 50,56.5 78,56.5" fill="var(--av-village-pine, #2f5d50)"/>',
+      '<polygon points="64,22 60,28.5 68,28.5" fill="var(--av-village-snow, #e2e8f0)"/><polygon points="64,30.5 59.5,36 68.5,36" fill="var(--av-village-snow, #e2e8f0)"/><polygon points="64,40 59,46 69,46" fill="var(--av-village-snow, #e2e8f0)"/>',
+    ],
+    [
+      '<rect x="82.4" y="56" width="2.6" height="6" fill="var(--av-village-wood, #7c5638)"/><rect x="29" y="53.5" width="2.2" height="8.5" fill="var(--av-village-wood, #7c5638)"/><rect x="54" y="53.5" width="2.2" height="8.5" fill="var(--av-village-wood, #7c5638)"/><rect x="92" y="53.5" width="2.2" height="8.5" fill="var(--av-village-wood, #7c5638)"/>',
+      '<polygon points="83.7,31.5 75.5,44 92,44" fill="var(--av-village-pine, #2f5d50)"/><polygon points="83.7,40.5 73.5,56 94,56" fill="var(--av-village-pine, #2f5d50)"/><rect x="28" y="55" width="67" height="1.6" rx="0.6" fill="var(--av-village-wood, #7c5638)"/><rect x="28" y="58.2" width="67" height="1.6" rx="0.6" fill="var(--av-village-wood, #7c5638)"/>',
+      '<polygon points="83.7,31.5 80.2,37 87.2,37" fill="var(--av-village-snow, #e2e8f0)"/><rect x="29" y="54.4" width="65" height="0.8" rx="0.4" fill="var(--av-village-snow, #e2e8f0)"/>',
+    ],
+    [
+      '<ellipse cx="124" cy="61.5" rx="8.2" ry="1.9" fill="var(--av-village-snow-shade, #cbd5e1)"/>',
+      '<circle cx="124" cy="55.5" r="6.6" fill="var(--av-village-snow, #e2e8f0)"/>',
+      '<path d="M127.5 50.5A6.6 6.6 0 0 1 124 62.1A5.4 6.2 0 0 0 127.5 50.5Z" fill="var(--av-village-snow-shade, #cbd5e1)" opacity="0.55"/>',
+    ],
+    [
+      '<ellipse cx="124" cy="49.6" rx="4.8" ry="1.2" fill="var(--av-village-snow-shade, #cbd5e1)"/>',
+      '<circle cx="124" cy="45.8" r="4.8" fill="var(--av-village-snow, #e2e8f0)"/><circle cx="124" cy="38.2" r="3.3" fill="var(--av-village-snow, #e2e8f0)"/>',
+      '<path d="M126.8 42A4.8 4.8 0 0 1 124 50.6A4 4.5 0 0 0 126.8 42Z" fill="var(--av-village-snow-shade, #cbd5e1)" opacity="0.5"/>',
+    ],
+    [
+      '<path d="M119.5 45L113.5 41.2M115.6 42.5L114.2 39.8M128.5 45L134.5 41.2M132.4 42.5L133.8 39.8" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.1" stroke-linecap="round"/>',
+      '<rect x="120.4" y="40.5" width="7.2" height="2.1" rx="1" fill="var(--av-village-scarf, #c2413b)"/><path d="M125.2 42.2L129 46.2L126.8 46.8L124 42.4Z" fill="var(--av-village-scarf, #c2413b)"/><path d="M120.5 35.8C120.8 32.5 127.2 32.5 127.5 35.8Z" fill="var(--av-village-cloak, #2d3a4b)"/><rect x="119.8" y="35.2" width="8.4" height="1.4" rx="0.7" fill="var(--av-village-scarf, #c2413b)"/>',
+      '<circle cx="122.7" cy="37.8" r="0.55" fill="var(--av-village-stone, #64748b)"/><circle cx="125.3" cy="37.8" r="0.55" fill="var(--av-village-stone, #64748b)"/><polygon points="124,38.4 126.2,39 124,39.4" fill="var(--av-village-ember, #f59e0b)"/><circle cx="124" cy="44.5" r="0.6" fill="var(--av-village-stone, #64748b)"/><circle cx="124" cy="47.2" r="0.6" fill="var(--av-village-stone, #64748b)"/>',
+    ],
+    [
+      '<circle cx="184.5" cy="61" r="1.7" fill="var(--av-village-stone, #64748b)"/><circle cx="188" cy="61.5" r="1.8" fill="var(--av-village-stone, #64748b)"/><circle cx="191.8" cy="61.5" r="1.8" fill="var(--av-village-stone, #64748b)"/><circle cx="195.4" cy="61" r="1.7" fill="var(--av-village-stone, #64748b)"/>',
+      '<circle cx="172" cy="60.2" r="1.7" fill="var(--av-village-wood, #7c5638)"/><circle cx="175.4" cy="60.2" r="1.7" fill="var(--av-village-wood, #7c5638)"/><circle cx="178.8" cy="60.2" r="1.7" fill="var(--av-village-wood, #7c5638)"/><circle cx="173.7" cy="57.4" r="1.7" fill="var(--av-village-wood, #7c5638)"/><circle cx="177.1" cy="57.4" r="1.7" fill="var(--av-village-wood, #7c5638)"/>',
+      '<path d="M172.2 55.9Q175.4 54.4 178.6 55.9Z" fill="var(--av-village-snow, #e2e8f0)"/>',
+    ],
+    [
+      '<line x1="185.5" y1="60.4" x2="194.5" y2="58.2" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.6" stroke-linecap="round"/><line x1="185.5" y1="58.2" x2="194.5" y2="60.4" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.6" stroke-linecap="round"/>',
+      '<g class="av-village__flame"><path d="M190 48.5C192.8 52 194.4 54.8 193.5 57.8C192.8 59.5 187.2 59.5 186.5 57.8C185.6 54.8 187.2 52 190 48.5Z" fill="var(--av-village-ember, #f59e0b)"/><path d="M190 52.2C191.5 54.2 192.2 56 191.6 57.6C191 58.6 189 58.6 188.4 57.6C187.8 56 188.5 54.2 190 52.2Z" fill="var(--av-village-glow, #fbbf24)"/></g>',
+      '<circle class="av-village__glow" cx="190" cy="55" r="9.5" fill="var(--av-village-glow, #fbbf24)" opacity="0.22"/>',
+    ],
+    [
+      '<rect x="200.5" y="58.4" width="12.5" height="3.4" rx="1.5" fill="var(--av-village-wood, #7c5638)"/>',
+      '<path d="M183.5 61L190 44L196.5 61" fill="none" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.2" stroke-linecap="round"/><line x1="190" y1="44" x2="190" y2="48.2" stroke="var(--av-village-stone, #64748b)" stroke-width="0.9"/><circle cx="190" cy="50.6" r="2.5" fill="var(--av-village-cloak, #2d3a4b)"/>',
+      '<g class="av-village__steam"><path d="M188.8 47.4Q187.8 44.5 189.4 42M191.2 47.4Q192.2 44.5 190.6 42" fill="none" stroke="var(--av-village-snow-shade, #cbd5e1)" stroke-width="0.9" stroke-linecap="round"/></g>',
+    ],
+    [
+      '<ellipse cx="267" cy="61.4" rx="16.5" ry="1.8" fill="var(--av-village-snow-shade, #cbd5e1)"/>',
+      '<path d="M252 61V55.2H282V61Z" fill="var(--av-village-snow, #e2e8f0)"/>',
+      '<path d="M259 55.2V61M267 55.2V61M275 55.2V61M252 55.2H282" stroke="var(--av-village-snow-shade, #cbd5e1)" stroke-width="0.8"/>',
+    ],
+    [
+      '<path d="M252.5 55.2C253.4 49.8 256 46 259.5 44H274.5C278 46 280.6 49.8 281.5 55.2Z" fill="var(--av-village-snow, #e2e8f0)"/>',
+      '<path d="M254.5 49.5H279.5M261 44V49.5M270 44V49.5M257 49.5V55.2M266 49.5V55.2M275 49.5V55.2" stroke="var(--av-village-snow-shade, #cbd5e1)" stroke-width="0.8"/>',
+      '<path d="M274.5 44C278 46 280.6 49.8 281.5 55.2L277 55.2C276.4 50.6 274.4 47 271.5 44Z" fill="var(--av-village-snow-shade, #cbd5e1)" opacity="0.45"/>',
+    ],
+    [
+      '<path d="M244 61V54.2C244 50.5 247.5 49 254.5 49.6V61Z" fill="var(--av-village-snow, #e2e8f0)"/>',
+      '<path d="M259.5 44C261.8 40.5 264.4 39 267 39C269.6 39 272.2 40.5 274.5 44Z" fill="var(--av-village-snow, #e2e8f0)"/><path d="M246.2 61V55.6C246.2 53.5 249.8 53.5 249.8 55.6V61Z" fill="var(--av-village-cloak, #2d3a4b)"/>',
+      '<path d="M244.5 54.4C244.5 51.2 248.2 50 253.5 50.4" fill="none" stroke="var(--av-village-snow-shade, #cbd5e1)" stroke-width="0.8"/>',
+    ],
+    [
+      '<path d="M246.4 61V55.8C246.4 53.9 249.6 53.9 249.6 55.8V61Z" fill="var(--av-village-ember, #f59e0b)"/>',
+      '<ellipse cx="248" cy="61.4" rx="4.5" ry="1.2" fill="var(--av-village-glow, #fbbf24)" opacity="0.45"/>',
+      '<circle class="av-village__glow" cx="248" cy="57.5" r="6.2" fill="var(--av-village-glow, #fbbf24)" opacity="0.3"/>',
+    ],
+    [
+      '<ellipse cx="330" cy="62.4" rx="21" ry="3.1" fill="var(--av-village-ice, #79acd6)"/>',
+      '<ellipse cx="334.5" cy="62" rx="4.4" ry="1.4" fill="var(--av-village-cloak, #2d3a4b)" stroke="var(--av-village-snow, #e2e8f0)" stroke-width="0.7"/>',
+      '<path d="M324.5 61.5Q326.8 59.4 329 61.5Z" fill="var(--av-village-snow-shade, #cbd5e1)"/>',
+    ],
+    [
+      '<path d="M315.5 61L316.5 55.5H320.5L321.5 61M315.2 55.5H321.8" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.3" stroke-linecap="round" fill="none"/>',
+      '<polygon points="323.5,56.5 327.5,56.5 327,61 324,61" fill="var(--av-village-wood, #7c5638)"/><line x1="323.2" y1="56.5" x2="327.8" y2="56.5" stroke="var(--av-village-stone, #64748b)" stroke-width="0.9"/>',
+      '<path d="M319.5 56L334.5 45.2" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.1" stroke-linecap="round"/>',
+    ],
+    [
+      '<line x1="334.5" y1="45.2" x2="334.5" y2="60.2" stroke="var(--av-village-snow, #e2e8f0)" stroke-width="0.7"/>',
+      '<g class="av-village__bobber"><circle cx="334.5" cy="60.2" r="1.2" fill="var(--av-village-scarf, #c2413b)"/><path d="M333.3 60.2A1.2 1.2 0 0 1 335.7 60.2Z" fill="var(--av-village-snow, #e2e8f0)"/></g>',
+      '<path d="M341.5 60.6Q344.2 59.2 346.6 60.6Q344.2 62 341.5 60.6ZM346.4 60.6L348 59.5L348 61.7Z" fill="var(--av-village-cloak, #2d3a4b)" opacity="0.85"/>',
+    ],
+    [
+      '<path d="M377.5 61H392.5C395 61 395.8 58.6 394.2 57.6" fill="none" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.5" stroke-linecap="round"/>',
+      '<rect x="380" y="54.5" width="11" height="5.6" rx="1.8" fill="var(--av-village-cloak, #2d3a4b)"/>',
+      '<line x1="383" y1="54.5" x2="383" y2="60.1" stroke="var(--av-village-scarf, #c2413b)" stroke-width="1"/><line x1="388" y1="54.5" x2="388" y2="60.1" stroke="var(--av-village-scarf, #c2413b)" stroke-width="1"/>',
+    ],
+    [
+      '<path d="M361 62V43.5H365M403 62V43.5H399" fill="none" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.5" stroke-linecap="round"/>',
+      '<rect x="363.6" y="45.2" width="2.6" height="3.4" rx="0.5" fill="var(--av-village-ember, #f59e0b)" stroke="var(--av-village-cloak, #2d3a4b)" stroke-width="0.6"/><rect x="397.8" y="45.2" width="2.6" height="3.4" rx="0.5" fill="var(--av-village-ember, #f59e0b)" stroke="var(--av-village-cloak, #2d3a4b)" stroke-width="0.6"/>',
+      '<g class="av-village__glow"><circle cx="364.9" cy="46.9" r="5.2" fill="var(--av-village-glow, #fbbf24)" opacity="0.32"/><circle cx="399.1" cy="46.9" r="5.2" fill="var(--av-village-glow, #fbbf24)" opacity="0.32"/></g>',
+    ],
+    [
+      '<ellipse cx="358" cy="64" rx="2.2" ry="0.9" fill="var(--av-village-stone, #64748b)"/><ellipse cx="366" cy="63.6" rx="2.3" ry="0.9" fill="var(--av-village-stone, #64748b)"/><ellipse cx="376" cy="64.1" rx="2.3" ry="0.9" fill="var(--av-village-stone, #64748b)"/><ellipse cx="386" cy="63.7" rx="2.2" ry="0.9" fill="var(--av-village-stone, #64748b)"/>',
+      '<rect x="371" y="47" width="2" height="15" fill="var(--av-village-wood, #7c5638)"/><polygon points="366,48.5 375,48.5 377,50.2 375,51.9 366,51.9" fill="var(--av-village-wood, #7c5638)"/><polygon points="369,53 378,53 378,56.2 369,56.2 367,54.6" fill="var(--av-village-wood, #7c5638)"/>',
+      '<path d="M366.5 48.5H375L376.5 49.4H366.5Z" fill="var(--av-village-snow, #e2e8f0)"/>',
+    ],
+    [
+      '<rect x="417" y="59.8" width="38" height="2.4" rx="0.8" fill="var(--av-village-wood, #7c5638)"/>',
+      '<path d="M418.5 60L436 31.5L453.5 60" fill="none" stroke="var(--av-village-wood, #7c5638)" stroke-width="2.4" stroke-linejoin="round"/><line x1="424.5" y1="50" x2="447.5" y2="50" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.6"/>',
+      '<line x1="436" y1="32" x2="436" y2="50" stroke="var(--av-village-wood, #7c5638)" stroke-width="1.2"/>',
+    ],
+    [
+      '<polygon points="420.5,60 436,34.5 451.5,60" fill="var(--av-village-wood, #7c5638)"/><rect x="428" y="50.5" width="5.4" height="9.5" rx="0.6" fill="var(--av-village-cloak, #2d3a4b)"/>',
+      '<polygon points="415.2,60 436,27.5 456.8,60 452,60 436,34 420,60" fill="var(--av-village-snow, #e2e8f0)"/>',
+      '<g class="av-village__glow"><rect x="436.8" y="47" width="5.8" height="5.8" rx="0.6" fill="var(--av-village-glow, #fbbf24)"/><line x1="439.7" y1="47" x2="439.7" y2="52.8" stroke="var(--av-village-wood, #7c5638)" stroke-width="0.7"/><line x1="436.8" y1="49.9" x2="442.6" y2="49.9" stroke="var(--av-village-wood, #7c5638)" stroke-width="0.7"/></g>',
+    ],
+    [
+      '<rect x="444" y="31.5" width="5.2" height="9.5" fill="var(--av-village-stone, #64748b)"/>',
+      '<rect x="443.2" y="29.8" width="6.8" height="2" rx="0.6" fill="var(--av-village-stone, #64748b)"/><rect x="443.6" y="28.9" width="6" height="1.1" rx="0.5" fill="var(--av-village-snow, #e2e8f0)"/>',
+      '<g class="av-village__smoke"><circle cx="446.6" cy="25.5" r="1.6" fill="var(--av-village-snow-shade, #cbd5e1)" opacity="0.75"/><circle cx="448.2" cy="21.5" r="2.1" fill="var(--av-village-snow-shade, #cbd5e1)" opacity="0.55"/><circle cx="446.8" cy="16.8" r="2.5" fill="var(--av-village-snow-shade, #cbd5e1)" opacity="0.38"/></g>',
+    ],
+    [
+      '<rect x="155.8" y="54.5" width="4.4" height="7.5" fill="var(--av-village-wood, #7c5638)"/>',
+      '<polygon points="158,13 148.5,26.5 167.5,26.5" fill="var(--av-village-pine, #2f5d50)"/><polygon points="158,21 145.5,36 170.5,36" fill="var(--av-village-pine, #2f5d50)"/><polygon points="158,29.5 142.5,46 173.5,46" fill="var(--av-village-pine, #2f5d50)"/><polygon points="158,39 140,56.5 176,56.5" fill="var(--av-village-pine, #2f5d50)"/><polygon points="158,13 154,19 162,19" fill="var(--av-village-snow, #e2e8f0)"/>',
+      '<g class="av-village__glow"><circle cx="155" cy="24" r="1.1" fill="var(--av-village-glow, #fbbf24)"/><circle cx="161.5" cy="32.5" r="1.1" fill="var(--av-village-glow, #fbbf24)"/><circle cx="152.5" cy="40.5" r="1.1" fill="var(--av-village-glow, #fbbf24)"/><circle cx="164" cy="43.5" r="1.1" fill="var(--av-village-glow, #fbbf24)"/><circle cx="149" cy="51.5" r="1.1" fill="var(--av-village-glow, #fbbf24)"/><circle cx="166.5" cy="52.5" r="1.1" fill="var(--av-village-glow, #fbbf24)"/></g>',
+    ],
+    [
+      '<path d="M152 27.5Q158 31 164 27.5M147.5 38Q158 42.5 168.5 38M144.5 48.5Q158 53.5 171.5 48.5" fill="none" stroke="var(--av-village-scarf, #c2413b)" stroke-width="1" stroke-linecap="round"/>',
+      '<polygon points="158,4.2 159.3,7.8 163,9.2 159.3,10.6 158,14.2 156.7,10.6 153,9.2 156.7,7.8" fill="var(--av-village-glow, #fbbf24)"/>',
+      '<g class="av-village__glow"><circle cx="158" cy="9.2" r="6.2" fill="var(--av-village-glow, #fbbf24)" opacity="0.3"/><circle cx="96" cy="11" r="1" fill="var(--av-village-glow, #fbbf24)"/><circle cx="224" cy="9" r="1.1" fill="var(--av-village-glow, #fbbf24)"/><circle cx="340" cy="12" r="1" fill="var(--av-village-glow, #fbbf24)"/></g>',
+    ],
+  ];
+
+  const VILLAGE_MOUNTS = {
+    prompt: {
+      surface: "card",
+      html: '<div class="av-field"><label class="av-label" for="village-prompt">Winter prompt</label><input id="village-prompt" class="av-input" type="text" placeholder="Describe a Nordic scene, @ to mention, / for actions" /></div>',
+    },
+    button: {
+      surface: "bare",
+      html: '<button type="button" class="av-btn av-btn--primary av-btn--md" style="width: 100%;">Seasonal release</button>',
+    },
+    tile: {
+      surface: "bare",
+      html: '<div role="img" aria-label="Solstice collection banner" style="display: grid; place-items: center; height: 8rem; border-radius: var(--av-radius-lg); background: linear-gradient(135deg, #1b3644, #2f5d50 55%, #94a3b8); color: #fff; font-weight: 600; font-size: 1.1rem;">Solstice collection</div>',
+    },
+    header: {
+      surface: "bare",
+      html: '<p style="margin: 0; padding: 0.5rem 0.25rem; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em;">Winter chronicle</p>',
+    },
+  };
+
+  function createVillageInstance(mountEl, spec) {
+    const rootEl = document.createElement("div");
+    const stageEl = document.createElement("div");
+    stageEl.className = "av-village__stage";
+    stageEl.setAttribute("aria-hidden", "true");
+
+    const groundSvg = svgEl("svg", {
+      class: "av-village__ground",
+      viewBox: "0 0 200 10",
+      preserveAspectRatio: "none",
+      focusable: "false",
+    });
+    groundSvg.appendChild(svgEl("path", { d: VILLAGE_CAP_PATH }));
+
+    const sceneSvg = svgEl("svg", {
+      class: "av-village__scene",
+      viewBox: "0 0 480 68",
+      preserveAspectRatio: "xMidYMax meet",
+      focusable: "false",
+    });
+    sceneSvg.appendChild(
+      svgEl("path", {
+        class: "av-village__horizon",
+        d: "M0 68V62.5Q40 60.5 80 62Q130 63.5 180 61.5Q240 60 300 62Q360 63.5 420 61.5Q455 60.5 480 62V68Z",
+        fill: "var(--av-village-snow, #e2e8f0)",
+      })
+    );
+
+    const dayGroups = [];
+    for (let day = 1; day <= 25; day++) {
+      const [base, body, detail] = VILLAGE_DAY_PARTS[day - 1];
+      const g = svgEl("g", { class: "av-village__day av-village__day--future", "data-day": day });
+      g.innerHTML =
+        `<g class="av-village__part-base">${base}</g>` +
+        `<g class="av-village__part-body">${body}</g>` +
+        `<g class="av-village__part-detail">${detail}</g>`;
+      sceneSvg.appendChild(g);
+      dayGroups.push(g);
+    }
+
+    const foxGroup = svgEl("g", { class: "av-village__fox" });
+    foxGroup.innerHTML = VILLAGE_FOX_MARKUP;
+
+    const keeperGroup = svgEl("g", { class: "av-village__keeper" });
+    const keeperShuttle = svgEl("g", { class: "av-village__keeper-shuttle" });
+    const keeperBody = svgEl("g", { class: "av-village__keeper-body" });
+    keeperBody.innerHTML = VILLAGE_KEEPER_BODY_MARKUP;
+    const keeperProp = svgEl("g", { class: "av-village__keeper-prop" });
+    keeperBody.appendChild(keeperProp);
+    keeperShuttle.appendChild(keeperBody);
+    keeperGroup.appendChild(keeperShuttle);
+
+    stageEl.append(groundSvg, sceneSvg);
+
+    const surfaceEl = document.createElement("div");
+    surfaceEl.className = "av-village__surface";
+    const contentEl = document.createElement("div");
+    contentEl.className = "av-village__content";
+    contentEl.innerHTML = spec.html;
+    surfaceEl.appendChild(contentEl);
+
+    rootEl.append(stageEl, surfaceEl);
+    mountEl.innerHTML = "";
+    mountEl.appendChild(rootEl);
+
+    return {
+      mountEl,
+      surface: spec.surface,
+      rootEl,
+      sceneSvg,
+      dayGroups,
+      foxGroup,
+      keeperGroup,
+      keeperProp,
+      foxAttached: false,
+      foxArriving: false,
+      keeperAttached: false,
+      lastPropKey: null,
+    };
+  }
+
+  function updateVillageInstance(inst, state, workDuration, still) {
+    const nextClass = villageRootClass(inst.surface, state, still);
+    if (inst.rootEl.className !== nextClass) {
+      inst.rootEl.className = nextClass;
+    }
+
+    const vars = villageRootStyleVars(state, workDuration);
+    for (const [prop, val] of Object.entries(vars)) {
+      if (inst.rootEl.style.getPropertyValue(prop) !== val) {
+        inst.rootEl.style.setProperty(prop, val);
+      }
+    }
+
+    for (let i = 0; i < 25; i++) {
+      const cls = `av-village__day av-village__day--${villageDayStatus(i + 1, state)}`;
+      if (inst.dayGroups[i].getAttribute("class") !== cls) {
+        inst.dayGroups[i].setAttribute("class", cls);
+      }
+    }
+
+    const foxVisible = villageShowsFox(state);
+    const foxArriving = state.activeDay === 10 && !state.isDayComplete;
+    if (foxVisible) {
+      const foxCls = foxArriving ? "av-village__fox av-village__fox--arriving" : "av-village__fox";
+      if (!inst.foxAttached) {
+        inst.foxGroup.setAttribute("class", foxCls);
+        if (inst.keeperAttached) {
+          inst.sceneSvg.insertBefore(inst.foxGroup, inst.keeperGroup);
+        } else {
+          inst.sceneSvg.appendChild(inst.foxGroup);
+        }
+        inst.foxAttached = true;
+        inst.foxArriving = foxArriving;
+      } else if (inst.foxArriving !== foxArriving) {
+        inst.foxGroup.setAttribute("class", foxCls);
+        inst.foxArriving = foxArriving;
+      }
+    } else if (inst.foxAttached) {
+      inst.foxGroup.remove();
+      inst.foxAttached = false;
+      inst.foxArriving = false;
+    }
+
+    const keeperVisible = state.season.kind !== "pre";
+    if (keeperVisible) {
+      const propKey = `${state.action}:${state.activeDay !== null && state.activeDay < 9 ? "early" : "late"}`;
+      if (inst.lastPropKey !== propKey) {
+        inst.keeperProp.innerHTML = villageKeeperPropMarkup(state.action, state.activeDay);
+        inst.lastPropKey = propKey;
+      }
+      if (!inst.keeperAttached) {
+        inst.sceneSvg.appendChild(inst.keeperGroup);
+        inst.keeperAttached = true;
+      }
+    } else if (inst.keeperAttached) {
+      inst.keeperGroup.remove();
+      inst.keeperAttached = false;
+    }
+  }
+
+  const villageMountEls = document.querySelectorAll("[data-village-mount]");
+  if (villageMountEls.length) {
+    const modeLiveBtn = document.getElementById("village-mode-live");
+    const modeTmBtn = document.getElementById("village-mode-tm");
+    const speed1200Btn = document.getElementById("village-speed-1200");
+    const speed20Btn = document.getElementById("village-speed-20");
+    const dateSlider = document.getElementById("village-date-slider");
+    const dateReadout = document.getElementById("village-date-readout");
+    const progressSlider = document.getElementById("village-progress-slider");
+    const progressReadout = document.getElementById("village-progress-readout");
+    const replayBtn = document.getElementById("village-replay-btn");
+    const pauseBtn = document.getElementById("village-pause-btn");
+    const resetBtn = document.getElementById("village-reset-btn");
+    const frostToggleBtn = document.getElementById("village-frost-toggle");
+    const statusReadout = document.getElementById("village-status-readout");
+
+    const villageInstances = [];
+    let promptInst = null;
+    villageMountEls.forEach((el) => {
+      const spec = VILLAGE_MOUNTS[el.dataset.villageMount];
+      if (!spec) return;
+      const inst = createVillageInstance(el, spec);
+      villageInstances.push(inst);
+      if (el.dataset.villageMount === "prompt") {
+        promptInst = inst;
+      }
+    });
+
+    function defaultStopForDate(iso) {
+      const idx = VILLAGE_STOPS.findIndex((s) => s.iso === iso);
+      if (idx >= 0) return idx;
+      const parsed = parseIsoDate(iso);
+      if (parsed && (parsed.month === 1 || parsed.month === 2 || (parsed.month === 12 && parsed.day >= 26))) {
+        return VILLAGE_STOPS.length - 1;
+      }
+      return 0;
+    }
+
+    const initialToday = localTodayIso();
+    const vm = {
+      mode: "live", // "live" | "timemachine"
+      todayIso: initialToday,
+      workDuration: VILLAGE_DEFAULT_DURATION,
+      liveElapsed: readStoredVillageElapsed(VILLAGE_STORAGE_KEY, initialToday, VILLAGE_DEFAULT_DURATION),
+      tmStopIndex: defaultStopForDate(initialToday),
+      tmElapsed: Math.floor(VILLAGE_DEFAULT_DURATION * 0.5),
+      tmProgress: null,
+      still: false,
+      pairWithFrost: false,
+      reducedMotion: reducedMotionQuery.matches,
+      isVisible: document.visibilityState === "visible",
+      frostWrapEl: null,
+    };
+
+    function syncVillageFrostWrapper() {
+      if (!promptInst) return;
+      const mount = promptInst.mountEl;
+      if (vm.pairWithFrost) {
+        if (!vm.frostWrapEl) {
+          const temp = document.createElement("div");
+          temp.innerHTML = frostMarkup(
+            {
+              weather: "snow",
+              decor: ["aurora"],
+              auroraColor: "green",
+              still: vm.still,
+              seed: 26,
+            },
+            ""
+          );
+          vm.frostWrapEl = temp.firstElementChild;
+        }
+        vm.frostWrapEl.classList.toggle("av-frost--still", vm.still);
+        const contentSlot = vm.frostWrapEl.querySelector(".av-frost__content");
+        if (contentSlot && promptInst.rootEl.parentElement !== contentSlot) {
+          contentSlot.appendChild(promptInst.rootEl);
+        }
+        if (vm.frostWrapEl.parentElement !== mount) {
+          mount.innerHTML = "";
+          mount.appendChild(vm.frostWrapEl);
+        }
+      } else {
+        if (promptInst.rootEl.parentElement !== mount) {
+          mount.innerHTML = "";
+          mount.appendChild(promptInst.rootEl);
+        }
+        vm.frostWrapEl = null;
+      }
+    }
+
+    function currentVillageParams() {
+      if (vm.mode === "live") {
+        return {
+          dateIso: vm.todayIso,
+          shortDate: formatShortIsoDate(vm.todayIso),
+          elapsed: vm.liveElapsed,
+          progress: undefined,
+        };
+      }
+      const stop = VILLAGE_STOPS[vm.tmStopIndex] || VILLAGE_STOPS[0];
+      return {
+        dateIso: stop.iso,
+        shortDate: stop.short,
+        elapsed: vm.tmElapsed,
+        progress: vm.tmProgress === null ? undefined : vm.tmProgress,
+      };
+    }
+
+    function flushVillageStorage() {
+      if (vm.mode !== "live") return;
+      const liveState = villageSeasonState(vm.todayIso, vm.workDuration, vm.liveElapsed, undefined);
+      if (liveState.season.kind === "building") {
+        writeStoredVillageElapsed(VILLAGE_STORAGE_KEY, vm.todayIso, vm.liveElapsed);
+      }
+    }
+
+    function renderSnowVillage() {
+      const { dateIso, shortDate, elapsed, progress } = currentVillageParams();
+      const state = villageSeasonState(dateIso, vm.workDuration, elapsed, progress);
+
+      villageInstances.forEach((inst) => updateVillageInstance(inst, state, vm.workDuration, vm.still));
+      if (vm.frostWrapEl) {
+        vm.frostWrapEl.classList.toggle("av-frost--still", vm.still);
+      }
+
+      if (modeLiveBtn && modeTmBtn) {
+        modeLiveBtn.setAttribute("aria-pressed", String(vm.mode === "live"));
+        modeTmBtn.setAttribute("aria-pressed", String(vm.mode === "timemachine"));
+      }
+      if (speed1200Btn && speed20Btn) {
+        speed1200Btn.setAttribute("aria-pressed", String(vm.workDuration === 1200));
+        speed20Btn.setAttribute("aria-pressed", String(vm.workDuration === 20));
+      }
+      if (dateSlider) {
+        dateSlider.value = String(vm.mode === "live" ? defaultStopForDate(vm.todayIso) : vm.tmStopIndex);
+      }
+      if (dateReadout) {
+        dateReadout.textContent = `${shortDate} · ${state.label}`;
+      }
+      if (progressSlider) {
+        progressSlider.value = String(state.progressPct);
+      }
+      if (progressReadout) {
+        progressReadout.textContent = `${state.progressPct}%`;
+      }
+      if (pauseBtn) {
+        pauseBtn.setAttribute("aria-pressed", String(vm.still));
+        pauseBtn.textContent = vm.still ? "Resume" : "Pause";
+      }
+      if (frostToggleBtn) {
+        frostToggleBtn.setAttribute("aria-pressed", String(vm.pairWithFrost));
+        frostToggleBtn.classList.toggle("av-btn--outline", !vm.pairWithFrost);
+        frostToggleBtn.classList.toggle("av-btn--primary", vm.pairWithFrost);
+      }
+      if (statusReadout) {
+        const modeLabel = vm.mode === "live" ? "Live Today" : "Time Machine";
+        const speedLabel = vm.workDuration === 20 ? "20 sec preview" : "20 min";
+        const pausedTag = vm.still ? " · Paused" : "";
+        statusReadout.textContent = `${modeLabel} · ${state.progressPct}% · ${speedLabel}${pausedTag}`;
+      }
+    }
+
+    let villageTickTimer = null;
+    function syncVillageTicker() {
+      if (villageTickTimer !== null) {
+        clearInterval(villageTickTimer);
+        villageTickTimer = null;
+      }
+      const { dateIso, elapsed, progress } = currentVillageParams();
+      const state = villageSeasonState(dateIso, vm.workDuration, elapsed, progress);
+      const canTick =
+        state.season.kind === "building" &&
+        !state.isPinned &&
+        !vm.still &&
+        !vm.reducedMotion &&
+        vm.isVisible &&
+        !state.isDayComplete;
+
+      if (!canTick) return;
+      villageTickTimer = setInterval(() => {
+        if (document.visibilityState !== "visible") return;
+        if (vm.mode === "live") {
+          if (vm.liveElapsed >= vm.workDuration) {
+            syncVillageTicker();
+            return;
+          }
+          vm.liveElapsed = Math.min(vm.workDuration, vm.liveElapsed + 1);
+          if (vm.liveElapsed % 5 === 0 || vm.liveElapsed === vm.workDuration) {
+            flushVillageStorage();
+          }
+        } else {
+          if (vm.tmElapsed >= vm.workDuration) {
+            syncVillageTicker();
+            return;
+          }
+          vm.tmElapsed = Math.min(vm.workDuration, vm.tmElapsed + 1);
+        }
+        renderSnowVillage();
+        if ((vm.mode === "live" ? vm.liveElapsed : vm.tmElapsed) >= vm.workDuration) {
+          syncVillageTicker();
+        }
+      }, 1000);
+    }
+
+    if (modeLiveBtn) {
+      modeLiveBtn.addEventListener("click", () => {
+        vm.mode = "live";
+        const nowIso = localTodayIso();
+        if (nowIso !== vm.todayIso) {
+          vm.todayIso = nowIso;
+          vm.liveElapsed = readStoredVillageElapsed(VILLAGE_STORAGE_KEY, nowIso, vm.workDuration);
+        }
+        renderSnowVillage();
+        syncVillageTicker();
+      });
+    }
+
+    if (modeTmBtn) {
+      modeTmBtn.addEventListener("click", () => {
+        if (vm.mode !== "timemachine") {
+          flushVillageStorage();
+          vm.mode = "timemachine";
+        }
+        renderSnowVillage();
+        syncVillageTicker();
+      });
+    }
+
+    function setVillageSpeed(nextDur) {
+      if (vm.workDuration === nextDur) return;
+      const oldDur = vm.workDuration;
+      vm.workDuration = nextDur;
+      if (vm.mode === "live") {
+        vm.liveElapsed = Math.min(nextDur, Math.round((vm.liveElapsed * nextDur) / oldDur));
+      } else {
+        vm.tmElapsed = Math.min(nextDur, Math.round((vm.tmElapsed * nextDur) / oldDur));
+      }
+      renderSnowVillage();
+      syncVillageTicker();
+    }
+
+    if (speed1200Btn) speed1200Btn.addEventListener("click", () => setVillageSpeed(1200));
+    if (speed20Btn) speed20Btn.addEventListener("click", () => setVillageSpeed(20));
+
+    if (dateSlider) {
+      dateSlider.addEventListener("input", () => {
+        if (vm.mode !== "timemachine") {
+          flushVillageStorage();
+          vm.mode = "timemachine";
+        }
+        vm.tmStopIndex = Math.max(0, Math.min(VILLAGE_STOPS.length - 1, Number(dateSlider.value) || 0));
+        if (vm.tmProgress === null) {
+          vm.tmElapsed = Math.floor(vm.workDuration * 0.5);
+        }
+        renderSnowVillage();
+        syncVillageTicker();
+      });
+    }
+
+    if (progressSlider) {
+      progressSlider.addEventListener("input", () => {
+        if (vm.mode !== "timemachine") {
+          flushVillageStorage();
+          vm.mode = "timemachine";
+        }
+        const pct = Math.max(0, Math.min(100, Number(progressSlider.value) || 0));
+        vm.tmProgress = pct / 100;
+        vm.tmElapsed = Math.floor((pct * vm.workDuration) / 100);
+        renderSnowVillage();
+        syncVillageTicker();
+      });
+    }
+
+    if (replayBtn) {
+      replayBtn.addEventListener("click", () => {
+        vm.still = false;
+        if (vm.mode === "live") {
+          vm.liveElapsed = 0;
+          flushVillageStorage();
+        } else {
+          vm.tmProgress = null;
+          vm.tmElapsed = 0;
+        }
+        renderSnowVillage();
+        syncVillageTicker();
+      });
+    }
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener("click", () => {
+        vm.still = !vm.still;
+        if (vm.still) flushVillageStorage();
+        renderSnowVillage();
+        syncVillageTicker();
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        vm.liveElapsed = 0;
+        writeStoredVillageElapsed(VILLAGE_STORAGE_KEY, vm.todayIso, 0);
+        if (vm.mode === "timemachine") {
+          vm.tmProgress = null;
+          vm.tmElapsed = 0;
+        }
+        renderSnowVillage();
+        syncVillageTicker();
+        showToast("info", "Village Reset", "Today's saved build progress was reset to 0%.");
+      });
+    }
+
+    if (frostToggleBtn) {
+      frostToggleBtn.addEventListener("click", () => {
+        vm.pairWithFrost = !vm.pairWithFrost;
+        syncVillageFrostWrapper();
+        renderSnowVillage();
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      vm.isVisible = document.visibilityState === "visible";
+      if (!vm.isVisible) {
+        flushVillageStorage();
+      } else {
+        const nowIso = localTodayIso();
+        if (nowIso !== vm.todayIso) {
+          vm.todayIso = nowIso;
+          vm.liveElapsed = readStoredVillageElapsed(VILLAGE_STORAGE_KEY, nowIso, vm.workDuration);
+        }
+        renderSnowVillage();
+      }
+      syncVillageTicker();
+    });
+
+    window.addEventListener("pagehide", flushVillageStorage);
+
+    if (typeof reducedMotionQuery.addEventListener === "function") {
+      reducedMotionQuery.addEventListener("change", (event) => {
+        vm.reducedMotion = event.matches;
+        if (vm.reducedMotion) flushVillageStorage();
+        renderSnowVillage();
+        syncVillageTicker();
+      });
+    }
+
+    syncVillageFrostWrapper();
+    renderSnowVillage();
+    syncVillageTicker();
   }
 })();
