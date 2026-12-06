@@ -1,6 +1,6 @@
 # Snow Village — Design (Build 2 of 2)
 
-Status: draft for approval · Date: 2026-12-05 · Asset: `snow-village` (extends Build 1 commit `ee0a42d`)
+Status: locked via /grill-me, ready for final approval · Date: 2026-12-05 · Asset: `snow-village` (extends Build 1 commit `ee0a42d`)
 
 ## Goal
 
@@ -64,6 +64,11 @@ rather than thick-outlined cartoons.
   terracotta-crimson scarf tail that flutters softly, and a small silhouette
   prop matching today's task (snowball, snow block, firewood, ice auger/rod,
   lantern, or warm mug).
+- **Winter Fox Companion (joins Dec 10):** A tiny paper-cut winter fox
+  silhouette (warm rust coat `--av-village-fox` `#c86432` light / `#e07b48`
+  dark with a pale snow-tipped curled tail) that arrives once the campfire
+  is established and curls up warmly beside the embers (with a subtle slow
+  tail/breath motion) through the rest of winter.
 - **Theme-Adaptive Palette (Light & Dark across `forge`, `vellum`, `obsidian`):**
   All colors live in overridable `--av-village-*` CSS custom properties:
   - `--av-village-snow`: matches `--av-frost-snow` (`color-mix(in srgb, var(--av-text) 35%, white)` with `--av-text-muted` fallback) plus `--av-village-snow-shade` for gentle depth.
@@ -108,7 +113,7 @@ without turning the horizon into clutter:
 | **Dec 7** | Snowman (`124`) | Snowman — Scarf, Twig Arms & Cap | Knit scarf, twig arms, charcoal dots, cap | `build` |
 | **Dec 8** | Campfire (`190`) | Campfire — Stone Ring & Woodpile | River-stone ring & stacked cedar logs | `chop` |
 | **Dec 9** | Campfire (`190`) | Campfire — First Warm Flame | Kindling & softly flickering amber fire | `build` |
-| **Dec 10** | Campfire (`190`) | Campfire — Log Bench & Kettle | Sitting log & steaming camp kettle | `build` |
+| **Dec 10** | Campfire (`190`) | Campfire — Log Bench, Kettle & Winter Fox | Sitting log, steaming kettle & curious winter fox curling by the fire | `build` |
 | **Dec 11** | Igloo (`260`) | Igloo — Packed Snow Foundation | Curved base course of snow blocks | `stack` |
 | **Dec 12** | Igloo (`260`) | Igloo — Raising the Dome | Mid-course arched snow bricks | `stack` |
 | **Dec 13** | Igloo (`260`) | Igloo — Capstone & Entry Tunnel | Completed snow dome & arched tunnel | `stack` |
@@ -124,7 +129,7 @@ without turning the horizon into clutter:
 | **Dec 23** | Shelter (`436`) | Timber Shelter — Chimney & Smoke | Stone chimney with curling hearth smoke | `build` |
 | **Dec 24** | Village Tree (`158`) | Village Spruce — Warm Starlight | Tall central spruce with subtle warm lights | `lantern` |
 | **Dec 25** | Village Tree (`158`) | Solstice Finale — Crown Star | Raising the star topper & full village glow | `lantern` |
-| **Post** | Campfire (`206`) | Finished Winter Village (Dec 26 – Feb 28/29) | All 25 milestones complete; calm hearth life | `rest` |
+| **Post** | Campfire (`206`) | Finished Winter Village (Dec 26 – Feb 28/29) | All 25 milestones complete; Keeper & winter fox resting by the fire | `rest` |
 
 ## Dual Clock, Live Build & Browser Persistence
 
@@ -150,14 +155,20 @@ Following the same CSS clock pattern proven in Build 1 (`FrostSurface`'s `grow` 
 `--av-village-duration` (default `1200s`) starting at negative
 `--av-village-delay` (`-<elapsed>s`) with `animation-fill-mode: both`:
 
-- **0% – 25% (Starting):** Work spot & snow foundation appear; character works.
+- **0% – 25% (Starting):** Work spot & snow foundation appear while the Keeper
+  makes gentle back-and-forth trips (`~14s` pure-CSS shuttle between a nearby
+  supply spot and today's site, with soft bobbing stride, facing flip, and
+  carried prop).
 - **25% – 75% (Building):** Main structure reveals smoothly (`clip-path` /
-  `transform` / `opacity`) while the character loops its task motion (`roll`,
-  `stack`, `dig`, `chop`, `fish`, `build`, `lantern`).
+  `transform` / `opacity`) while the Keeper continues short working trips and
+  crafts at the site (`roll`, `stack`, `dig`, `chop`, `fish`, `build`,
+  `lantern`).
 - **75% – 99% (Finishing touches):** Fine details (scarf, kettle steam, warm
-  glow, ornaments) fade in.
+  glow, winter fox, ornaments) fade in.
 - **100% (Done):** Today's project is solid; a synced one-shot CSS animation
-  transitions the character from working pose to calm resting pose.
+  transitions the Keeper from working trips to a calm resting pose beside
+  the campfire with the winter fox (or holding a warm lantern near the site
+  before Day 9).
 
 All animations strictly animate GPU-composited `transform`, `opacity`, and
 `clip-path` only. Looping fire/glow/smoke motions use slow periods (2.5s–6s,
