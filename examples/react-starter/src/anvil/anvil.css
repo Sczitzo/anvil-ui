@@ -2147,11 +2147,29 @@
 
 /* ==========================================================================
    Frost Surface (frost-surface): falling snow, a snow-capped top edge, and
-   rime-frosted corners around any content. Decorative layers are aria-hidden.
+   rime-frosted corners around any content, plus optional weather presets
+   (blizzard, flurry, clear), combinable decorations (lights, icicles, sparkle,
+   candy-cane, garland, aurora, frosted-glass) and slow snow build-up (grow).
+   Decorative layers are aria-hidden and never take clicks. Top-edge pieces (cap,
+   lights, garland) drape over the top edge; bare mode pads content clear of them.
    ========================================================================== */
 .av-frost {
   --av-frost-snow: var(--av-text-muted);
+  --av-frost-wire: var(--av-text-muted);
   --av-frost-sky-height: 6rem;
+  --av-frost-radius: var(--av-radius-lg);
+  --av-frost-speed: 1;
+  --av-frost-wind: 1;
+  --av-frost-push: 0px;
+  --av-frost-scale: 1;
+  --av-frost-light-1: #e53935;
+  --av-frost-light-2: #43a047;
+  --av-frost-light-3: #fbc02d;
+  --av-frost-gold: #e8b23a;
+  --av-frost-pine: #2e7d32;
+  --av-frost-pine-dark: #1b5e20;
+  --av-frost-candy: #d32f2f;
+  --av-frost-ice: #9fcdf2;
   position: relative;
   padding-top: var(--av-frost-sky-height);
 }
@@ -2159,7 +2177,34 @@
 @supports (color: color-mix(in srgb, red, red)) {
   .av-frost {
     --av-frost-snow: color-mix(in srgb, var(--av-text) 35%, white);
+    --av-frost-wire: color-mix(in srgb, var(--av-text) 55%, transparent);
   }
+}
+
+.av-frost--blizzard {
+  --av-frost-speed: 0.35;
+  --av-frost-wind: 3;
+  --av-frost-push: 4rem;
+}
+
+.av-frost--flurry {
+  --av-frost-speed: 1.7;
+  --av-frost-wind: 2;
+  --av-frost-scale: 2.2;
+}
+
+.av-frost--icicles {
+  padding-bottom: 1.5rem;
+}
+
+/* Bare elements get a shorter sky; clear weather (without aurora) only keeps room
+   for the snow cap and top-edge decorations. Override via --av-frost-sky-height. */
+.av-frost--bare {
+  --av-frost-sky-height: 3.5rem;
+}
+
+.av-frost--clear:not(.av-frost--aurora) {
+  --av-frost-sky-height: 1rem;
 }
 
 .av-frost__sky {
@@ -2174,13 +2219,13 @@
   position: absolute;
   top: 0;
   left: var(--av-frost-x);
-  width: var(--av-frost-size);
-  height: var(--av-frost-size);
+  width: calc(var(--av-frost-size) * var(--av-frost-scale));
+  height: calc(var(--av-frost-size) * var(--av-frost-scale));
   border-radius: 50%;
   background: var(--av-frost-snow);
   opacity: 0;
   will-change: transform, opacity;
-  animation: av-frost-fall var(--av-frost-dur) linear var(--av-frost-delay) infinite;
+  animation: av-frost-fall calc(var(--av-frost-dur) * var(--av-frost-speed)) linear calc(var(--av-frost-delay) * var(--av-frost-speed)) infinite;
 }
 
 @keyframes av-frost-fall {
@@ -2196,7 +2241,60 @@
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--av-frost-drift), calc(var(--av-frost-sky-height) - 0.25rem), 0);
+    transform: translate3d(calc(var(--av-frost-drift) * var(--av-frost-wind) + var(--av-frost-push)), calc(var(--av-frost-sky-height) - 0.25rem), 0);
+  }
+}
+
+/* Sparkle: every fourth flake becomes a twinkling gold four-point star. */
+.av-frost--sparkle .av-frost__flake:nth-child(4n) {
+  width: calc(var(--av-frost-size) * var(--av-frost-scale) * 2.6);
+  height: calc(var(--av-frost-size) * var(--av-frost-scale) * 2.6);
+  background: none;
+}
+
+.av-frost--sparkle .av-frost__flake:nth-child(4n)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--av-frost-gold);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: av-frost-twinkle 1.8s ease-in-out var(--av-frost-delay) infinite alternate;
+}
+
+@keyframes av-frost-twinkle {
+  from {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Northern lights: soft drifting glow behind the flakes. */
+.av-frost--aurora .av-frost__sky::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -50%;
+  width: 200%;
+  background:
+    radial-gradient(ellipse 40% 60% at 25% 75%, rgb(72 214 156 / 0.38), transparent 70%),
+    radial-gradient(ellipse 35% 55% at 60% 65%, rgb(146 104 255 / 0.32), transparent 70%),
+    radial-gradient(ellipse 30% 50% at 88% 80%, rgb(72 214 196 / 0.28), transparent 70%);
+  filter: blur(6px);
+  will-change: transform;
+  animation: av-frost-aurora 18s ease-in-out infinite alternate;
+}
+
+@keyframes av-frost-aurora {
+  from {
+    transform: translateX(-20%);
+  }
+  to {
+    transform: translateX(20%);
   }
 }
 
@@ -2204,14 +2302,34 @@
   position: relative;
   background: var(--av-surface);
   border: 1px solid var(--av-border);
-  border-radius: var(--av-radius-lg);
+  border-radius: var(--av-frost-radius);
   box-shadow: var(--av-shadow-md);
+}
+
+.av-frost--bare .av-frost__surface {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .av-frost__content {
   position: relative;
   z-index: 1;
   padding: 0.75rem 1rem;
+}
+
+.av-frost--bare .av-frost__content {
+  padding: 0;
+}
+
+/* In bare mode, top-edge decorations sit above the element instead of over it. */
+.av-frost--bare.av-frost--candy-cane .av-frost__content {
+  padding-top: 0.5rem;
+}
+
+.av-frost--bare.av-frost--lights .av-frost__content,
+.av-frost--bare.av-frost--garland .av-frost__content {
+  padding-top: 0.9rem;
 }
 
 .av-frost__cap {
@@ -2226,6 +2344,22 @@
   filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--av-text) 18%, transparent));
 }
 
+/* Grow: the snow line starts as a thin dusting and builds up over --av-frost-grow.
+   A negative --av-frost-elapsed resumes part-way through. */
+.av-frost--grow .av-frost__cap {
+  transform-origin: 50% 100%;
+  animation: av-frost-grow var(--av-frost-grow, 0s) linear var(--av-frost-elapsed, 0s) both;
+}
+
+@keyframes av-frost-grow {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
 .av-frost__rime {
   position: absolute;
   width: min(9rem, 40%);
@@ -2238,7 +2372,7 @@
 .av-frost__rime--start {
   left: 0;
   bottom: 0;
-  border-bottom-left-radius: var(--av-radius-lg);
+  border-bottom-left-radius: var(--av-frost-radius);
   background:
     repeating-conic-gradient(from 0deg at 0 100%, color-mix(in srgb, var(--av-frost-snow) 55%, transparent) 0deg 0.35deg, transparent 0.35deg 2.3deg),
     radial-gradient(circle, var(--av-frost-snow) 0 0.6px, transparent 1px) 0 0 / 7px 11px,
@@ -2251,7 +2385,7 @@
 .av-frost__rime--end {
   right: 0;
   top: 0;
-  border-top-right-radius: var(--av-radius-lg);
+  border-top-right-radius: var(--av-frost-radius);
   background:
     repeating-conic-gradient(from 0deg at 100% 0, color-mix(in srgb, var(--av-frost-snow) 55%, transparent) 0deg 0.35deg, transparent 0.35deg 2.3deg),
     radial-gradient(circle, var(--av-frost-snow) 0 0.6px, transparent 1px) 2px 1px / 11px 7px,
@@ -2261,12 +2395,183 @@
   mask-image: radial-gradient(farthest-side at 100% 0, black, transparent);
 }
 
-/* Still mode (`still` prop) and reduced motion: flakes rest in place instead of
-   falling. The media rule overrides the global 0.01ms animation rule above, which
-   would otherwise leave flakes invisible. */
+/* Candy cane: red-and-white stripe band just under the snow cap. */
+.av-frost--candy-cane .av-frost__surface::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0.4rem;
+  border-radius: var(--av-frost-radius) var(--av-frost-radius) 0 0;
+  background: repeating-linear-gradient(-45deg, var(--av-frost-candy) 0 0.35rem, #fff 0.35rem 0.7rem);
+  pointer-events: none;
+}
+
+/* Frosty glass: frost creeping in from every edge, centre left clear for content. */
+.av-frost--frosted-glass .av-frost__surface::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.6;
+  background:
+    radial-gradient(circle, var(--av-frost-snow) 0 0.6px, transparent 1px) 0 0 / 7px 11px,
+    radial-gradient(circle, var(--av-frost-snow) 0 0.5px, transparent 1px) 3px 5px / 13px 9px,
+    radial-gradient(circle, var(--av-frost-snow) 0 0.7px, transparent 1.2px) 6px 2px / 17px 23px;
+  background:
+    repeating-conic-gradient(from 0deg at 0 0, color-mix(in srgb, var(--av-frost-snow) 50%, transparent) 0deg 0.35deg, transparent 0.35deg 2.3deg),
+    repeating-conic-gradient(from 0deg at 100% 100%, color-mix(in srgb, var(--av-frost-snow) 50%, transparent) 0deg 0.35deg, transparent 0.35deg 2.3deg),
+    radial-gradient(circle, var(--av-frost-snow) 0 0.6px, transparent 1px) 0 0 / 7px 11px,
+    radial-gradient(circle, var(--av-frost-snow) 0 0.5px, transparent 1px) 3px 5px / 13px 9px,
+    radial-gradient(circle, var(--av-frost-snow) 0 0.7px, transparent 1.2px) 6px 2px / 17px 23px;
+  -webkit-mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, transparent 50%, black 100%);
+  mask-image: radial-gradient(ellipse farthest-corner at 50% 50%, transparent 50%, black 100%);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-position: 50% 50%;
+  mask-position: 50% 50%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.av-frost--grow .av-frost__surface::after {
+  animation: av-frost-glass var(--av-frost-grow, 0s) ease-out var(--av-frost-elapsed, 0s) both;
+}
+
+@keyframes av-frost-glass {
+  from {
+    -webkit-mask-size: 260% 260%;
+    mask-size: 260% 260%;
+  }
+  to {
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+  }
+}
+
+/* Pine garland: evergreen swag with red and gold ornaments along the top edge. */
+.av-frost__garland {
+  position: absolute;
+  z-index: 3;
+  top: -0.55rem;
+  left: 0.25rem;
+  right: 0.25rem;
+  height: 1.3rem;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, var(--av-frost-candy) 0 0.2rem, transparent 0.23rem) 0.6rem 0.62rem / 3rem 0.66rem repeat-x,
+    radial-gradient(circle, var(--av-frost-gold) 0 0.2rem, transparent 0.23rem) 2.1rem 0.62rem / 3rem 0.66rem repeat-x,
+    radial-gradient(ellipse 0.42rem 0.3rem at 50% 50%, var(--av-frost-pine-dark) 0 90%, transparent 100%) 0.38rem 0.12rem / 0.75rem 0.6rem repeat-x,
+    radial-gradient(ellipse 0.45rem 0.34rem at 50% 50%, var(--av-frost-pine) 0 90%, transparent 100%) 0 0.24rem / 0.75rem 0.68rem repeat-x;
+}
+
+/* Festive lights: a scalloped wire with red, green and gold bulbs that twinkle in turn. */
+.av-frost__lights {
+  position: absolute;
+  z-index: 4;
+  top: -0.4rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  height: 1rem;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 100% at 50% 0, transparent 72%, var(--av-frost-wire) 74%, var(--av-frost-wire) 84%, transparent 86%) 0 0 / 2rem 0.5rem repeat-x;
+}
+
+.av-frost__bulb {
+  --av-frost-bulb: var(--av-frost-light-1);
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 0.2rem 0.28rem at 1rem 0.66rem, var(--av-frost-bulb) 0 80%, transparent 100%) 0 0 / 6rem 100% repeat-x;
+  background:
+    radial-gradient(ellipse 0.2rem 0.28rem at 1rem 0.66rem, var(--av-frost-bulb) 0 80%, transparent 100%) 0 0 / 6rem 100% repeat-x,
+    radial-gradient(circle 0.42rem at 1rem 0.66rem, color-mix(in srgb, var(--av-frost-bulb) 45%, transparent), transparent) 0 0 / 6rem 100% repeat-x;
+  animation: av-frost-glow 2.4s ease-in-out infinite alternate;
+}
+
+.av-frost__bulb--1 {
+  background-position: 0 0, 0 0;
+  animation-delay: 0s;
+}
+
+.av-frost__bulb--2 {
+  --av-frost-bulb: var(--av-frost-light-2);
+  background-position: 2rem 0, 2rem 0;
+  animation-delay: -0.8s;
+}
+
+.av-frost__bulb--3 {
+  --av-frost-bulb: var(--av-frost-light-3);
+  background-position: 4rem 0, 4rem 0;
+  animation-delay: -1.6s;
+}
+
+@keyframes av-frost-glow {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Icicles hang from the bottom edge; lengths come from the seeded frostIcicles layout. */
+.av-frost__icicles {
+  position: absolute;
+  top: 100%;
+  left: 0.5rem;
+  right: 0.5rem;
+  height: 1.5rem;
+  pointer-events: none;
+}
+
+.av-frost__icicle {
+  position: absolute;
+  top: -1px;
+  left: var(--av-frost-ix);
+  width: var(--av-frost-iw);
+  height: var(--av-frost-ilen);
+  background: linear-gradient(to bottom, var(--av-frost-snow), var(--av-frost-ice));
+  background: linear-gradient(to bottom, var(--av-frost-snow), color-mix(in srgb, var(--av-frost-ice) 75%, transparent));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+}
+
+.av-frost--grow .av-frost__icicle {
+  animation: av-frost-icicle var(--av-frost-grow, 0s) ease-out var(--av-frost-elapsed, 0s) both;
+}
+
+@keyframes av-frost-icicle {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Still mode (`still` prop): flakes rest in place, decorative motion stops, and snow
+   build-up pauses where it is (resuming continues from there). Reduced motion:
+   everything stops and grown layers show complete. The media rule overrides the
+   global 0.01ms animation rule above, which would otherwise hide flakes. */
 .av-frost--still .av-frost__flake {
   top: var(--av-frost-y);
   opacity: var(--av-frost-alpha);
+  animation: none;
+}
+
+.av-frost--still .av-frost__cap,
+.av-frost--still .av-frost__icicle,
+.av-frost--still .av-frost__surface::after {
+  animation-play-state: paused;
+}
+
+.av-frost--still .av-frost__bulb,
+.av-frost--still .av-frost__sky::before,
+.av-frost--still .av-frost__flake:nth-child(n)::after {
   animation: none;
 }
 
@@ -2274,6 +2579,15 @@
   .av-frost__flake {
     top: var(--av-frost-y);
     opacity: var(--av-frost-alpha);
+    animation: none !important;
+  }
+
+  .av-frost__cap,
+  .av-frost__icicle,
+  .av-frost__bulb,
+  .av-frost__sky::before,
+  .av-frost__surface::after,
+  .av-frost__flake::after {
     animation: none !important;
   }
 }

@@ -294,7 +294,7 @@
       "id": "frost-surface",
       "kind": "block",
       "category": "effects",
-      "description": "Decorative winter wrapper with seeded CSS snowfall, a snow-capped top edge, and rime-frosted corners; honors prefers-reduced-motion.",
+      "description": "Decorative winter wrapper for any element with seeded CSS snowfall, a snow-capped top edge, rime-frosted corners, weather presets (blizzard, flurry), holiday decorations (lights, icicles, sparkle, candy cane, garland, northern lights, frosty glass), and slow snow build-up; honors prefers-reduced-motion.",
       "dependencies": [],
       "files": {
         "css": ["core/styles/anvil.css"],

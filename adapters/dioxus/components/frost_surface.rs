@@ -1,5 +1,6 @@
 //! Frost surface effect: falling snow, a snow-capped top edge, and rime-frosted corners
-//! around any child content. Flake layout matches the Rust SSR and React generators.
+//! around any child content, with weather presets, combinable decorations, and slow
+//! snow build-up (`grow`). Layouts and classes match the Rust SSR and React adapters.
 
 use dioxus::prelude::*;
 
@@ -7,15 +8,95 @@ use dioxus::prelude::*;
 pub const FROST_CAP_PATH: &str = "M0 10V7.6Q5 7 9 7.4Q14 4.2 20 7.2Q30 7.8 38 7.1Q44 3.6 52 6.9Q60 7.6 70 7.3Q76 5.4 82 7.2Q94 7.9 104 7.2Q111 2.8 120 6.8Q128 7.7 138 7.3Q143 5.2 149 7.1Q160 7.8 170 7.2Q177 4 186 7Q193 7.6 200 7.6V10Z";
 
 pub const FROST_MAX_FLAKES: u32 = 80;
+pub const FROST_ICICLES: u32 = 14;
+
+/// Weather preset (pick one).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FrostWeather {
+    #[default]
+    Snow,
+    Blizzard,
+    Flurry,
+    Clear,
+}
+
+impl FrostWeather {
+    pub fn default_flakes(self) -> u32 {
+        match self {
+            FrostWeather::Snow => 28,
+            FrostWeather::Blizzard => 70,
+            FrostWeather::Flurry => 12,
+            FrostWeather::Clear => 0,
+        }
+    }
+
+    fn modifier(self) -> Option<&'static str> {
+        match self {
+            FrostWeather::Snow => None,
+            FrostWeather::Blizzard => Some("blizzard"),
+            FrostWeather::Flurry => Some("flurry"),
+            FrostWeather::Clear => Some("clear"),
+        }
+    }
+}
+
+/// Combinable decoration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FrostDecor {
+    Lights,
+    Icicles,
+    Sparkle,
+    CandyCane,
+    Garland,
+    Aurora,
+    FrostedGlass,
+}
+
+impl FrostDecor {
+    /// Canonical order used for class names in every adapter.
+    pub const ALL: [FrostDecor; 7] = [
+        FrostDecor::Lights,
+        FrostDecor::Icicles,
+        FrostDecor::Sparkle,
+        FrostDecor::CandyCane,
+        FrostDecor::Garland,
+        FrostDecor::Aurora,
+        FrostDecor::FrostedGlass,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            FrostDecor::Lights => "lights",
+            FrostDecor::Icicles => "icicles",
+            FrostDecor::Sparkle => "sparkle",
+            FrostDecor::CandyCane => "candy-cane",
+            FrostDecor::Garland => "garland",
+            FrostDecor::Aurora => "aurora",
+            FrostDecor::FrostedGlass => "frosted-glass",
+        }
+    }
+}
+
+/// Surface chrome around the content.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FrostSurfaceKind {
+    #[default]
+    Card,
+    Bare,
+}
+
+fn lcg(seed: u32) -> impl FnMut() -> u32 {
+    let mut state = seed;
+    move || {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        state >> 8
+    }
+}
 
 /// Returns one inline `style` string of `--av-frost-*` custom properties per flake.
 pub fn frost_flakes(count: u32, seed: u32) -> Vec<String> {
     let n = count.min(FROST_MAX_FLAKES);
-    let mut state = seed;
-    let mut next = || {
-        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        state >> 8
-    };
+    let mut next = lcg(seed);
     (0..n)
         .map(|_| {
             let x = next() % 1000;
@@ -38,18 +119,94 @@ pub fn frost_flakes(count: u32, seed: u32) -> Vec<String> {
         .collect()
 }
 
+/// Returns one inline `style` string per icicle (evenly spaced with seeded jitter).
+pub fn frost_icicles(count: u32, seed: u32) -> Vec<String> {
+    let n = count.min(40);
+    let mut next = lcg(seed ^ 0x9E37_79B9);
+    (0..n)
+        .map(|i| {
+            let base = ((i * 1000 + 500) / n) as i64;
+            let x = (base + (next() % 31) as i64 - 15).clamp(0, 980);
+            let width = 4 + next() % 5;
+            let len = 6 + next() % 16;
+            format!(
+                "--av-frost-ix:{}.{}%;--av-frost-iw:{width}px;--av-frost-ilen:{len}px",
+                x / 10,
+                x % 10,
+            )
+        })
+        .collect()
+}
+
+/// Root class list shared by every adapter (decorations in [`FrostDecor::ALL`] order).
+pub fn frost_root_class(
+    weather: FrostWeather,
+    decor: &[FrostDecor],
+    surface: FrostSurfaceKind,
+    still: bool,
+    grow: u32,
+) -> String {
+    let mut cls = String::from("av-frost");
+    if still {
+        cls.push_str(" av-frost--still");
+    }
+    if let Some(m) = weather.modifier() {
+        cls.push_str(" av-frost--");
+        cls.push_str(m);
+    }
+    if surface == FrostSurfaceKind::Bare {
+        cls.push_str(" av-frost--bare");
+    }
+    if grow > 0 {
+        cls.push_str(" av-frost--grow");
+    }
+    for d in FrostDecor::ALL {
+        if decor.contains(&d) {
+            cls.push_str(" av-frost--");
+            cls.push_str(d.name());
+        }
+    }
+    cls
+}
+
 #[component]
 pub fn FrostSurface(
-    #[props(default = 28)] flakes: u32,
+    /// Flake count (0-80); `None` uses the weather default.
+    flakes: Option<u32>,
     #[props(default = 1)] seed: u32,
-    /// Render flakes resting in place (no animation), e.g. behind a user pause toggle.
-    #[props(default = false)] still: bool,
+    /// Freeze all motion, e.g. behind a user pause toggle.
+    #[props(default = false)]
+    still: bool,
+    #[props(default)] weather: FrostWeather,
+    #[props(default)] decor: Vec<FrostDecor>,
+    #[props(default)] surface: FrostSurfaceKind,
+    /// Seconds for the snow line (and icicles / frosted glass) to build up; 0 = off.
+    #[props(default = 0)]
+    grow: u32,
+    /// Seconds of growth already elapsed (resume after reload). Read when the layers
+    /// mount; decorations switched on mid-growth start their own clock from this value.
+    #[props(default = 0)]
+    elapsed: u32,
     children: Element,
 ) -> Element {
-    let styles = frost_flakes(flakes, seed);
-    let root_cls = if still { "av-frost av-frost--still" } else { "av-frost" };
+    let count = if weather == FrostWeather::Clear {
+        0
+    } else {
+        flakes.unwrap_or(weather.default_flakes())
+    };
+    let styles = frost_flakes(count, seed);
+    let root_cls = frost_root_class(weather, &decor, surface, still, grow);
+    let root_style =
+        (grow > 0).then(|| format!("--av-frost-grow:{grow}s;--av-frost-elapsed:-{elapsed}s"));
+    let has_garland = decor.contains(&FrostDecor::Garland);
+    let has_lights = decor.contains(&FrostDecor::Lights);
+    let icicles = if decor.contains(&FrostDecor::Icicles) {
+        Some(frost_icicles(FROST_ICICLES, seed))
+    } else {
+        None
+    };
     rsx! {
-        div { class: "{root_cls}",
+        div { class: "{root_cls}", style: root_style,
             div { class: "av-frost__sky", "aria-hidden": "true",
                 for (i, style) in styles.into_iter().enumerate() {
                     span { key: "{i}", class: "av-frost__flake", style: "{style}" }
@@ -64,8 +221,25 @@ pub fn FrostSurface(
                     "focusable": "false",
                     path { d: FROST_CAP_PATH }
                 }
+                if has_garland {
+                    span { class: "av-frost__garland", "aria-hidden": "true" }
+                }
+                if has_lights {
+                    span { class: "av-frost__lights", "aria-hidden": "true",
+                        span { class: "av-frost__bulb av-frost__bulb--1" }
+                        span { class: "av-frost__bulb av-frost__bulb--2" }
+                        span { class: "av-frost__bulb av-frost__bulb--3" }
+                    }
+                }
                 span { class: "av-frost__rime av-frost__rime--start", "aria-hidden": "true" }
                 span { class: "av-frost__rime av-frost__rime--end", "aria-hidden": "true" }
+                if let Some(icicles) = icicles {
+                    span { class: "av-frost__icicles", "aria-hidden": "true",
+                        for (i, style) in icicles.into_iter().enumerate() {
+                            span { key: "{i}", class: "av-frost__icicle", style: "{style}" }
+                        }
+                    }
+                }
                 div { class: "av-frost__content", {children} }
             }
         }

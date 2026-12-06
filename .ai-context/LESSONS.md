@@ -20,3 +20,12 @@
 ## 2026-12-05 — Shared Generators Need a Cross-Language Golden Value
 - **What happened**: `FrostSurface` has the same seeded flake generator in Rust SSR, Dioxus, React, and `showroom.js`.
 - **Rule**: When logic is duplicated across languages, compute the golden output in one language (Node) and assert it in another (Rust test); prove the test fails on a wrong value before trusting it.
+
+## 2026-12-05 — Frost decorations: "behind content" claim vs real stacking
+- **What happened**: Spec/docs said decorations sit behind content, but lights/garland/cap have higher z-index than content; card padding hid it, `surface: bare` exposed it. Hit-test QA passed because `pointer-events: none` keeps clicks working.
+- **Root cause**: Verified clickability, not visual overlap; treated a passing hit-test as proof of the layering claim.
+- **Rule**: When docs promise "never covers content", check geometry (decoration rect vs content rect) in every surface mode, not just `elementFromPoint`.
+
+## 2026-12-05 — Headless QA: smooth scrolling makes elementFromPoint return null
+- **What happened**: Hit-test checks returned `null` right after `scrollIntoView()` because the showroom uses smooth scrolling.
+- **Rule**: In CDP QA, scroll with `{ behavior: 'instant' }` before measuring, and report the blocking element's class (not just `false`) so failures are diagnosable.

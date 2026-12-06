@@ -6,6 +6,10 @@ All notable changes to `anvil-ui` are documented in this file.
 
 ### Added
 - **`frost-surface` effect block (`FrostSurface`)**: Original clean-room winter wrapper with seeded CSS snowfall, a snow-capped top edge, and rime-frosted corners around any content. Ships as Rust SSR (`crates/anvil-ui/src/frost.rs`), Dioxus 0.7 (`adapters/dioxus/components/frost_surface.rs`), React (`adapters/react/components/frost-surface.tsx`), and scoped `.av-frost*` CSS. One deterministic flake generator (golden-value tested) keeps all adapters and the showroom in sync; decorative layers are `aria-hidden`, snow color derives from `--av-text` (with a `--av-text-muted` fallback for browsers without `color-mix`), and flakes rest in place under `prefers-reduced-motion` or the `still` prop (a pause option, wired to pause buttons in the showroom and React starter). Catalog is now 25 assets.
+- **`frost-surface` decorations**: `FrostSurface` now decorates any element. New options (same names in Rust SSR, Dioxus, React): `weather` (`snow`, `blizzard`, `flurry`, `clear`), combinable `decor` (`lights`, `icicles`, `sparkle`, `candy-cane`, `garland`, `aurora`, `frosted-glass`), `surface` (`card` or `bare`), and `grow` / `elapsed` so the snow line, icicles and frosty glass build up slowly from a thin dusting (resumable). A second seeded generator (`frost_icicles` / `frostIcicles`, golden-value tested) keeps icicles identical across adapters. `still` now pauses build-up in place; reduced motion stops every animation and shows build-up complete. The showroom section is now an interactive gallery (prompt card, button, image tile, heading). Default output with no new options is unchanged.
+
+### Changed
+- Rust `FrostSurface.flakes` is now `Option<u32>` (`None` = weather default); the `.flakes(n)` builder is unchanged.
 
 ## [0.5.0] — 2026-12-01 (Wave 6 — Red-Team Hardening & Per-Component Split)
 

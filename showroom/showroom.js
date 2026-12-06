@@ -2117,17 +2117,27 @@ assert t.primary == "${primary}"`,
   });
 
   // ---------------------------------------------------------------------------
-  // 17. FrostSurface: seeded flake layout (mirrors frostFlakes in
-  //     adapters/react/components/frost-surface.tsx and crates/anvil-ui/src/frost.rs)
+  // 17. FrostSurface gallery: seeded layouts and markup mirror frostFlakes /
+  //     frostIcicles / frostRootClass in adapters/react/components/frost-surface.tsx
+  //     and FrostSurface::render in crates/anvil-ui/src/frost.rs.
   // ---------------------------------------------------------------------------
-  function frostFlakeStyles(count, seed) {
-    const n = Number.isFinite(count) ? Math.max(0, Math.min(80, Math.floor(count))) : 0;
-    let state = (Number.isFinite(seed) ? seed : 1) >>> 0;
-    const next = () => {
+  const FROST_CAP_PATH =
+    "M0 10V7.6Q5 7 9 7.4Q14 4.2 20 7.2Q30 7.8 38 7.1Q44 3.6 52 6.9Q60 7.6 70 7.3Q76 5.4 82 7.2Q94 7.9 104 7.2Q111 2.8 120 6.8Q128 7.7 138 7.3Q143 5.2 149 7.1Q160 7.8 170 7.2Q177 4 186 7Q193 7.6 200 7.6V10Z";
+  const FROST_DECOR = ["lights", "icicles", "sparkle", "candy-cane", "garland", "aurora", "frosted-glass"];
+  const FROST_WEATHER_FLAKES = { snow: 28, blizzard: 70, flurry: 12, clear: 0 };
+
+  function frostLcg(seed) {
+    let state = seed >>> 0;
+    return () => {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
       return state >>> 8;
     };
-    const tenths = (v) => `${Math.floor(v / 10)}.${v % 10}`;
+  }
+  const frostTenths = (v) => `${Math.floor(v / 10)}.${v % 10}`;
+
+  function frostFlakeStyles(count, seed) {
+    const n = Number.isFinite(count) ? Math.max(0, Math.min(80, Math.floor(count))) : 0;
+    const next = frostLcg(Number.isFinite(seed) ? seed : 1);
     const styles = [];
     for (let i = 0; i < n; i++) {
       const x = next() % 1000;
@@ -2138,31 +2148,157 @@ assert t.primary == "${primary}"`,
       const drift = (next() % 25) - 12;
       const alpha = 45 + (next() % 50);
       styles.push(
-        `--av-frost-x:${tenths(x)}%;--av-frost-y:${y}%;--av-frost-size:${tenths(size)}px;--av-frost-dur:${dur}s;--av-frost-delay:-${tenths(delay)}s;--av-frost-drift:${drift}px;--av-frost-alpha:0.${alpha}`
+        `--av-frost-x:${frostTenths(x)}%;--av-frost-y:${y}%;--av-frost-size:${frostTenths(size)}px;--av-frost-dur:${dur}s;--av-frost-delay:-${frostTenths(delay)}s;--av-frost-drift:${drift}px;--av-frost-alpha:0.${alpha}`
       );
     }
     return styles;
   }
 
-  const frostRoot = document.getElementById("sr-frost");
-  const frostSky = frostRoot ? frostRoot.querySelector(".av-frost__sky") : null;
-  if (frostRoot && frostSky) {
-    const flakeCount = Number(frostRoot.dataset.flakes || 28);
-    const flakeSeed = Number(frostRoot.dataset.seed || 1);
-    for (const style of frostFlakeStyles(flakeCount, flakeSeed)) {
-      const flake = document.createElement("span");
-      flake.className = "av-frost__flake";
-      flake.setAttribute("style", style);
-      frostSky.appendChild(flake);
+  function frostIcicleStyles(count, seed) {
+    const n = Math.max(0, Math.min(40, Math.floor(count)));
+    const next = frostLcg(((Number.isFinite(seed) ? seed : 1) ^ 0x9e3779b9) >>> 0);
+    const styles = [];
+    for (let i = 0; i < n; i++) {
+      const base = Math.floor((i * 1000 + 500) / n);
+      const x = Math.max(0, Math.min(980, base + (next() % 31) - 15));
+      const width = 4 + (next() % 5);
+      const length = 6 + (next() % 16);
+      styles.push(`--av-frost-ix:${frostTenths(x)}%;--av-frost-iw:${width}px;--av-frost-ilen:${length}px`);
+    }
+    return styles;
+  }
+
+  function frostMarkup(opts, contentHtml) {
+    const weather = Object.hasOwn(FROST_WEATHER_FLAKES, opts.weather) ? opts.weather : "snow";
+    const decor = opts.decor || [];
+    const grow = Math.max(0, Math.floor(opts.grow || 0));
+    const seed = opts.seed ?? 1;
+    const cls = ["av-frost"];
+    if (opts.still) cls.push("av-frost--still");
+    if (weather !== "snow") cls.push(`av-frost--${weather}`);
+    if (opts.surface === "bare") cls.push("av-frost--bare");
+    if (grow > 0) cls.push("av-frost--grow");
+    for (const d of FROST_DECOR) if (decor.includes(d)) cls.push(`av-frost--${d}`);
+    const styleParts = [];
+    if (grow > 0) styleParts.push(`--av-frost-grow:${grow}s;--av-frost-elapsed:-${Math.floor(opts.elapsed || 0)}s`);
+    const style = styleParts.length ? ` style="${styleParts.join(";")}"` : "";
+    const count = weather === "clear" ? 0 : (opts.flakes ?? FROST_WEATHER_FLAKES[weather]);
+    const flakes = frostFlakeStyles(count, seed)
+      .map((s) => `<span class="av-frost__flake" style="${s}"></span>`)
+      .join("");
+    const garland = decor.includes("garland") ? '<span class="av-frost__garland" aria-hidden="true"></span>' : "";
+    const lights = decor.includes("lights")
+      ? '<span class="av-frost__lights" aria-hidden="true"><span class="av-frost__bulb av-frost__bulb--1"></span><span class="av-frost__bulb av-frost__bulb--2"></span><span class="av-frost__bulb av-frost__bulb--3"></span></span>'
+      : "";
+    const icicles = decor.includes("icicles")
+      ? `<span class="av-frost__icicles" aria-hidden="true">${frostIcicleStyles(14, seed)
+          .map((s) => `<span class="av-frost__icicle" style="${s}"></span>`)
+          .join("")}</span>`
+      : "";
+    return `<div class="${cls.join(" ")}"${style}><div class="av-frost__sky" aria-hidden="true">${flakes}</div><div class="av-frost__surface"><svg class="av-frost__cap" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${FROST_CAP_PATH}"/></svg>${garland}${lights}<span class="av-frost__rime av-frost__rime--start" aria-hidden="true"></span><span class="av-frost__rime av-frost__rime--end" aria-hidden="true"></span>${icicles}<div class="av-frost__content">${contentHtml}</div></div></div>`;
+  }
+
+  // Trusted, static showroom content for each gallery mount.
+  const FROST_MOUNTS = {
+    prompt: {
+      seed: 1,
+      html: '<div class="av-field"><label class="av-label" for="frost-prompt">Prompt</label><input id="frost-prompt" class="av-input" type="text" placeholder="Ask anything, @ to mention, / for actions" /></div>',
+    },
+    button: {
+      seed: 5,
+      surface: "bare",
+      html: '<button type="button" class="av-btn av-btn--primary av-btn--md" style="width: 100%;">Holiday sale</button>',
+    },
+    tile: {
+      seed: 9,
+      surface: "bare",
+      html: '<div role="img" aria-label="Winter collection banner" style="display: grid; place-items: center; height: 8rem; border-radius: var(--av-radius-lg); background: linear-gradient(135deg, #1e3a5f, #3d6a8f 55%, #a7c7e7); color: #fff; font-weight: 600; font-size: 1.1rem;">Winter collection</div>',
+    },
+    header: {
+      seed: 13,
+      surface: "bare",
+      html: '<p style="margin: 0; padding: 0.5rem 0.25rem; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em;">Happy holidays</p>',
+    },
+  };
+
+  const frostState = { weather: "snow", decor: [], grow: 0, still: false };
+  const frostMountEls = document.querySelectorAll("[data-frost-mount]");
+  // Build-up clock: seconds banked while paused plus the running stretch, so
+  // re-rendering after a toggle resumes growth via `elapsed` instead of restarting.
+  const growClock = { banked: 0, startedAt: null };
+  const growElapsed = () =>
+    growClock.banked + (growClock.startedAt === null ? 0 : (performance.now() - growClock.startedAt) / 1000);
+  function setGrowRunning(running) {
+    if (running && growClock.startedAt === null) growClock.startedAt = performance.now();
+    if (!running && growClock.startedAt !== null) {
+      growClock.banked = growElapsed();
+      growClock.startedAt = null;
     }
   }
 
-  const frostPauseBtn = document.getElementById("frost-pause-btn");
-  if (frostRoot && frostPauseBtn) {
-    frostPauseBtn.addEventListener("click", () => {
-      const paused = frostRoot.classList.toggle("av-frost--still");
-      frostPauseBtn.setAttribute("aria-pressed", String(paused));
-      frostPauseBtn.textContent = paused ? "Resume snow" : "Pause snow";
+  function renderFrostGallery() {
+    const prompt = document.getElementById("frost-prompt");
+    const typed = prompt ? prompt.value : "";
+    const hadFocus = prompt !== null && document.activeElement === prompt;
+    const elapsed = Math.floor(growElapsed());
+    frostMountEls.forEach((el) => {
+      const mount = FROST_MOUNTS[el.dataset.frostMount];
+      if (!mount) return;
+      el.innerHTML = frostMarkup({ ...frostState, ...mount, elapsed }, mount.html);
     });
+    const next = document.getElementById("frost-prompt");
+    if (next) {
+      next.value = typed;
+      if (hadFocus) next.focus();
+    }
+  }
+
+  if (frostMountEls.length) {
+    renderFrostGallery();
+
+    const weatherSel = document.getElementById("frost-weather");
+    if (weatherSel) {
+      weatherSel.addEventListener("change", () => {
+        frostState.weather = weatherSel.value;
+        renderFrostGallery();
+      });
+    }
+
+    const growSel = document.getElementById("frost-grow");
+    if (growSel) {
+      growSel.addEventListener("change", () => {
+        frostState.grow = Number(growSel.value) || 0;
+        growClock.banked = 0;
+        growClock.startedAt = null;
+        setGrowRunning(!frostState.still);
+        renderFrostGallery();
+      });
+    }
+
+    document.querySelectorAll("[data-frost-decor]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const name = btn.dataset.frostDecor;
+        const on = !frostState.decor.includes(name);
+        frostState.decor = on ? [...frostState.decor, name] : frostState.decor.filter((d) => d !== name);
+        btn.setAttribute("aria-pressed", String(on));
+        btn.classList.toggle("av-btn--outline", !on);
+        btn.classList.toggle("av-btn--primary", on);
+        renderFrostGallery();
+      });
+    });
+
+    // Pausing toggles the class in place so snow build-up keeps its progress.
+    const frostPauseBtn = document.getElementById("frost-pause-btn");
+    if (frostPauseBtn) {
+      frostPauseBtn.addEventListener("click", () => {
+        frostState.still = !frostState.still;
+        setGrowRunning(!frostState.still);
+        document.querySelectorAll("[data-frost-mount] > .av-frost").forEach((root) => {
+          root.classList.toggle("av-frost--still", frostState.still);
+        });
+        frostPauseBtn.setAttribute("aria-pressed", String(frostState.still));
+        frostPauseBtn.textContent = frostState.still ? "Resume effects" : "Pause effects";
+      });
+    }
   }
 })();

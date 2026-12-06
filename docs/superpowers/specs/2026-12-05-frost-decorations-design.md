@@ -1,6 +1,6 @@
 # Frost Decorations — Design (Build 1 of 2)
 
-Status: draft for approval · Date: 2026-12-05 · Asset: `frost-surface` (extends commit `3879ada`)
+Status: approved and implemented (see Implementation notes) · Date: 2026-12-05 · Asset: `frost-surface` (extends commit `3879ada`)
 
 Build 2 (Snow Village scene) gets its own spec later. Nothing here depends on it,
 except that the snow-growth clock is designed so the village can reuse it.
@@ -42,7 +42,7 @@ without new props.
 
 | Variant | Technique |
 |---|---|
-| Growing snow line | Cap SVG scales from 15% to 100% height (`transform-origin: bottom`) via a one-shot CSS animation of length `grow`, `animation-delay: -elapsed`. |
+| Growing snow line | Cap SVG scales from 35% to 100% height (`transform-origin: bottom`) via a one-shot CSS animation of length `grow`, `animation-delay: -elapsed`. |
 | Blizzard / flurry | Modifier class sets `--av-frost-speed` and `--av-frost-wind` multipliers (and a size multiplier for flurry) used inside the existing fall keyframes. |
 | Festive lights | Inline SVG wire along the cap with 12 bulbs at fixed positions, cycling red / green / gold; staggered opacity twinkle. |
 | Icicles | 14 icicles hanging from the bottom edge; lengths and positions from the seeded generator; grow with the snow clock. |
@@ -52,8 +52,9 @@ without new props.
 | Northern lights | Soft green/purple gradient layer behind the flakes, slowly drifting. |
 | Frosty glass | Frost pattern creeping in from all four corners; masked so the centre stays clear and content stays readable; grows with the snow clock. |
 
-All decoration layers are `aria-hidden`, `pointer-events: none`, and sit **behind**
-the content layer so text is never covered.
+All decoration layers are `aria-hidden` and `pointer-events: none`. Top-edge pieces
+(cap, lights, garland) drape over the top edge; in card mode the content padding keeps
+text clear, and in bare mode the content gets extra top padding.
 
 ## Accessibility and motion
 
@@ -96,3 +97,17 @@ The Frost section becomes a gallery:
    complete; `grow` starts thin and is thicker after a few seconds at preview speed;
    no horizontal overflow at 390 px; default `<FrostSurface>` screenshot matches today.
 4. Independent read-only review; fix material findings; commit.
+
+## Implementation notes (deviations from the draft)
+
+- The no-snow weather value is `clear` (not `none`), to avoid clashing with Rust's `None`.
+- `still` pauses snow build-up where it is (resuming continues); reduced motion stops
+  everything and shows build-up complete.
+- Festive lights use a repeating scalloped wire with a bulb every 2rem (red, green,
+  gold in turn) instead of 12 fixed bulbs, so they scale to any width.
+- `elapsed` is read when the layers mount; a decoration switched on mid-growth starts its
+  own clock from that value (the showroom re-renders with a live elapsed value instead).
+- `surface: bare` defaults to a 3.5rem sky, and `clear` weather (without aurora) to 1rem.
+  In bare mode, top-edge decorations add top padding so they sit above the element.
+  Frosty glass, candy cane and rime sit behind content, so they only show around
+  transparent content in bare mode.
