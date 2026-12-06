@@ -140,6 +140,12 @@
       "category": "effects",
       "props": ["flakes (0-80, default from weather: snow 28, blizzard 70, flurry 12, clear 0)", "seed (default 1)", "still (default false; pauses all motion)", "weather (snow | blizzard | flurry | clear, default snow)", "decor (any of icicles, sparkle, candy-cane, aurora)", "auroraColor (green | crimson | violet | ice | storm, default green; only with aurora)", "surface (card | bare, default card)", "grow (seconds for snow to build up, default 0 = off)", "elapsed (seconds of growth already done, default 0)", "children"],
       "uses": []
+    },
+    "snow-village": {
+      "description": "Nordic paper-cut winter village diorama living along the top edge of any wrapped element, advancing across 25 December days (Dec 1-25) with a pure-CSS live daily build clock, optional localStorage persistence, and seamless FrostSurface composition. Stage layers are aria-hidden and pointer-events: none; all motion honors still and prefers-reduced-motion.",
+      "category": "effects",
+      "props": ["surface (card | bare, default card)", "date (YYYY-MM-DD, default today)", "workDuration (seconds, default 1200; 0 = complete immediately)", "elapsed (manual seconds; disables persistence)", "progress (0.0..=1.0; pins build clock while keeping ambient life; disables persistence)", "still (default false; pauses all motion)", "persist (default true; localStorage resume when no overrides)", "storageKey (default 'default'; suffix for anvil:snow-village:v1:<storageKey>)", "children"],
+      "uses": []
     }
   },
   "shaders": {

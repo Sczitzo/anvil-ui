@@ -15,6 +15,7 @@ import { DatePicker } from "./anvil/date-picker";
 import { FileDropzone, type DropzonePreset } from "./anvil/file-dropzone";
 import { CollapsibleSidebar } from "./anvil/collapsible-sidebar";
 import { FrostSurface } from "./anvil/frost-surface";
+import { SnowVillage } from "./anvil/snow-village";
 
 const ADOPTION_DATA: ChartDatum[] = [
   { label: "Primitives", value: 42 },
@@ -197,6 +198,21 @@ export default function App() {
           </FrostSurface>
           <FrostSurface weather="flurry" surface="bare" decor={["candy-cane", "sparkle"]} still={snowPaused}>
             <Button variant="primary">Holiday sale</Button>
+          </FrostSurface>
+          <SnowVillage date="2026-12-16" progress={0.65} still={snowPaused}>
+            <InputField
+              id="starter-village-prompt"
+              label="Snow Village (Standalone)"
+              placeholder="Ice fishing pond builds along the top edge"
+            />
+          </SnowVillage>
+          <FrostSurface weather="snow" surface="bare" decor={["aurora"]} still={snowPaused}>
+            <SnowVillage date="2026-12-25" progress={0.9} still={snowPaused}>
+              <div className="av-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+                <span>Solstice Finale + FrostSurface Aurora</span>
+                <Button variant="primary" size="sm">Celebrate</Button>
+              </div>
+            </SnowVillage>
           </FrostSurface>
         </section>
 

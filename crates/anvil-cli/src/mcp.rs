@@ -1125,15 +1125,35 @@ mod tests {
         let ws = make_temp_dir("anvil_mcp_read_ws");
         let real_server = McpServer::new(repo_root(), ws.clone(), false).expect("real server init");
 
-        // 1. list_assets against live 25-item registry
+        // 1. list_assets against live 26-item registry
         let list_all_req =
             r#"{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"list_assets","arguments":{}}}"#;
         let list_all_resp = parse_json(&real_server.handle_line(list_all_req).unwrap()).unwrap();
         let list_all_payload = parse_json(extract_tool_text(&list_all_resp)).unwrap();
         assert_eq!(
             list_all_payload.get("count"),
-            Some(&Json::Number("25".to_string()))
+            Some(&Json::Number("26".to_string()))
         );
+
+        let list_effects_req = r#"{"jsonrpc":"2.0","id":101,"method":"tools/call","params":{"name":"list_assets","arguments":{"category":"effects"}}}"#;
+        let list_effects_resp =
+            parse_json(&real_server.handle_line(list_effects_req).unwrap()).unwrap();
+        let list_effects_payload = parse_json(extract_tool_text(&list_effects_resp)).unwrap();
+        assert_eq!(
+            list_effects_payload.get("count"),
+            Some(&Json::Number("5".to_string()))
+        );
+        let get_village_req = r#"{"jsonrpc":"2.0","id":102,"method":"tools/call","params":{"name":"get_asset","arguments":{"id":"snow-village","lang":"react"}}}"#;
+        let get_village_resp =
+            parse_json(&real_server.handle_line(get_village_req).unwrap()).unwrap();
+        let get_village_payload = parse_json(extract_tool_text(&get_village_resp)).unwrap();
+        let village_react_src = get_village_payload
+            .get("files")
+            .and_then(|f| f.get("react"))
+            .and_then(|d| d.get("adapters/react/components/snow-village.tsx"))
+            .and_then(Json::as_str)
+            .unwrap();
+        assert!(village_react_src.contains("export function SnowVillage"));
 
         let list_data_req = r#"{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"list_assets","arguments":{"category":"data"}}}"#;
         let list_data_resp = parse_json(&real_server.handle_line(list_data_req).unwrap()).unwrap();

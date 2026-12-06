@@ -396,6 +396,7 @@ fn expected_dioxus_symbol(id: &str) -> &'static str {
         "file-dropzone" => "pub fn FileDropzone",
         "collapsible-sidebar" => "pub fn CollapsibleSidebar",
         "frost-surface" => "pub fn FrostSurface",
+        "snow-village" => "pub fn SnowVillage",
         _ => "",
     }
 }
@@ -424,6 +425,7 @@ fn expected_react_symbol(id: &str) -> &'static str {
         "file-dropzone" => "export function FileDropzone",
         "collapsible-sidebar" => "export function CollapsibleSidebar",
         "frost-surface" => "export function FrostSurface",
+        "snow-village" => "export function SnowVillage",
         _ => "",
     }
 }

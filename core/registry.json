@@ -304,6 +304,19 @@
       }
     },
     {
+      "id": "snow-village",
+      "kind": "block",
+      "category": "effects",
+      "description": "Nordic paper-cut winter village diorama living along the top edge of any wrapped element, advancing across Dec 1-25 with a pure-CSS live daily build clock and seamless FrostSurface composition.",
+      "dependencies": [],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/village.rs"],
+        "dioxus": ["adapters/dioxus/components/snow_village.rs"],
+        "react": ["adapters/react/components/snow-village.tsx"]
+      }
+    },
+    {
       "id": "forge-aurora",
       "kind": "shader",
       "category": "effects",
