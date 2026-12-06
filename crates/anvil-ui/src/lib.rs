@@ -6,5 +6,6 @@ pub mod escape;
 pub mod frost;
 pub mod primitives;
 pub mod shaders;
+pub mod village;
 
 pub use anvil_tokens::{tokens, ColorMode, ThemePreset, ThemeTokens};
