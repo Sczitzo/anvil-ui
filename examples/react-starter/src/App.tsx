@@ -14,6 +14,7 @@ import { MultiStepForm } from "./anvil/multi-step-form";
 import { DatePicker } from "./anvil/date-picker";
 import { FileDropzone, type DropzonePreset } from "./anvil/file-dropzone";
 import { CollapsibleSidebar } from "./anvil/collapsible-sidebar";
+import { FrostSurface } from "./anvil/frost-surface";
 
 const ADOPTION_DATA: ChartDatum[] = [
   { label: "Primitives", value: 42 },
@@ -63,6 +64,7 @@ export default function App() {
   const [theme, setTheme] = React.useState<ThemePreset>("forge");
   const [mode, setMode] = React.useState<ColorMode>("light");
   const [projectName, setProjectName] = React.useState("anvil-portal");
+  const [snowPaused, setSnowPaused] = React.useState(false);
   const [statusMessage, setStatusMessage] = React.useState(
     "CLI-installed React components active."
   );
@@ -176,6 +178,23 @@ export default function App() {
               </div>
             </div>
           </div>
+        </section>
+
+        <section className="starter-section">
+          <div className="starter-section__head">
+            <h2>Effects</h2>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={snowPaused}
+              onClick={() => setSnowPaused((paused) => !paused)}
+            >
+              {snowPaused ? "Resume snow" : "Pause snow"}
+            </Button>
+          </div>
+          <FrostSurface flakes={28} seed={1} still={snowPaused}>
+            <InputField id="starter-frost-prompt" label="Prompt" placeholder="Ask anything" />
+          </FrostSurface>
         </section>
 
         <section className="starter-section">

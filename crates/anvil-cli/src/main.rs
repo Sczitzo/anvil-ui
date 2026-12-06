@@ -547,7 +547,7 @@ mod tests {
         let root = repo_root();
         let list_out = run_cli(&["list".into()], &root).expect("list");
         assert!(list_out.contains("anvil-ui v0.5.0"));
-        assert!(list_out.contains("Items (24):"));
+        assert!(list_out.contains("Items (25):"));
         assert!(list_out.contains("command-palette"));
         assert!(list_out.contains("forge-aurora"));
         assert!(list_out.contains("chart-suite"));
@@ -556,6 +556,7 @@ mod tests {
         assert!(list_out.contains("date-picker"));
         assert!(list_out.contains("file-dropzone"));
         assert!(list_out.contains("collapsible-sidebar"));
+        assert!(list_out.contains("frost-surface"));
 
         let info_out = run_cli(&["info".into(), "button".into()], &root).expect("info");
         assert!(info_out.contains("dioxus"));

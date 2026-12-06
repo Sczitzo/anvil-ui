@@ -291,6 +291,19 @@
       }
     },
     {
+      "id": "frost-surface",
+      "kind": "block",
+      "category": "effects",
+      "description": "Decorative winter wrapper with seeded CSS snowfall, a snow-capped top edge, and rime-frosted corners; honors prefers-reduced-motion.",
+      "dependencies": [],
+      "files": {
+        "css": ["core/styles/anvil.css"],
+        "rust": ["crates/anvil-ui/src/frost.rs"],
+        "dioxus": ["adapters/dioxus/components/frost_surface.rs"],
+        "react": ["adapters/react/components/frost-surface.tsx"]
+      }
+    },
+    {
       "id": "forge-aurora",
       "kind": "shader",
       "category": "effects",

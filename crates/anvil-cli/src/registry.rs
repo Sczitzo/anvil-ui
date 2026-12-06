@@ -395,6 +395,7 @@ fn expected_dioxus_symbol(id: &str) -> &'static str {
         "date-picker" => "pub fn DatePicker",
         "file-dropzone" => "pub fn FileDropzone",
         "collapsible-sidebar" => "pub fn CollapsibleSidebar",
+        "frost-surface" => "pub fn FrostSurface",
         _ => "",
     }
 }
@@ -422,6 +423,7 @@ fn expected_react_symbol(id: &str) -> &'static str {
         "date-picker" => "export function DatePicker",
         "file-dropzone" => "export function FileDropzone",
         "collapsible-sidebar" => "export function CollapsibleSidebar",
+        "frost-surface" => "export function FrostSurface",
         _ => "",
     }
 }

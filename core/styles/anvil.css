@@ -2144,3 +2144,136 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Frost Surface (frost-surface): falling snow, a snow-capped top edge, and
+   rime-frosted corners around any content. Decorative layers are aria-hidden.
+   ========================================================================== */
+.av-frost {
+  --av-frost-snow: var(--av-text-muted);
+  --av-frost-sky-height: 6rem;
+  position: relative;
+  padding-top: var(--av-frost-sky-height);
+}
+
+@supports (color: color-mix(in srgb, red, red)) {
+  .av-frost {
+    --av-frost-snow: color-mix(in srgb, var(--av-text) 35%, white);
+  }
+}
+
+.av-frost__sky {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--av-frost-sky-height);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.av-frost__flake {
+  position: absolute;
+  top: 0;
+  left: var(--av-frost-x);
+  width: var(--av-frost-size);
+  height: var(--av-frost-size);
+  border-radius: 50%;
+  background: var(--av-frost-snow);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: av-frost-fall var(--av-frost-dur) linear var(--av-frost-delay) infinite;
+}
+
+@keyframes av-frost-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -0.5rem, 0);
+  }
+  12% {
+    opacity: var(--av-frost-alpha);
+  }
+  85% {
+    opacity: var(--av-frost-alpha);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--av-frost-drift), calc(var(--av-frost-sky-height) - 0.25rem), 0);
+  }
+}
+
+.av-frost__surface {
+  position: relative;
+  background: var(--av-surface);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-radius-lg);
+  box-shadow: var(--av-shadow-md);
+}
+
+.av-frost__content {
+  position: relative;
+  z-index: 1;
+  padding: 0.75rem 1rem;
+}
+
+.av-frost__cap {
+  position: absolute;
+  z-index: 2;
+  top: -0.5625rem;
+  left: 0.25rem;
+  width: calc(100% - 0.5rem);
+  height: 0.75rem;
+  fill: var(--av-frost-snow);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--av-text) 18%, transparent));
+}
+
+.av-frost__rime {
+  position: absolute;
+  width: min(9rem, 40%);
+  height: 100%;
+  max-height: 5rem;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.av-frost__rime--start {
+  left: 0;
+  bottom: 0;
+  border-bottom-left-radius: var(--av-radius-lg);
+  background:
+    repeating-conic-gradient(from 0deg at 0 100%, color-mix(in srgb, var(--av-frost-snow) 55%, transparent) 0deg 0.35deg, transparent 0.35deg 2.3deg),
+    radial-gradient(circle, var(--av-frost-snow) 0 0.6px, transparent 1px) 0 0 / 7px 11px,
+    radial-gradient(circle, var(--av-frost-snow) 0 0.5px, transparent 1px) 3px 5px / 13px 9px,
+    radial-gradient(circle, var(--av-frost-snow) 0 0.7px, transparent 1.2px) 6px 2px / 17px 23px;
+  -webkit-mask-image: radial-gradient(farthest-side at 0 100%, black, transparent);
+  mask-image: radial-gradient(farthest-side at 0 100%, black, transparent);
+}
+
+.av-frost__rime--end {
+  right: 0;
+  top: 0;
+  border-top-right-radius: var(--av-radius-lg);
+  background:
+    repeating-conic-gradient(from 0deg at 100% 0, color-mix(in srgb, var(--av-frost-snow) 55%, transparent) 0deg 0.35deg, transparent 0.35deg 2.3deg),
+    radial-gradient(circle, var(--av-frost-snow) 0 0.6px, transparent 1px) 2px 1px / 11px 7px,
+    radial-gradient(circle, var(--av-frost-snow) 0 0.5px, transparent 1px) 5px 4px / 9px 13px,
+    radial-gradient(circle, var(--av-frost-snow) 0 0.7px, transparent 1.2px) 1px 8px / 23px 17px;
+  -webkit-mask-image: radial-gradient(farthest-side at 100% 0, black, transparent);
+  mask-image: radial-gradient(farthest-side at 100% 0, black, transparent);
+}
+
+/* Still mode (`still` prop) and reduced motion: flakes rest in place instead of
+   falling. The media rule overrides the global 0.01ms animation rule above, which
+   would otherwise leave flakes invisible. */
+.av-frost--still .av-frost__flake {
+  top: var(--av-frost-y);
+  opacity: var(--av-frost-alpha);
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-frost__flake {
+    top: var(--av-frost-y);
+    opacity: var(--av-frost-alpha);
+    animation: none !important;
+  }
+}

@@ -11,3 +11,12 @@
 - **What happened**: Calling `Router::new().with_app("/", app)` in `dioxus-liveview 0.7.10` returned `404 Not Found` on `GET /`.
 - **Root cause**: `dioxus-liveview`'s `axum_adapter.rs` turns `"/"` into `"/{*route}"`, which in Axum 0.8 (`matchit 0.8`) requires at least one path segment and does not match `"/"`.
 - **Rule**: Register explicit `.route("/", get(serve_index))` and `.route("/ws", get(...))` using `LiveViewPool` + `axum_socket` + `interpreter_glue("/ws")` when serving a Dioxus 0.7 Liveview app on Axum 0.8 root `"/"`.
+
+## 2026-12-05 — Dioxus 0.7 SVG Attributes Not in `dioxus_elements::svg`
+- **What happened**: `frost_surface.rs` used `focusable: "false"` on an `svg`; `cargo test --workspace` passed, but `examples/dioxus-live-proof` failed with `E0425: cannot find value focusable in module dioxus_elements::svg`.
+- **Root cause**: The root workspace never compiles `adapters/dioxus/`; only the live proof does, and Dioxus only knows typed attributes it declares.
+- **Rule**: Use quoted string attributes (`"focusable": "false"`) for attributes Dioxus doesn't type, and always run `cargo test --manifest-path examples/dioxus-live-proof/Cargo.toml` after touching any Dioxus adapter.
+
+## 2026-12-05 — Shared Generators Need a Cross-Language Golden Value
+- **What happened**: `FrostSurface` has the same seeded flake generator in Rust SSR, Dioxus, React, and `showroom.js`.
+- **Rule**: When logic is duplicated across languages, compute the golden output in one language (Node) and assert it in another (Rust test); prove the test fails on a wrong value before trusting it.

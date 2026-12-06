@@ -133,7 +133,7 @@ Add to `.cursor/mcp.json` in your project (or global Cursor MCP config):
 ## Available MCP Tools
 
 ### 1. `list_assets`
-Lists all 24 items in the `anvil-ui` catalog (8 primitives, 12 page/data/workflow blocks, 1 SVG chart suite, and 3 WGSL shaders).
+Lists all 25 items in the `anvil-ui` catalog (8 primitives, 12 page/data/workflow blocks, 1 decorative effect block, 1 SVG chart suite, and 3 WGSL shaders).
 - **Arguments**:
   - `category` *(optional string)* — Filter results by category (`core`, `marketing`, `saas`, `ai`, `data`, `forms`, `navigation`, `effects`).
 

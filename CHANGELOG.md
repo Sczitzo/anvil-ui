@@ -2,6 +2,11 @@
 
 All notable changes to `anvil-ui` are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **`frost-surface` effect block (`FrostSurface`)**: Original clean-room winter wrapper with seeded CSS snowfall, a snow-capped top edge, and rime-frosted corners around any content. Ships as Rust SSR (`crates/anvil-ui/src/frost.rs`), Dioxus 0.7 (`adapters/dioxus/components/frost_surface.rs`), React (`adapters/react/components/frost-surface.tsx`), and scoped `.av-frost*` CSS. One deterministic flake generator (golden-value tested) keeps all adapters and the showroom in sync; decorative layers are `aria-hidden`, snow color derives from `--av-text` (with a `--av-text-muted` fallback for browsers without `color-mix`), and flakes rest in place under `prefers-reduced-motion` or the `still` prop (a pause option, wired to pause buttons in the showroom and React starter). Catalog is now 25 assets.
+
 ## [0.5.0] — 2026-12-01 (Wave 6 — Red-Team Hardening & Per-Component Split)
 
 ### Added

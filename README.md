@@ -14,7 +14,7 @@ Copy the files you want straight into your app (**Dioxus 0.7**, **standalone Rea
 | --- | --- | --- | --- | --- |
 | **License & Cost** | **Free, MIT** ([`LICENSE`](LICENSE)) | **Freemium / Paid plans** (Individual, Team, Organization tiers for Pro blocks, templates & MCP; upstream [`shadcn/ui`](https://github.com/shadcn-ui/ui) core is MIT) | **Free, MIT / Apache-2.0** | **Free, Apache-2.0** (docs CC BY 4.0) |
 | **Primary Stack** | Zero-dependency Rust (`std`-only), per-component Dioxus 0.7 (`adapters/dioxus/components/`) & React/TSX (`--lang react`, `adapters/react/components/`) adapters, strictly scoped `--av-*` / `.av-*` CSS | Web frameworks (React, Vue, Svelte, Solid) + Tailwind CSS | Rust + Dioxus (`dioxus-primitives` + styled components) | Native Rust GPU-rendered desktop/WASM on Zed's GPUI (`gpui-base` + `gpui-component`) |
-| **Catalog Scope** | 24 modular copy-and-own assets: 8 primitives, 12 blocks (page blocks, `DataTable`, `MultiStepForm`, `DatePicker`, `FileDropzone`, `CollapsibleSidebar`), 1 SVG chart suite, 3 WGSL shaders | Large web catalog (thousands of blocks, components, templates, animations, icons) | Foundational accessible Dioxus primitives and styled UI components | 75+ desktop widgets, virtualized tables, dock layouts, charts, Tree-sitter/LSP editor |
+| **Catalog Scope** | 25 modular copy-and-own assets: 8 primitives, 12 blocks (page blocks, `DataTable`, `MultiStepForm`, `DatePicker`, `FileDropzone`, `CollapsibleSidebar`), 1 SVG chart suite, 3 WGSL shaders | Large web catalog (thousands of blocks, components, templates, animations, icons) | Foundational accessible Dioxus primitives and styled UI components | 75+ desktop widgets, virtualized tables, dock layouts, charts, Tree-sitter/LSP editor |
 | **GPU Shaders (`wgpu`/WebGPU)** | **Yes** — 3 embedded WGSL shaders validated with `naga` | Web CSS/JS animations (no native `wgpu`/WGSL crate) | No WGSL shader catalog | Uses GPUI GPU renderer internally (not portable WGSL background shaders) |
 | **Multi-Language Tokens** | **8 languages** (CSS, Rust, TS, Python, Go, Swift, Kotlin, C#) + WCAG 2.1 contrast gate | Tailwind CSS / CSS variables | CSS / Tailwind variables | Built-in `ActiveTheme` / `ThemeRegistry` (20+ themes) |
 | **Upstream Theme Bridges** | Exports `dist/themes/gpui-kit.json` & `dist/themes/dx-components-forge.css` | — | Accepts CSS/HSL theme variables (can consume `dx-components-forge.css`) | Accepts JSON theme schemas (can consume `gpui-kit.json`) |
@@ -22,7 +22,7 @@ Copy the files you want straight into your app (**Dioxus 0.7**, **standalone Rea
 
 ---
 
-## What's Inside (v0.5.0 Catalog — 24 Assets)
+## What's Inside (v0.5.0 Catalog — 25 Assets)
 
 ### 8 Core Primitives
 `button` · `input` · `card` · `badge` · `dialog` · `tabs` · `select` · `toast`
@@ -42,6 +42,9 @@ Each primitive ships in its own standalone file (`adapters/react/components/<id>
 - `date-picker` (`DatePicker`) — WAI-ARIA 1.2 calendar `grid` (`row` / `gridcell`) with `1..=9999` year clamping, `minDate`/`maxDate` skipping, month navigation, cross-month keyboard day movement, and ISO date readout
 - `file-dropzone` (`FileDropzone`) — Drag-and-drop (`onDrop` / `ondrop` with drag-depth flicker guard) and `<input type="file">` upload surface with extension/size validation, optional demo presets (`demoPresets` / `show_demo_presets`), and removable file queue
 - `collapsible-sidebar` (`CollapsibleSidebar`) — Responsive navigation sidebar with `aria-expanded` collapse toggle, item badges, and active route readout
+
+### 1 Decorative Effect Block
+- `frost-surface` (`FrostSurface`) — Wraps any surface (a prompt box, card, or input) in gently falling snow, a snow-capped top edge, and frosted corners. Pure CSS animation, theme-adaptive snow color, and flakes rest in place for people who turn on reduced motion
 
 ### 1 Accessible SVG Chart Suite
 - `chart-suite` — Theme-tokenized SVG `BarChart`, `LineChart`, and `DonutChart` powered by `--av-*` variables (strictly validated custom colors), `<title>` / `<desc>`, `tabular-nums`, interactive datum readout, and HTML escaping (categorized under `data` in `core/registry.json`)
@@ -127,7 +130,7 @@ anvil-ui/
 │   ├── shaders/*.wgsl          # Cross-platform WGSL GPU shaders (wgpu + WebGPU)
 │   ├── specs/components.json   # Language-agnostic component/block contracts & ARIA rules
 │   ├── styles/anvil.css        # Strictly .av-* scoped component CSS (no .sr-* classes or global resets)
-│   └── registry.json           # Machine-readable catalog (24 assets) for CLI & MCP server
+│   └── registry.json           # Machine-readable catalog (25 assets) for CLI & MCP server
 ├── dist/
 │   ├── tokens/                 # Generated tokens (CSS, TS, Python, Go, Swift, Kotlin, C#)
 │   └── themes/                 # Upstream theme bridges (gpui-kit.json, dx-components-forge.css)

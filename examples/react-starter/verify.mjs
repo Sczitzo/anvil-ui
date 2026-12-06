@@ -30,6 +30,7 @@ const parityTargets = [
   ["data-table.tsx", path.join(repoRoot, "adapters", "react", "components", "data-table.tsx")],
   ["date-picker.tsx", path.join(repoRoot, "adapters", "react", "components", "date-picker.tsx")],
   ["file-dropzone.tsx", path.join(repoRoot, "adapters", "react", "components", "file-dropzone.tsx")],
+  ["frost-surface.tsx", path.join(repoRoot, "adapters", "react", "components", "frost-surface.tsx")],
   ["input.tsx", path.join(repoRoot, "adapters", "react", "components", "input.tsx")],
   ["multi-step-form.tsx", path.join(repoRoot, "adapters", "react", "components", "multi-step-form.tsx")],
   ["select.tsx", path.join(repoRoot, "adapters", "react", "components", "select.tsx")],

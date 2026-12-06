@@ -134,6 +134,12 @@
       "description": "Responsive navigation sidebar with aria-expanded collapse toggle, item badges, and active route state.",
       "category": "navigation",
       "uses": ["button", "badge"]
+    },
+    "frost-surface": {
+      "description": "Decorative winter wrapper: seeded falling snow, snow-capped top edge, and rime-frosted corners around any content. Decorative layers are aria-hidden; flakes rest in place under prefers-reduced-motion.",
+      "category": "effects",
+      "props": ["flakes (0-80, default 28)", "seed (default 1)", "still (default false; pauses the snowfall)", "children"],
+      "uses": []
     }
   },
   "shaders": {

@@ -317,7 +317,7 @@
     btn.addEventListener("click", () => {
       const v = btn.dataset.toastTrigger;
       const copy = {
-        info: ["Registry Ready", "24 v0.5.0 modular assets indexed in core/registry.json."],
+        info: ["Registry Ready", "25 v0.5.0 modular assets indexed in core/registry.json."],
         success: ["Build Verified", "All WCAG contrast checks, shaders, and Rust tests passed."],
         warning: ["Unsaved Tokens", "Run generate_tokens.py after editing themes.json."],
         danger: ["Contrast Alert", "Foreground/background ratio fell below 4.5:1."],
@@ -438,7 +438,7 @@
     card.className = "av-card";
     const body = document.createElement("div");
     body.className = "av-card__body";
-    body.textContent = `Matched "${prompt}" against core/registry.json: run \`cargo run -p anvil-cli -- list\` to inspect all 24 v0.5.0 modular assets.`;
+    body.textContent = `Matched "${prompt}" against core/registry.json: run \`cargo run -p anvil-cli -- list\` to inspect all 25 v0.5.0 modular assets.`;
     card.appendChild(body);
     reply.appendChild(card);
     aiMessages.appendChild(reply);
@@ -2115,4 +2115,54 @@ assert t.primary == "${primary}"`,
       if (sbReadout) sbReadout.textContent = route;
     });
   });
+
+  // ---------------------------------------------------------------------------
+  // 17. FrostSurface: seeded flake layout (mirrors frostFlakes in
+  //     adapters/react/components/frost-surface.tsx and crates/anvil-ui/src/frost.rs)
+  // ---------------------------------------------------------------------------
+  function frostFlakeStyles(count, seed) {
+    const n = Number.isFinite(count) ? Math.max(0, Math.min(80, Math.floor(count))) : 0;
+    let state = (Number.isFinite(seed) ? seed : 1) >>> 0;
+    const next = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state >>> 8;
+    };
+    const tenths = (v) => `${Math.floor(v / 10)}.${v % 10}`;
+    const styles = [];
+    for (let i = 0; i < n; i++) {
+      const x = next() % 1000;
+      const y = next() % 90;
+      const size = 12 + (next() % 18);
+      const dur = 7 + (next() % 9);
+      const delay = next() % (dur * 10);
+      const drift = (next() % 25) - 12;
+      const alpha = 45 + (next() % 50);
+      styles.push(
+        `--av-frost-x:${tenths(x)}%;--av-frost-y:${y}%;--av-frost-size:${tenths(size)}px;--av-frost-dur:${dur}s;--av-frost-delay:-${tenths(delay)}s;--av-frost-drift:${drift}px;--av-frost-alpha:0.${alpha}`
+      );
+    }
+    return styles;
+  }
+
+  const frostRoot = document.getElementById("sr-frost");
+  const frostSky = frostRoot ? frostRoot.querySelector(".av-frost__sky") : null;
+  if (frostRoot && frostSky) {
+    const flakeCount = Number(frostRoot.dataset.flakes || 28);
+    const flakeSeed = Number(frostRoot.dataset.seed || 1);
+    for (const style of frostFlakeStyles(flakeCount, flakeSeed)) {
+      const flake = document.createElement("span");
+      flake.className = "av-frost__flake";
+      flake.setAttribute("style", style);
+      frostSky.appendChild(flake);
+    }
+  }
+
+  const frostPauseBtn = document.getElementById("frost-pause-btn");
+  if (frostRoot && frostPauseBtn) {
+    frostPauseBtn.addEventListener("click", () => {
+      const paused = frostRoot.classList.toggle("av-frost--still");
+      frostPauseBtn.setAttribute("aria-pressed", String(paused));
+      frostPauseBtn.textContent = paused ? "Resume snow" : "Pause snow";
+    });
+  }
 })();

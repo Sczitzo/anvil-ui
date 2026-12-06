@@ -3,6 +3,7 @@
 pub mod blocks;
 pub mod charts;
 pub mod escape;
+pub mod frost;
 pub mod primitives;
 pub mod shaders;
 

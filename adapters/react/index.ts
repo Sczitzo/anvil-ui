@@ -19,3 +19,4 @@ export * from "./components/multi-step-form";
 export * from "./components/date-picker";
 export * from "./components/file-dropzone";
 export * from "./components/collapsible-sidebar";
+export * from "./components/frost-surface";
