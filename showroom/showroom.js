@@ -2155,20 +2155,23 @@ assert t.primary == "${primary}"`,
     return styles;
   }
 
-  function frostIcicleStyles(count, seed) {
-    const n = Math.max(0, Math.min(40, Math.floor(count)));
+  function frostIcicleStyles(perCorner, seed) {
+    const n = Math.max(0, Math.min(20, Math.floor(perCorner)));
     const next = frostLcg(((Number.isFinite(seed) ? seed : 1) ^ 0x9e3779b9) >>> 0);
     const styles = [];
-    for (let i = 0; i < n; i++) {
-      const base = Math.floor((i * 1000 + 500) / n);
-      const x = Math.max(0, Math.min(980, base + (next() % 31) - 15));
-      const width = 2 + (next() % 3);
-      const length = 8 + (next() % 18);
-      const dur = 7 + (next() % 6);
-      const delay = next() % (dur * 10);
-      styles.push(
-        `--av-frost-ix:${frostTenths(x)}%;--av-frost-iw:${width}px;--av-frost-ilen:${length}px;--av-frost-idur:${dur}s;--av-frost-idelay:-${frostTenths(delay)}s`
-      );
+    for (let side = 0; side < 2; side++) {
+      let off = 2 + (next() % 4);
+      for (let i = 0; i < n; i++) {
+        const width = 2 + (next() % 3);
+        const length = 5 + Math.floor(((n - i) * 18) / n) + (next() % 6);
+        const dur = 7 + (next() % 6);
+        const delay = next() % (dur * 10);
+        const x = side === 0 ? `${off}px` : `calc(100% - ${off + width}px)`;
+        styles.push(
+          `--av-frost-ix:${x};--av-frost-iw:${width}px;--av-frost-ilen:${length}px;--av-frost-idur:${dur}s;--av-frost-idelay:-${frostTenths(delay)}s`
+        );
+        off += 3 + (next() % 6);
+      }
     }
     return styles;
   }
@@ -2217,7 +2220,7 @@ assert t.primary == "${primary}"`,
           .join("")}</span>`
       : "";
     const icicles = decor.includes("icicles")
-      ? `<span class="av-frost__icicles" aria-hidden="true">${frostIcicleStyles(14, seed)
+      ? `<span class="av-frost__icicles" aria-hidden="true">${frostIcicleStyles(6, seed)
           .map((s) => `<span class="av-frost__icicle" style="${s}"></span>`)
           .join("")}</span>`
       : "";

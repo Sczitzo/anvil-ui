@@ -7,7 +7,8 @@ except that the snow-growth clock is designed so the village can reuse it.
 
 > [!NOTE]
 > The decoration list and techniques below are the original draft. See **Revision 2**
-> at the end for the current set (icicles, sparkle, candy-cane, aurora).
+> and **Revision 3** at the end for the current set and layouts (icicles, sparkle,
+> candy-cane, aurora).
 
 ## Goal
 
@@ -131,3 +132,16 @@ The Frost section becomes a gallery:
 - Decor list is now: `icicles`, `sparkle`, `candy-cane`, `aurora`.
 - Review fixes: ray masks use period-sized tiles so the drift loops seamlessly; icicle
   drips travel 0.9rem inside a 2.25rem bottom padding; cane x is clamped to 92%.
+
+## Revision 3 (2026-12-05, after user review)
+
+- Northern lights: rebuilt with tileable SVG data-URI masks: two stitched
+  `feTurbulence` ray textures (one pure vertical streaks, one with gentle vertical
+  variation) intersected with a sinuous curtain whose brightness peaks at its lower
+  edge and fades upward. Altitude colours: pink fringe, bright green, faint violet/red.
+  Aurora raises the sky to 8rem (5rem bare). The masks live once in custom properties.
+- Icicles: only at the bottom corners, in two patches of `per_corner` (6) icicles,
+  longest at the corner (`frost_icicles(per_corner, seed)`; x is px from the left edge
+  or `calc(100% - Npx)` from the right).
+- Candy canes: 5 on wide elements, 3 under 44rem, 2 under 26rem, 1 under 12rem, via
+  `container-type: inline-size` on the canes layer.

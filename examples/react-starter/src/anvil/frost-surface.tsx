@@ -29,7 +29,8 @@ export const FROST_CAP_PATH =
   "M0 10V7.6Q5 7 9 7.4Q14 4.2 20 7.2Q30 7.8 38 7.1Q44 3.6 52 6.9Q60 7.6 70 7.3Q76 5.4 82 7.2Q94 7.9 104 7.2Q111 2.8 120 6.8Q128 7.7 138 7.3Q143 5.2 149 7.1Q160 7.8 170 7.2Q177 4 186 7Q193 7.6 200 7.6V10Z";
 
 export const FROST_MAX_FLAKES = 80;
-export const FROST_ICICLES = 14;
+/** Icicles per corner patch. */
+export const FROST_ICICLES = 6;
 export const FROST_CANES = 5;
 
 /** Candy cane hook drawn in a `0 0 12 24` viewBox (stroked twice: white base, red dashes). */
@@ -103,25 +104,27 @@ export function frostFlakes(count: number, seed: number): FrostFlake[] {
   return flakes;
 }
 
-/** Deterministic icicle layout (evenly spaced with seeded jitter), matching Rust and Dioxus. */
-export function frostIcicles(count: number, seed: number): FrostIcicle[] {
-  const n = Number.isFinite(count) ? Math.max(0, Math.min(40, Math.floor(count))) : 0;
+/** Deterministic icicle layout: two corner patches (bottom-left, bottom-right) of `perCorner` icicles, longest at the corner. Matches Rust and Dioxus. */
+export function frostIcicles(perCorner: number, seed: number): FrostIcicle[] {
+  const n = Number.isFinite(perCorner) ? Math.max(0, Math.min(20, Math.floor(perCorner))) : 0;
   const next = lcg(((Number.isFinite(seed) ? seed : 1) ^ 0x9e3779b9) >>> 0);
   const icicles: FrostIcicle[] = [];
-  for (let i = 0; i < n; i++) {
-    const base = Math.floor((i * 1000 + 500) / n);
-    const x = Math.max(0, Math.min(980, base + (next() % 31) - 15));
-    const width = 2 + (next() % 3);
-    const length = 8 + (next() % 18);
-    const dur = 7 + (next() % 6);
-    const delay = next() % (dur * 10);
-    icicles.push({
-      x: `${tenths(x)}%`,
-      width: `${width}px`,
-      length: `${length}px`,
-      duration: `${dur}s`,
-      delay: `-${tenths(delay)}s`,
-    });
+  for (let side = 0; side < 2; side++) {
+    let off = 2 + (next() % 4);
+    for (let i = 0; i < n; i++) {
+      const width = 2 + (next() % 3);
+      const length = 5 + Math.floor(((n - i) * 18) / n) + (next() % 6);
+      const dur = 7 + (next() % 6);
+      const delay = next() % (dur * 10);
+      icicles.push({
+        x: side === 0 ? `${off}px` : `calc(100% - ${off + width}px)`,
+        width: `${width}px`,
+        length: `${length}px`,
+        duration: `${dur}s`,
+        delay: `-${tenths(delay)}s`,
+      });
+      off += 3 + (next() % 6);
+    }
   }
   return icicles;
 }

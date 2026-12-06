@@ -13,8 +13,8 @@ pub const FROST_CAP_PATH: &str = "M0 10V7.6Q5 7 9 7.4Q14 4.2 20 7.2Q30 7.8 38 7.
 /// Upper bound on rendered flakes to keep the effect cheap.
 pub const FROST_MAX_FLAKES: u32 = 80;
 
-/// Number of icicles rendered by the `icicles` decoration.
-pub const FROST_ICICLES: u32 = 14;
+/// Icicles per corner patch rendered by the `icicles` decoration.
+pub const FROST_ICICLES: u32 = 6;
 
 /// Number of candy canes rendered by the `candy-cane` decoration.
 pub const FROST_CANES: u32 = 5;
@@ -121,29 +121,39 @@ pub fn frost_flakes(count: u32, seed: u32) -> Vec<String> {
         .collect()
 }
 
-/// Returns one inline `style` string per icicle (evenly spaced with seeded jitter).
-pub fn frost_icicles(count: u32, seed: u32) -> Vec<String> {
-    let n = count.min(40);
+/// Returns one inline `style` string per icicle: two patches (bottom-left and
+/// bottom-right corners) of `per_corner` icicles each, longest at the corner.
+pub fn frost_icicles(per_corner: u32, seed: u32) -> Vec<String> {
+    let n = per_corner.min(20);
     let mut state = seed ^ 0x9E37_79B9;
-    let mut next = || {
+    // Closure state is moved into `next`; `flat_map` needs it by mutable reference.
+    let mut next = move || {
         state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         state >> 8
     };
-    (0..n)
-        .map(|i| {
-            let base = ((i * 1000 + 500) / n) as i64;
-            let x = (base + (next() % 31) as i64 - 15).clamp(0, 980);
-            let width = 2 + next() % 3;
-            let len = 8 + next() % 18;
-            let dur = 7 + next() % 6;
-            let delay = next() % (dur * 10);
-            format!(
-                "--av-frost-ix:{}.{}%;--av-frost-iw:{width}px;--av-frost-ilen:{len}px;--av-frost-idur:{dur}s;--av-frost-idelay:-{}.{}s",
-                x / 10,
-                x % 10,
-                delay / 10,
-                delay % 10,
-            )
+    let next = &mut next;
+    (0..2u32)
+        .flat_map(|side| {
+            let mut off = 2 + next() % 4;
+            (0..n)
+                .map(|i| {
+                    let width = 2 + next() % 3;
+                    let len = 5 + (n - i) * 18 / n + next() % 6;
+                    let dur = 7 + next() % 6;
+                    let delay = next() % (dur * 10);
+                    let x = if side == 0 {
+                        format!("{off}px")
+                    } else {
+                        format!("calc(100% - {}px)", off + width)
+                    };
+                    off += 3 + next() % 6;
+                    format!(
+                        "--av-frost-ix:{x};--av-frost-iw:{width}px;--av-frost-ilen:{len}px;--av-frost-idur:{dur}s;--av-frost-idelay:-{}.{}s",
+                        delay / 10,
+                        delay % 10,
+                    )
+                })
+                .collect::<Vec<_>>()
         })
         .collect()
 }
@@ -349,12 +359,14 @@ mod tests {
 
     #[test]
     fn frost_icicles_are_deterministic_spaced_and_golden() {
-        assert_eq!(frost_icicles(14, 3), frost_icicles(14, 3));
-        assert_ne!(frost_icicles(14, 3), frost_icicles(14, 4));
+        assert_eq!(frost_icicles(6, 3), frost_icicles(6, 3));
+        assert_ne!(frost_icicles(6, 3), frost_icicles(6, 4));
+        assert_eq!(frost_icicles(6, 3).len(), 12);
+        assert!(frost_icicles(6, 3)[6].starts_with("--av-frost-ix:calc(100% - "));
         assert!(frost_icicles(0, 1).is_empty());
         assert_eq!(frost_icicles(500, 1).len(), 40);
         // Golden value shared with the React/Dioxus adapters and showroom generator.
-        assert_eq!(frost_icicles(FROST_ICICLES, 1)[0], "--av-frost-ix:2.4%;--av-frost-iw:2px;--av-frost-ilen:21px;--av-frost-idur:7s;--av-frost-idelay:-4.8s");
+        assert_eq!(frost_icicles(FROST_ICICLES, 1)[0], "--av-frost-ix:3px;--av-frost-iw:2px;--av-frost-ilen:24px;--av-frost-idur:7s;--av-frost-idelay:-4.8s");
     }
 
     #[test]
@@ -419,7 +431,7 @@ mod tests {
             .render();
         assert!(decorated.contains("style=\"--av-frost-grow:1200s;--av-frost-elapsed:-60s\""));
         assert_eq!(decorated.matches("class=\"av-frost__cane\"").count(), FROST_CANES as usize);
-        assert_eq!(decorated.matches("class=\"av-frost__icicle\"").count(), FROST_ICICLES as usize);
+        assert_eq!(decorated.matches("class=\"av-frost__icicle\"").count(), 2 * FROST_ICICLES as usize);
         assert!(decorated.contains("<span class=\"av-frost__canes\" aria-hidden=\"true\"><svg class=\"av-frost__cane\""));
     }
 }

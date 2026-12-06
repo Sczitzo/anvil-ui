@@ -44,7 +44,7 @@ Each primitive ships in its own standalone file (`adapters/react/components/<id>
 - `collapsible-sidebar` (`CollapsibleSidebar`) — Responsive navigation sidebar with `aria-expanded` collapse toggle, item badges, and active route readout
 
 ### 1 Decorative Effect Block
-- `frost-surface` (`FrostSurface`) — Decorates any element (a prompt box, button, image, or heading) with falling snow, a snow-capped top edge, and frosted corners. Choose a weather (snow, blizzard, gentle flurry), add holiday touches (rippling northern lights, glinting icicles that drip, gold sparkle, little candy canes stuck in the snow), and let the snow build up slowly over minutes. Pure CSS animation, theme-adaptive colors, and everything stays still for people who turn on reduced motion
+- `frost-surface` (`FrostSurface`) — Decorates any element (a prompt box, button, image, or heading) with falling snow, a snow-capped top edge, and frosted corners. Choose a weather (snow, blizzard, gentle flurry), add holiday touches (realistic shimmering northern lights, dripping icicles in the corners, gold sparkle, a few little candy canes stuck in the snow), and let the snow build up slowly over minutes. Pure CSS animation, theme-adaptive colors, and everything stays still for people who turn on reduced motion
 
 ### 1 Accessible SVG Chart Suite
 - `chart-suite` — Theme-tokenized SVG `BarChart`, `LineChart`, and `DonutChart` powered by `--av-*` variables (strictly validated custom colors), `<title>` / `<desc>`, `tabular-nums`, interactive datum readout, and HTML escaping (categorized under `data` in `core/registry.json`)

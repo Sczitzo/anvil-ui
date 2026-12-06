@@ -2273,76 +2273,82 @@
   }
 }
 
-/* Northern lights: two curtains of vertical rays along a curved arc. Each curtain
-   is a green-to-violet glow (bright lower edge fading upward) masked by two ray
-   patterns that drift at different speeds and an arc band, then gently sways. */
+/* Northern lights: two curtains whose brightness peaks along a sinuous lower edge and
+   fades upward. Each is masked by stitched fractal-noise ray textures (tileable SVG
+   data URIs) that drift at different speeds, so rays shimmer along the folds while
+   the curtain slowly sways and breathes. Colours follow altitude like the real thing:
+   pink fringe at the very bottom, bright green, then faint violet and red at the top. */
+.av-frost--aurora {
+  --av-frost-sky-height: 8rem;
+  --av-frost-aurora-curtain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cfilter id='b' x='0' y='-20%25' width='100%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='0 2.5'/%3E%3C/filter%3E%3Cg filter='url%28%23b%29'%3E%3Cpath fill-opacity='1' d='M0 86L38 86L77 87L115 87L154 83L192 79L231 77L269 78L308 80L346 77L385 71L423 69L462 73L500 81L538 88L577 90L615 90L654 90L692 87L731 81L769 71L808 64L846 65L885 73L923 81L962 85L1000 86L1000 84L962 83L923 79L885 71L846 63L808 62L769 69L731 79L692 85L654 88L615 88L577 88L538 86L500 79L462 71L423 67L385 69L346 75L308 78L269 76L231 75L192 77L154 81L115 85L77 85L38 84L0 84Z'/%3E%3Cpath fill-opacity='0.9' d='M0 84L38 84L77 85L115 85L154 81L192 77L231 75L269 76L308 78L346 75L385 69L423 67L462 71L500 79L538 86L577 88L615 88L654 88L692 85L731 79L769 69L808 62L846 63L885 71L923 79L962 83L1000 84L1000 81L962 80L923 76L885 68L846 60L808 59L769 66L731 76L692 82L654 85L615 85L577 85L538 83L500 76L462 68L423 64L385 66L346 72L308 75L269 73L231 72L192 74L154 78L115 82L77 82L38 81L0 81Z'/%3E%3Cpath fill-opacity='0.75' d='M0 81L38 81L77 82L115 82L154 78L192 74L231 72L269 73L308 75L346 72L385 66L423 64L462 68L500 76L538 83L577 85L615 85L654 85L692 82L731 76L769 66L808 59L846 60L885 68L923 76L962 80L1000 81L1000 77L962 76L923 72L885 64L846 56L808 55L769 62L731 72L692 78L654 81L615 81L577 81L538 79L500 72L462 64L423 60L385 62L346 68L308 71L269 69L231 68L192 70L154 74L115 78L77 78L38 77L0 77Z'/%3E%3Cpath fill-opacity='0.6' d='M0 77L38 77L77 78L115 78L154 74L192 70L231 68L269 69L308 71L346 68L385 62L423 60L462 64L500 72L538 79L577 81L615 81L654 81L692 78L731 72L769 62L808 55L846 56L885 64L923 72L962 76L1000 77L1000 72L962 71L923 67L885 59L846 51L808 50L769 57L731 67L692 73L654 76L615 76L577 76L538 74L500 67L462 59L423 55L385 57L346 63L308 66L269 64L231 63L192 65L154 69L115 73L77 73L38 72L0 72Z'/%3E%3Cpath fill-opacity='0.47' d='M0 72L38 72L77 73L115 73L154 69L192 65L231 63L269 64L308 66L346 63L385 57L423 55L462 59L500 67L538 74L577 76L615 76L654 76L692 73L731 67L769 57L808 50L846 51L885 59L923 67L962 71L1000 72L1000 66L962 65L923 61L885 53L846 45L808 44L769 51L731 61L692 67L654 70L615 70L577 70L538 68L500 61L462 53L423 49L385 51L346 57L308 60L269 58L231 57L192 59L154 63L115 67L77 67L38 66L0 66Z'/%3E%3Cpath fill-opacity='0.36' d='M0 66L38 66L77 67L115 67L154 63L192 59L231 57L269 58L308 60L346 57L385 51L423 49L462 53L500 61L538 68L577 70L615 70L654 70L692 67L731 61L769 51L808 44L846 45L885 53L923 61L962 65L1000 66L1000 59L962 58L923 54L885 46L846 38L808 37L769 44L731 54L692 60L654 63L615 63L577 63L538 61L500 54L462 46L423 42L385 44L346 50L308 53L269 51L231 50L192 52L154 56L115 60L77 60L38 59L0 59Z'/%3E%3Cpath fill-opacity='0.27' d='M0 59L38 59L77 60L115 60L154 56L192 52L231 50L269 51L308 53L346 50L385 44L423 42L462 46L500 54L538 61L577 63L615 63L654 63L692 60L731 54L769 44L808 37L846 38L885 46L923 54L962 58L1000 59L1000 51L962 50L923 46L885 38L846 30L808 29L769 36L731 46L692 52L654 55L615 55L577 55L538 53L500 46L462 38L423 34L385 36L346 42L308 45L269 43L231 42L192 44L154 48L115 52L77 52L38 51L0 51Z'/%3E%3Cpath fill-opacity='0.19' d='M0 51L38 51L77 52L115 52L154 48L192 44L231 42L269 43L308 45L346 42L385 36L423 34L462 38L500 46L538 53L577 55L615 55L654 55L692 52L731 46L769 36L808 29L846 30L885 38L923 46L962 50L1000 51L1000 42L962 41L923 37L885 29L846 21L808 20L769 27L731 37L692 43L654 46L615 46L577 46L538 44L500 37L462 29L423 25L385 27L346 33L308 36L269 34L231 33L192 35L154 39L115 43L77 43L38 42L0 42Z'/%3E%3Cpath fill-opacity='0.12' d='M0 42L38 42L77 43L115 43L154 39L192 35L231 33L269 34L308 36L346 33L385 27L423 25L462 29L500 37L538 44L577 46L615 46L654 46L692 43L731 37L769 27L808 20L846 21L885 29L923 37L962 41L1000 42L1000 32L962 31L923 27L885 19L846 11L808 10L769 17L731 27L692 33L654 36L615 36L577 36L538 34L500 27L462 19L423 15L385 17L346 23L308 26L269 24L231 23L192 25L154 29L115 33L77 33L38 32L0 32Z'/%3E%3Cpath fill-opacity='0.06' d='M0 32L38 32L77 33L115 33L154 29L192 25L231 23L269 24L308 26L346 23L385 17L423 15L462 19L500 27L538 34L577 36L615 36L654 36L692 33L731 27L769 17L808 10L846 11L885 19L923 27L962 31L1000 32L1000 20L962 19L923 15L885 7L846 -1L808 -2L769 5L731 15L692 21L654 24L615 24L577 24L538 22L500 15L462 7L423 3L385 5L346 11L308 14L269 12L231 11L192 13L154 17L115 21L77 21L38 20L0 20Z'/%3E%3Cpath fill-opacity='0.02' d='M0 20L38 20L77 21L115 21L154 17L192 13L231 11L269 12L308 14L346 11L385 5L423 3L462 7L500 15L538 22L577 24L615 24L654 24L692 21L731 15L769 5L808 -2L846 -1L885 7L923 15L962 19L1000 20L1000 6L962 5L923 1L885 -7L846 -15L808 -16L769 -9L731 1L692 7L654 10L615 10L577 10L538 8L500 1L462 -7L423 -11L385 -9L346 -3L308 -0L269 -2L231 -3L192 -1L154 3L115 7L77 7L38 6L0 6Z'/%3E%3C/g%3E%3C/svg%3E");
+  --av-frost-aurora-curtain-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cfilter id='b' x='0' y='-20%25' width='100%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='0 2.5'/%3E%3C/filter%3E%3Cg filter='url%28%23b%29'%3E%3Cpath fill-opacity='0.85' d='M0 70L38 71L77 72L115 70L154 65L192 61L231 62L269 67L308 67L346 61L385 55L423 53L462 55L500 56L538 57L577 58L615 58L654 54L692 52L731 57L769 65L808 68L846 65L885 62L923 64L962 67L1000 70L1000 68L962 65L923 62L885 60L846 63L808 66L769 63L731 55L692 50L654 52L615 56L577 56L538 55L500 54L462 53L423 51L385 53L346 59L308 65L269 65L231 60L192 59L154 63L115 68L77 70L38 69L0 68Z'/%3E%3Cpath fill-opacity='0.65' d='M0 68L38 69L77 70L115 68L154 63L192 59L231 60L269 65L308 65L346 59L385 53L423 51L462 53L500 54L538 55L577 56L615 56L654 52L692 50L731 55L769 63L808 66L846 63L885 60L923 62L962 65L1000 68L1000 64L962 61L923 58L885 56L846 59L808 62L769 59L731 51L692 46L654 48L615 52L577 52L538 51L500 50L462 49L423 47L385 49L346 55L308 61L269 61L231 56L192 55L154 59L115 64L77 66L38 65L0 64Z'/%3E%3Cpath fill-opacity='0.48' d='M0 64L38 65L77 66L115 64L154 59L192 55L231 56L269 61L308 61L346 55L385 49L423 47L462 49L500 50L538 51L577 52L615 52L654 48L692 46L731 51L769 59L808 62L846 59L885 56L923 58L962 61L1000 64L1000 59L962 56L923 53L885 51L846 54L808 57L769 54L731 46L692 41L654 43L615 47L577 47L538 46L500 45L462 44L423 42L385 44L346 50L308 56L269 56L231 51L192 50L154 54L115 59L77 61L38 60L0 59Z'/%3E%3Cpath fill-opacity='0.34' d='M0 59L38 60L77 61L115 59L154 54L192 50L231 51L269 56L308 56L346 50L385 44L423 42L462 44L500 45L538 46L577 47L615 47L654 43L692 41L731 46L769 54L808 57L846 54L885 51L923 53L962 56L1000 59L1000 52L962 49L923 46L885 44L846 47L808 50L769 47L731 39L692 34L654 36L615 40L577 40L538 39L500 38L462 37L423 35L385 37L346 43L308 49L269 49L231 44L192 43L154 47L115 52L77 54L38 53L0 52Z'/%3E%3Cpath fill-opacity='0.22' d='M0 52L38 53L77 54L115 52L154 47L192 43L231 44L269 49L308 49L346 43L385 37L423 35L462 37L500 38L538 39L577 40L615 40L654 36L692 34L731 39L769 47L808 50L846 47L885 44L923 46L962 49L1000 52L1000 44L962 41L923 38L885 36L846 39L808 42L769 39L731 31L692 26L654 28L615 32L577 32L538 31L500 30L462 29L423 27L385 29L346 35L308 41L269 41L231 36L192 35L154 39L115 44L77 46L38 45L0 44Z'/%3E%3Cpath fill-opacity='0.12' d='M0 44L38 45L77 46L115 44L154 39L192 35L231 36L269 41L308 41L346 35L385 29L423 27L462 29L500 30L538 31L577 32L615 32L654 28L692 26L731 31L769 39L808 42L846 39L885 36L923 38L962 41L1000 44L1000 34L962 31L923 28L885 26L846 29L808 32L769 29L731 21L692 16L654 18L615 22L577 22L538 21L500 20L462 19L423 17L385 19L346 25L308 31L269 31L231 26L192 25L154 29L115 34L77 36L38 35L0 34Z'/%3E%3Cpath fill-opacity='0.05' d='M0 34L38 35L77 36L115 34L154 29L192 25L231 26L269 31L308 31L346 25L385 19L423 17L462 19L500 20L538 21L577 22L615 22L654 18L692 16L731 21L769 29L808 32L846 29L885 26L923 28L962 31L1000 34L1000 22L962 19L923 16L885 14L846 17L808 20L769 17L731 9L692 4L654 6L615 10L577 10L538 9L500 8L462 7L423 5L385 7L346 13L308 19L269 19L231 14L192 13L154 17L115 22L77 24L38 23L0 22Z'/%3E%3C/g%3E%3C/svg%3E");
+  --av-frost-aurora-rays: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='8' viewBox='0 0 512 8' preserveAspectRatio='none'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.026 0' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.8 0 0 0 -0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+  --av-frost-aurora-rays-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='128' viewBox='0 0 512 128' preserveAspectRatio='none'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04 0.012' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 0 0 0 0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+}
+
+.av-frost--bare.av-frost--aurora {
+  --av-frost-sky-height: 5rem;
+}
+
+.av-frost--aurora .av-frost__sky {
+  background: radial-gradient(ellipse 60% 70% at 45% 100%, rgb(var(--av-frost-aurora-1) / 0.08), transparent 70%);
+}
+
 .av-frost--aurora .av-frost__sky::before,
 .av-frost--aurora .av-frost__sky::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -15%;
-  width: 130%;
+  left: -10%;
+  width: 120%;
   pointer-events: none;
   transform-origin: 50% 100%;
   background: linear-gradient(
     to top,
-    transparent 0%,
-    rgb(var(--av-frost-aurora-1) / 0.15) 6%,
-    rgb(var(--av-frost-aurora-1) / 0.85) 16%,
-    rgb(var(--av-frost-aurora-1) / 0.55) 34%,
-    rgb(var(--av-frost-aurora-1) / 0.28) 52%,
-    rgb(var(--av-frost-aurora-2) / 0.3) 72%,
-    rgb(var(--av-frost-aurora-3) / 0.12) 88%,
-    transparent 100%
+    rgb(var(--av-frost-aurora-3) / 0.9) 0%,
+    rgb(170 255 210) 12%,
+    rgb(var(--av-frost-aurora-1)) 22%,
+    rgb(var(--av-frost-aurora-1) / 0.9) 40%,
+    rgb(var(--av-frost-aurora-1) / 0.6) 60%,
+    rgb(var(--av-frost-aurora-2) / 0.55) 80%,
+    rgb(var(--av-frost-aurora-3) / 0.35) 100%
   );
-  -webkit-mask-image:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.25) 0, #000 4px, rgb(0 0 0 / 0.5) 9px, rgb(0 0 0 / 0.95) 13px, rgb(0 0 0 / 0.2) 21px, rgb(0 0 0 / 0.25) 29px),
-    repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.55) 11px, #000 19px, rgb(0 0 0 / 0.35) 33px, #000 47px),
-    radial-gradient(ellipse 62% 125% at 42% 128%, transparent 50%, #000 60%, #000 74%, transparent 90%);
-  mask-image:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.25) 0, #000 4px, rgb(0 0 0 / 0.5) 9px, rgb(0 0 0 / 0.95) 13px, rgb(0 0 0 / 0.2) 21px, rgb(0 0 0 / 0.25) 29px),
-    repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.55) 11px, #000 19px, rgb(0 0 0 / 0.35) 33px, #000 47px),
-    radial-gradient(ellipse 62% 125% at 42% 128%, transparent 50%, #000 60%, #000 74%, transparent 90%);
-  -webkit-mask-size: 29px 100%, 47px 100%, 100% 100%;
-  mask-size: 29px 100%, 47px 100%, 100% 100%;
-  -webkit-mask-repeat: repeat-x, repeat-x, no-repeat;
-  mask-repeat: repeat-x, repeat-x, no-repeat;
+  -webkit-mask-image: var(--av-frost-aurora-rays), var(--av-frost-aurora-rays-2), var(--av-frost-aurora-curtain);
+  mask-image: var(--av-frost-aurora-rays), var(--av-frost-aurora-rays-2), var(--av-frost-aurora-curtain);
+  -webkit-mask-size: 512px 100%, 300px 100%, 1400px 100%;
+  mask-size: 512px 100%, 300px 100%, 1400px 100%;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
   animation:
-    av-frost-aurora-rays 11s linear infinite,
-    av-frost-aurora-sway 17s ease-in-out infinite alternate,
-    av-frost-aurora-pulse 6.5s ease-in-out infinite alternate;
+    av-frost-aurora-rays 40s linear infinite,
+    av-frost-aurora-sway 19s ease-in-out infinite alternate,
+    av-frost-aurora-pulse 7s ease-in-out infinite alternate;
 }
 
 .av-frost--aurora .av-frost__sky::after {
-  opacity: 0.7;
-  -webkit-mask-image:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.2) 0, #000 5px, rgb(0 0 0 / 0.4) 12px, #000 17px, rgb(0 0 0 / 0.15) 31px),
-    repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.45) 14px, #000 23px, rgb(0 0 0 / 0.3) 41px),
-    radial-gradient(ellipse 55% 120% at 72% 135%, transparent 48%, #000 58%, #000 70%, transparent 86%);
-  mask-image:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.2) 0, #000 5px, rgb(0 0 0 / 0.4) 12px, #000 17px, rgb(0 0 0 / 0.15) 31px),
-    repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.45) 14px, #000 23px, rgb(0 0 0 / 0.3) 41px),
-    radial-gradient(ellipse 55% 120% at 72% 135%, transparent 48%, #000 58%, #000 70%, transparent 86%);
-  -webkit-mask-size: 31px 100%, 41px 100%, 100% 100%;
-  mask-size: 31px 100%, 41px 100%, 100% 100%;
+  opacity: 0.5;
+  -webkit-mask-image: var(--av-frost-aurora-rays-2), var(--av-frost-aurora-rays), var(--av-frost-aurora-curtain-2);
+  mask-image: var(--av-frost-aurora-rays-2), var(--av-frost-aurora-rays), var(--av-frost-aurora-curtain-2);
+  -webkit-mask-size: 340px 100%, 620px 100%, 1100px 100%;
+  mask-size: 340px 100%, 620px 100%, 1100px 100%;
   animation:
-    av-frost-aurora-rays-2 15s linear infinite,
-    av-frost-aurora-sway 23s ease-in-out -9s infinite alternate-reverse,
-    av-frost-aurora-pulse 8s ease-in-out -3s infinite alternate;
+    av-frost-aurora-rays-2 55s linear infinite,
+    av-frost-aurora-sway 27s ease-in-out -11s infinite alternate-reverse,
+    av-frost-aurora-pulse-2 9s ease-in-out -4s infinite alternate;
 }
 
+/* Shift distances are whole multiples of each tile width, so every loop is seamless. */
 @keyframes av-frost-aurora-rays {
   from {
     -webkit-mask-position: 0 0, 0 0, 0 0;
     mask-position: 0 0, 0 0, 0 0;
   }
   to {
-    -webkit-mask-position: 290px 0, -470px 0, 0 0;
-    mask-position: 290px 0, -470px 0, 0 0;
+    -webkit-mask-position: 1024px 0, -600px 0, -1400px 0;
+    mask-position: 1024px 0, -600px 0, -1400px 0;
   }
 }
 
@@ -2352,26 +2358,35 @@
     mask-position: 0 0, 0 0, 0 0;
   }
   to {
-    -webkit-mask-position: -310px 0, 410px 0, 0 0;
-    mask-position: -310px 0, 410px 0, 0 0;
+    -webkit-mask-position: -680px 0, 620px 0, 1100px 0;
+    mask-position: -680px 0, 620px 0, 1100px 0;
   }
 }
 
 @keyframes av-frost-aurora-sway {
   from {
-    transform: translateX(-4%) skewX(-8deg) scaleY(0.92);
+    transform: translateX(-2%) skewX(-6deg) scaleY(0.94);
   }
   to {
-    transform: translateX(4%) skewX(7deg) scaleY(1.06);
+    transform: translateX(2%) skewX(5deg) scaleY(1.05);
   }
 }
 
 @keyframes av-frost-aurora-pulse {
   from {
-    opacity: 0.55;
+    opacity: 0.6;
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes av-frost-aurora-pulse-2 {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 0.6;
   }
 }
 
@@ -2492,6 +2507,37 @@
   filter: drop-shadow(1.5px 2.5px 1.5px rgb(0 0 0 / 0.45));
 }
 
+/* Fewer canes on smaller elements: 5 when wide, 3 under 44rem, 2 under 26rem, 1 under 12rem. */
+.av-frost__canes {
+  container-type: inline-size;
+}
+
+@container (max-width: 44rem) {
+  .av-frost__cane:nth-child(2n) {
+    display: none;
+  }
+}
+
+@container (max-width: 26rem) {
+  .av-frost__cane:nth-child(2n + 1) {
+    display: none;
+  }
+
+  .av-frost__cane:nth-child(2n) {
+    display: block;
+  }
+}
+
+@container (max-width: 12rem) {
+  .av-frost__cane:nth-child(n) {
+    display: none;
+  }
+
+  .av-frost__cane:nth-child(3) {
+    display: block;
+  }
+}
+
 .av-frost__cane-base,
 .av-frost__cane-stripe {
   fill: none;
@@ -2508,13 +2554,14 @@
   stroke-dasharray: 2.1 2.1;
 }
 
-/* Icicles: thin glassy spikes from the seeded frostIcicles layout. A glint slides
-   down each one, and every third icicle now and then drips a water droplet. */
+/* Icicles: two patches of thin glassy spikes hanging from the bottom corners (seeded
+   frostIcicles layout, longest at the corner). A glint slides down each one, and every
+   third icicle now and then drips a water droplet. */
 .av-frost__icicles {
   position: absolute;
   top: 100%;
-  left: 0.5rem;
-  right: 0.5rem;
+  left: min(calc(var(--av-frost-radius) * 0.7), 1rem);
+  right: min(calc(var(--av-frost-radius) * 0.7), 1rem);
   height: 1.5rem;
   pointer-events: none;
 }
