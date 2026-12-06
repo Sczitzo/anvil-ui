@@ -2975,3 +2975,676 @@
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Snow Village (snow-village): Nordic paper-cut winter diorama living along
+   the top edge of any wrapped element, advancing across Dec 1–25 with a
+   pure-CSS live daily build clock and seamless FrostSurface composition.
+   ========================================================================== */
+.av-village {
+  --av-village-height: 4.75rem;
+  --av-village-radius: var(--av-radius-lg);
+  --av-village-snow: var(--av-text-muted);
+  --av-village-snow-shade: #cbd5e1;
+  --av-village-pine: #2f5d50;
+  --av-village-wood: #7c5638;
+  --av-village-cloak: #2d3a4b;
+  --av-village-scarf: #c2413b;
+  --av-village-fox: #c86432;
+  --av-village-ember: #f59e0b;
+  --av-village-glow: #fbbf24;
+  --av-village-ice: #79acd6;
+  --av-village-stone: #64748b;
+  position: relative;
+  padding-top: var(--av-village-height);
+}
+
+@supports (color: color-mix(in srgb, red, red)) {
+  .av-village {
+    --av-village-snow: color-mix(in srgb, var(--av-text) 35%, white);
+  }
+}
+
+[data-mode="dark"] .av-village,
+[data-av-mode="dark"] .av-village {
+  --av-village-snow-shade: #94a3b8;
+  --av-village-pine: #4a7c6d;
+  --av-village-wood: #9c7150;
+  --av-village-cloak: #cbd5e1;
+  --av-village-scarf: #e05a52;
+  --av-village-fox: #e07b48;
+  --av-village-ember: #fbbf24;
+  --av-village-glow: #fde047;
+  --av-village-ice: #93c5fd;
+  --av-village-stone: #94a3b8;
+}
+
+[data-theme="forge"] .av-village,
+[data-av-theme="forge"] .av-village {
+  --av-village-snow-shade: #cbd5e1;
+  --av-village-pine: #2f5d50;
+  --av-village-wood: #7c5638;
+  --av-village-cloak: #2d3a4b;
+  --av-village-scarf: #c2413b;
+  --av-village-fox: #c86432;
+  --av-village-ember: #f59e0b;
+  --av-village-glow: #fbbf24;
+  --av-village-ice: #79acd6;
+  --av-village-stone: #64748b;
+}
+
+[data-theme="forge"][data-mode="dark"] .av-village,
+[data-theme="forge"] [data-mode="dark"] .av-village,
+[data-av-theme="forge"][data-av-mode="dark"] .av-village,
+[data-av-theme="forge"] [data-av-mode="dark"] .av-village {
+  --av-village-snow-shade: #94a3b8;
+  --av-village-pine: #4a7c6d;
+  --av-village-wood: #9c7150;
+  --av-village-cloak: #cbd5e1;
+  --av-village-scarf: #e05a52;
+  --av-village-fox: #e07b48;
+  --av-village-ember: #fbbf24;
+  --av-village-glow: #fde047;
+  --av-village-ice: #93c5fd;
+  --av-village-stone: #94a3b8;
+}
+
+[data-theme="vellum"] .av-village,
+[data-av-theme="vellum"] .av-village {
+  --av-village-snow-shade: #d6cfc5;
+  --av-village-pine: #335c4b;
+  --av-village-wood: #845435;
+  --av-village-cloak: #35302c;
+  --av-village-scarf: #b93d2c;
+  --av-village-fox: #c86432;
+  --av-village-ember: #d97706;
+  --av-village-glow: #fbbf24;
+  --av-village-ice: #6fa3c7;
+  --av-village-stone: #78716c;
+}
+
+[data-theme="vellum"][data-mode="dark"] .av-village,
+[data-theme="vellum"] [data-mode="dark"] .av-village,
+[data-av-theme="vellum"][data-av-mode="dark"] .av-village,
+[data-av-theme="vellum"] [data-av-mode="dark"] .av-village {
+  --av-village-snow-shade: #a89d8e;
+  --av-village-pine: #51836f;
+  --av-village-wood: #a97854;
+  --av-village-cloak: #e2d9cd;
+  --av-village-scarf: #e86a4c;
+  --av-village-fox: #e07b48;
+  --av-village-ember: #fbbf24;
+  --av-village-glow: #fde047;
+  --av-village-ice: #8ec5eb;
+  --av-village-stone: #a8a29e;
+}
+
+[data-theme="obsidian"] .av-village,
+[data-av-theme="obsidian"] .av-village {
+  --av-village-snow-shade: #bfcde0;
+  --av-village-pine: #1f5c52;
+  --av-village-wood: #78523a;
+  --av-village-cloak: #1e293b;
+  --av-village-scarf: #c83e4d;
+  --av-village-fox: #c86432;
+  --av-village-ember: #f59e0b;
+  --av-village-glow: #fbbf24;
+  --av-village-ice: #60a5fa;
+  --av-village-stone: #64748b;
+}
+
+[data-theme="obsidian"][data-mode="dark"] .av-village,
+[data-theme="obsidian"] [data-mode="dark"] .av-village,
+[data-av-theme="obsidian"][data-av-mode="dark"] .av-village,
+[data-av-theme="obsidian"] [data-av-mode="dark"] .av-village {
+  --av-village-snow-shade: #94a3b8;
+  --av-village-pine: #3d8476;
+  --av-village-wood: #9c7150;
+  --av-village-cloak: #e2e8f0;
+  --av-village-scarf: #fb7185;
+  --av-village-fox: #e07b48;
+  --av-village-ember: #fbbf24;
+  --av-village-glow: #fde047;
+  --av-village-ice: #7dd3fc;
+  --av-village-stone: #94a3b8;
+}
+
+.av-village--bare {
+  --av-village-height: 4.25rem;
+}
+
+.av-village__stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: var(--av-village-height);
+  pointer-events: none;
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.av-village__ground {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 0.75rem;
+  display: block;
+  fill: var(--av-village-snow);
+  pointer-events: none;
+}
+
+.av-village__scene {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: block;
+  width: min(100%, 44rem);
+  height: 100%;
+  aspect-ratio: 480 / 68;
+  max-width: none;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.av-village__horizon {
+  fill: var(--av-village-snow);
+}
+
+@container (max-width: 27.999rem) {
+  .av-village__scene {
+    left: 0;
+    width: 30rem;
+    transform: translateX(
+      clamp(calc(100cqi - 100%), calc(50cqi - var(--av-village-focus-x, 50%)), 0px)
+    );
+    -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  }
+}
+
+.av-village__surface {
+  position: relative;
+  min-width: 0;
+}
+
+.av-village--card > .av-village__surface {
+  background: var(--av-surface);
+  border: 1px solid var(--av-border);
+  border-radius: var(--av-village-radius);
+  box-shadow: var(--av-shadow-md);
+}
+
+.av-village--bare > .av-village__surface {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.av-village__content {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.av-village--card > .av-village__surface > .av-village__content {
+  padding: 0.75rem 1rem;
+}
+
+.av-village--bare > .av-village__surface > .av-village__content {
+  padding: 0;
+}
+
+/* FrostSurface composition: merge snow sky behind the village and suppress duplicate cap. */
+.av-frost:has(> .av-frost__surface > .av-frost__content > .av-village):not(.av-frost--aurora) {
+  --av-frost-sky-height: 5.25rem;
+}
+
+.av-frost > .av-frost__surface > .av-frost__content > .av-village {
+  padding-top: 0;
+}
+
+.av-frost > .av-frost__surface > .av-frost__content > .av-village .av-village__stage {
+  top: calc(var(--av-village-height) * -1);
+}
+
+.av-frost__surface:has(> .av-frost__content > .av-village) > .av-frost__cap {
+  display: none;
+}
+
+/* Season & day layer visibility (active day stays solid by default for reduced-motion). */
+.av-village--pre .av-village__keeper,
+.av-village--pre .av-village__fox {
+  display: none;
+}
+
+.av-village__day {
+  opacity: 1;
+}
+
+.av-village__day--future {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.av-village__day--done {
+  opacity: 1;
+}
+
+.av-village__day--active,
+.av-village__day--active > .av-village__part-base,
+.av-village__day--active > .av-village__part-body,
+.av-village__day--active > .av-village__part-detail {
+  opacity: 1;
+  clip-path: none;
+  transform: none;
+}
+
+.av-village--building:not(.av-village--day-done) .av-village__day--active > .av-village__part-base {
+  animation: av-village-part-base var(--av-village-duration, 1200s) linear var(--av-village-delay, 0s) 1 both;
+}
+
+.av-village--building:not(.av-village--day-done) .av-village__day--active > .av-village__part-body {
+  animation: av-village-part-body var(--av-village-duration, 1200s) linear var(--av-village-delay, 0s) 1 both;
+}
+
+.av-village--building:not(.av-village--day-done) .av-village__day--active > .av-village__part-detail {
+  animation: av-village-part-detail var(--av-village-duration, 1200s) linear var(--av-village-delay, 0s) 1 both;
+}
+
+@keyframes av-village-part-base {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  8% {
+    opacity: 0.7;
+  }
+  25%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes av-village-part-body {
+  0%,
+  25% {
+    opacity: 0;
+    clip-path: inset(100% -8px -8px -8px);
+  }
+  28% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    opacity: 1;
+    clip-path: inset(-8px -8px -8px -8px);
+  }
+}
+
+@keyframes av-village-part-detail {
+  0%,
+  75% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  99%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Keeper shuttle, body stride, scarf flutter & task props */
+.av-village__keeper {
+  opacity: 1;
+}
+
+.av-village__keeper-shuttle {
+  transform-box: view-box;
+  transform: translateX(var(--av-village-actor-x, 50%));
+}
+
+.av-village__keeper-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: none;
+}
+
+.av-village--building:not(.av-village--day-done) .av-village__keeper-shuttle {
+  animation: av-village-keeper-shuttle 14s ease-in-out var(--av-village-delay, 0s) infinite;
+}
+
+.av-village--building:not(.av-village--day-done) .av-village__keeper-body {
+  animation: av-village-keeper-body 14s ease-in-out var(--av-village-delay, 0s) infinite;
+}
+
+.av-village--complete .av-village__keeper-shuttle,
+.av-village--day-done .av-village__keeper-shuttle {
+  transform: translateX(var(--av-village-actor-x, 50%));
+  animation: none;
+}
+
+.av-village--complete .av-village__keeper-body,
+.av-village--day-done .av-village__keeper-body {
+  transform: none;
+  animation: none;
+}
+
+@keyframes av-village-keeper-shuttle {
+  0%,
+  30%,
+  85%,
+  100% {
+    transform: translateX(var(--av-village-actor-x, 50%));
+  }
+  50%,
+  65% {
+    transform: translateX(var(--av-village-supply-x, 50%));
+  }
+}
+
+@keyframes av-village-keeper-body {
+  0%,
+  28% {
+    transform: translateY(0) scaleX(1);
+  }
+  14% {
+    transform: translateY(-0.4px) rotate(1.5deg) scaleX(1);
+  }
+  29%,
+  57.5% {
+    transform: translateY(0) scaleX(-1);
+  }
+  35%,
+  45% {
+    transform: translateY(-0.7px) scaleX(-1);
+  }
+  40% {
+    transform: translateY(0) scaleX(-1);
+  }
+  58.5%,
+  100% {
+    transform: translateY(0) scaleX(1);
+  }
+  70%,
+  80% {
+    transform: translateY(-0.7px) scaleX(1);
+  }
+  75% {
+    transform: translateY(0) scaleX(1);
+  }
+}
+
+.av-village__keeper-scarf {
+  transform-box: fill-box;
+  transform-origin: 100% 30%;
+  animation: av-village-scarf 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes av-village-scarf {
+  from {
+    transform: rotate(-4deg) scaleX(0.96);
+  }
+  to {
+    transform: rotate(5deg) scaleX(1.04);
+  }
+}
+
+.av-village__keeper-prop {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.av-village--building:not(.av-village--day-done).av-village--act-walk .av-village__keeper-prop,
+.av-village--building:not(.av-village--day-done).av-village--act-lantern .av-village__keeper-prop {
+  animation: av-village-prop-sway 3.6s ease-in-out infinite alternate;
+}
+
+.av-village--building:not(.av-village--day-done).av-village--act-build .av-village__keeper-prop,
+.av-village--building:not(.av-village--day-done).av-village--act-chop .av-village__keeper-prop,
+.av-village--building:not(.av-village--day-done).av-village--act-dig .av-village__keeper-prop {
+  animation: av-village-prop-work 2.8s ease-in-out infinite alternate;
+}
+
+.av-village--building:not(.av-village--day-done).av-village--act-roll .av-village__keeper-prop,
+.av-village--building:not(.av-village--day-done).av-village--act-stack .av-village__keeper-prop {
+  animation: av-village-prop-lift 3.2s ease-in-out infinite alternate;
+}
+
+.av-village--building:not(.av-village--day-done).av-village--act-fish .av-village__keeper-prop {
+  animation: av-village-prop-sway 4s ease-in-out infinite alternate;
+}
+
+.av-village--act-rest .av-village__keeper-prop {
+  transform: none;
+}
+
+@keyframes av-village-prop-sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes av-village-prop-work {
+  from {
+    transform: rotate(-5deg) translateY(0);
+  }
+  to {
+    transform: rotate(6deg) translateY(-0.5px);
+  }
+}
+
+@keyframes av-village-prop-lift {
+  from {
+    transform: translateY(0.4px);
+  }
+  to {
+    transform: translateY(-0.6px);
+  }
+}
+
+/* Winter Fox companion (joins Day 10) */
+.av-village__fox {
+  opacity: 1;
+}
+
+.av-village__fox--arriving {
+  opacity: 1;
+  transform: none;
+}
+
+.av-village--building:not(.av-village--day-done) .av-village__fox--arriving {
+  animation: av-village-fox-arrive var(--av-village-duration, 1200s) linear var(--av-village-delay, 0s) 1 both;
+}
+
+@keyframes av-village-fox-arrive {
+  0%,
+  75% {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  99%,
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.av-village__fox-tail {
+  transform-box: fill-box;
+  transform-origin: 15% 80%;
+  animation: av-village-fox-tail 5s ease-in-out infinite alternate;
+}
+
+@keyframes av-village-fox-tail {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+/* Ambient loops (>= 2.5s period, WCAG 2.3.1 compliant) */
+.av-village__flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: av-village-flame 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes av-village-flame {
+  0% {
+    transform: scale(0.95, 0.94) skewX(-2deg);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.04, 1.06) skewX(1.5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.97, 1.02) skewX(-1deg);
+    opacity: 0.94;
+  }
+}
+
+.av-village__steam {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: av-village-steam 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes av-village-steam {
+  from {
+    transform: translateY(0.6px) scaleY(0.92);
+    opacity: 0.45;
+  }
+  to {
+    transform: translateY(-1.2px) scaleY(1.08);
+    opacity: 0.85;
+  }
+}
+
+.av-village__smoke {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: av-village-smoke 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes av-village-smoke {
+  from {
+    transform: translate(0, 0.8px) scale(0.94);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate(0.8px, -1.6px) scale(1.06);
+    opacity: 0.9;
+  }
+}
+
+.av-village__glow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: av-village-glow 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes av-village-glow {
+  from {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.av-village__bobber {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: av-village-bobber 3s ease-in-out infinite alternate;
+}
+
+@keyframes av-village-bobber {
+  from {
+    transform: translateY(-0.5px);
+  }
+  to {
+    transform: translateY(0.7px);
+  }
+}
+
+/* Pinned (`progress` prop): pauses build clock & keeper shuttle, keeps ambient life running. */
+.av-village--pinned .av-village__day--active > .av-village__part-base,
+.av-village--pinned .av-village__day--active > .av-village__part-body,
+.av-village--pinned .av-village__day--active > .av-village__part-detail,
+.av-village--pinned .av-village__fox--arriving,
+.av-village--pinned .av-village__keeper-shuttle,
+.av-village--pinned .av-village__keeper-body,
+.av-village--pinned .av-village__keeper-prop {
+  animation-play-state: paused;
+}
+
+/* Still mode (`still` prop): freezes all village build and ambient motion in place. */
+.av-village--still .av-village__day--active > .av-village__part-base,
+.av-village--still .av-village__day--active > .av-village__part-body,
+.av-village--still .av-village__day--active > .av-village__part-detail,
+.av-village--still .av-village__fox--arriving,
+.av-village--still .av-village__fox-tail,
+.av-village--still .av-village__keeper-shuttle,
+.av-village--still .av-village__keeper-body,
+.av-village--still .av-village__keeper-scarf,
+.av-village--still .av-village__keeper-prop,
+.av-village--still .av-village__flame,
+.av-village--still .av-village__steam,
+.av-village--still .av-village__smoke,
+.av-village--still .av-village__glow,
+.av-village--still .av-village__bobber {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-village,
+  .av-village *,
+  .av-village__day--active > .av-village__part-base,
+  .av-village__day--active > .av-village__part-body,
+  .av-village__day--active > .av-village__part-detail,
+  .av-village__fox--arriving,
+  .av-village__fox-tail,
+  .av-village__keeper-shuttle,
+  .av-village__keeper-body,
+  .av-village__keeper-scarf,
+  .av-village__keeper-prop,
+  .av-village__flame,
+  .av-village__steam,
+  .av-village__smoke,
+  .av-village__glow,
+  .av-village__bobber {
+    animation: none !important;
+  }
+
+  .av-village__day--active,
+  .av-village__day--active > .av-village__part-base,
+  .av-village__day--active > .av-village__part-body,
+  .av-village__day--active > .av-village__part-detail,
+  .av-village__fox--arriving {
+    opacity: 1 !important;
+    clip-path: none !important;
+    transform: none !important;
+  }
+
+  .av-village__keeper-shuttle {
+    transform: translateX(var(--av-village-actor-x, 50%)) !important;
+  }
+
+  .av-village__keeper-body,
+  .av-village__keeper-prop {
+    transform: none !important;
+  }
+}
