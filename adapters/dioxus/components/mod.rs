@@ -20,6 +20,7 @@ pub mod multi_step_form;
 pub mod pricing_grid;
 pub mod saas_dashboard_shell;
 pub mod select;
+pub mod snow_village;
 pub mod tabs;
 pub mod toast;
 
@@ -43,5 +44,6 @@ pub use multi_step_form::*;
 pub use pricing_grid::*;
 pub use saas_dashboard_shell::*;
 pub use select::*;
+pub use snow_village::*;
 pub use tabs::*;
 pub use toast::*;

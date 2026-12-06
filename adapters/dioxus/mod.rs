@@ -34,5 +34,9 @@ pub mod blocks {
         multi_step_form::{default_form_steps, FormStepData, MultiStepForm},
         pricing_grid::{PricingGrid, PricingTierData},
         saas_dashboard_shell::{PipelineRowData, SaasDashboardShell},
+        snow_village::{
+            SnowVillage, SnowVillageProps, VillageAction, VillageMilestone, VillageSeason,
+            VillageState, VillageSurface,
+        },
     };
 }
