@@ -5,6 +5,10 @@ Status: approved and implemented (see Implementation notes) · Date: 2026-12-05 
 Build 2 (Snow Village scene) gets its own spec later. Nothing here depends on it,
 except that the snow-growth clock is designed so the village can reuse it.
 
+> [!NOTE]
+> The decoration list and techniques below are the original draft. See **Revision 2**
+> at the end for the current set (icicles, sparkle, candy-cane, aurora).
+
 ## Goal
 
 Turn `FrostSurface` from a prompt-bar effect into a winter decoration that can wrap
@@ -107,7 +111,23 @@ The Frost section becomes a gallery:
   gold in turn) instead of 12 fixed bulbs, so they scale to any width.
 - `elapsed` is read when the layers mount; a decoration switched on mid-growth starts its
   own clock from that value (the showroom re-renders with a live elapsed value instead).
-- `surface: bare` defaults to a 3.5rem sky, and `clear` weather (without aurora) to 1rem.
+- `surface: bare` defaults to a 3.5rem sky, and `clear` weather (without aurora) to 1.5rem (2.5rem with candy canes).
   In bare mode, top-edge decorations add top padding so they sit above the element.
   Frosty glass, candy cane and rime sit behind content, so they only show around
   transparent content in bare mode.
+
+## Revision 2 (2026-12-05, after user review)
+
+- Removed: festive lights, pine garland, frosty glass (user did not like them).
+- Northern lights rebuilt to look real: two curtains of vertical rays along curved arcs,
+  bright green lower edge fading to violet/pink, rays drifting at two speeds, gentle
+  sway and brightness pulse.
+- Icicles: thinner (2–4px) and glassy, with a glint sliding down each and every third
+  icicle occasionally dripping a water droplet. Generator now also emits per-icicle
+  duration and delay.
+- Candy cane: replaced the stripe band with 5 small striped canes stuck in the snow cap
+  at seeded positions, tilts, sizes and mirroring, with a soft drop shadow
+  (`frost_canes` generator, golden-tested).
+- Decor list is now: `icicles`, `sparkle`, `candy-cane`, `aurora`.
+- Review fixes: ray masks use period-sized tiles so the drift loops seamlessly; icicle
+  drips travel 0.9rem inside a 2.25rem bottom padding; cane x is clamped to 92%.

@@ -1,6 +1,7 @@
 //! `FrostSurface` effect block: falling snow, a snow-capped top edge, and rime-frosted
 //! corners wrapped around trusted, pre-rendered content HTML. Optional weather presets,
-//! combinable decorations, and slow snow build-up (`grow`).
+//! combinable decorations (icicles, sparkle, candy canes, northern lights), and slow
+//! snow build-up (`grow`).
 //!
 //! Layouts are deterministic (seeded LCG with integer-only formatting), so the Rust SSR
 //! builder, the Dioxus adapter, and the React adapter emit identical styles and classes
@@ -14,6 +15,12 @@ pub const FROST_MAX_FLAKES: u32 = 80;
 
 /// Number of icicles rendered by the `icicles` decoration.
 pub const FROST_ICICLES: u32 = 14;
+
+/// Number of candy canes rendered by the `candy-cane` decoration.
+pub const FROST_CANES: u32 = 5;
+
+/// Candy cane hook drawn in a `0 0 12 24` viewBox (stroked twice: white base, red dashes).
+pub const FROST_CANE_PATH: &str = "M4 23V8.5a3.5 3.5 0 0 1 7 0V10";
 
 /// Weather preset (pick one).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -53,37 +60,23 @@ impl Weather {
 /// Combinable decoration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Decor {
-    Lights,
     Icicles,
     Sparkle,
     CandyCane,
-    Garland,
     Aurora,
-    FrostedGlass,
 }
 
 impl Decor {
     /// Canonical order used for class names in every adapter.
-    pub const ALL: [Decor; 7] = [
-        Decor::Lights,
-        Decor::Icicles,
-        Decor::Sparkle,
-        Decor::CandyCane,
-        Decor::Garland,
-        Decor::Aurora,
-        Decor::FrostedGlass,
-    ];
+    pub const ALL: [Decor; 4] = [Decor::Icicles, Decor::Sparkle, Decor::CandyCane, Decor::Aurora];
 
     /// Kebab-case name (matches the React `decor` strings and CSS modifiers).
     pub fn name(self) -> &'static str {
         match self {
-            Decor::Lights => "lights",
             Decor::Icicles => "icicles",
             Decor::Sparkle => "sparkle",
             Decor::CandyCane => "candy-cane",
-            Decor::Garland => "garland",
             Decor::Aurora => "aurora",
-            Decor::FrostedGlass => "frosted-glass",
         }
     }
 }
@@ -140,12 +133,43 @@ pub fn frost_icicles(count: u32, seed: u32) -> Vec<String> {
         .map(|i| {
             let base = ((i * 1000 + 500) / n) as i64;
             let x = (base + (next() % 31) as i64 - 15).clamp(0, 980);
-            let width = 4 + next() % 5;
-            let len = 6 + next() % 16;
+            let width = 2 + next() % 3;
+            let len = 8 + next() % 18;
+            let dur = 7 + next() % 6;
+            let delay = next() % (dur * 10);
             format!(
-                "--av-frost-ix:{}.{}%;--av-frost-iw:{width}px;--av-frost-ilen:{len}px",
+                "--av-frost-ix:{}.{}%;--av-frost-iw:{width}px;--av-frost-ilen:{len}px;--av-frost-idur:{dur}s;--av-frost-idelay:-{}.{}s",
                 x / 10,
                 x % 10,
+                delay / 10,
+                delay % 10,
+            )
+        })
+        .collect()
+}
+
+/// Returns one inline `style` string per candy cane (spread out with seeded jitter,
+/// tilt, size, and mirror).
+pub fn frost_canes(count: u32, seed: u32) -> Vec<String> {
+    let n = count.min(12);
+    let mut state = seed ^ 0x85EB_CA6B;
+    let mut next = || {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        state >> 8
+    };
+    (0..n)
+        .map(|i| {
+            let base = ((i * 1000 + 500) / n) as i64;
+            let x = (base + (next() % 121) as i64 - 60).clamp(20, 920);
+            let rot = (next() % 57) as i64 - 28;
+            let scale = 75 + next() % 40;
+            let flip = if next() % 2 == 0 { 1 } else { -1 };
+            format!(
+                "--av-frost-cx:{}.{}%;--av-frost-cr:{rot}deg;--av-frost-cs:{}.{:02};--av-frost-cf:{flip}",
+                x / 10,
+                x % 10,
+                scale / 100,
+                scale % 100,
             )
         })
         .collect()
@@ -194,7 +218,7 @@ pub struct FrostSurface {
     pub weather: Weather,
     pub decor: Vec<Decor>,
     pub surface: Surface,
-    /// Seconds for the snow line (and icicles / frosted glass) to build up; 0 = off.
+    /// Seconds for the snow line (and icicles) to build up; 0 = off.
     pub grow: u32,
     /// Seconds of growth already elapsed (resume after reload). Read when the page
     /// mounts the layers; the browser runs the clock from there.
@@ -272,15 +296,18 @@ impl FrostSurface {
             .map(|s| format!(" style=\"{s}\""))
             .unwrap_or_default();
         let has = |d: Decor| self.decor.contains(&d);
-        let garland = if has(Decor::Garland) {
-            "<span class=\"av-frost__garland\" aria-hidden=\"true\"></span>"
+        let canes = if has(Decor::CandyCane) {
+            let items: String = frost_canes(FROST_CANES, self.seed)
+                .iter()
+                .map(|style| {
+                    format!(
+                        "<svg class=\"av-frost__cane\" style=\"{style}\" viewBox=\"0 0 12 24\" focusable=\"false\"><path class=\"av-frost__cane-base\" d=\"{FROST_CANE_PATH}\"/><path class=\"av-frost__cane-stripe\" d=\"{FROST_CANE_PATH}\"/></svg>"
+                    )
+                })
+                .collect();
+            format!("<span class=\"av-frost__canes\" aria-hidden=\"true\">{items}</span>")
         } else {
-            ""
-        };
-        let lights = if has(Decor::Lights) {
-            "<span class=\"av-frost__lights\" aria-hidden=\"true\"><span class=\"av-frost__bulb av-frost__bulb--1\"></span><span class=\"av-frost__bulb av-frost__bulb--2\"></span><span class=\"av-frost__bulb av-frost__bulb--3\"></span></span>"
-        } else {
-            ""
+            String::new()
         };
         let icicles = if has(Decor::Icicles) {
             let items: String = frost_icicles(FROST_ICICLES, self.seed)
@@ -292,7 +319,7 @@ impl FrostSurface {
             String::new()
         };
         format!(
-            "<div class=\"{root_cls}\"{root_style}><div class=\"av-frost__sky\" aria-hidden=\"true\">{flakes_html}</div><div class=\"av-frost__surface\"><svg class=\"av-frost__cap\" viewBox=\"0 0 200 10\" preserveAspectRatio=\"none\" aria-hidden=\"true\" focusable=\"false\"><path d=\"{FROST_CAP_PATH}\"/></svg>{garland}{lights}<span class=\"av-frost__rime av-frost__rime--start\" aria-hidden=\"true\"></span><span class=\"av-frost__rime av-frost__rime--end\" aria-hidden=\"true\"></span>{icicles}<div class=\"av-frost__content\">{}</div></div></div>",
+            "<div class=\"{root_cls}\"{root_style}><div class=\"av-frost__sky\" aria-hidden=\"true\">{flakes_html}</div><div class=\"av-frost__surface\"><svg class=\"av-frost__cap\" viewBox=\"0 0 200 10\" preserveAspectRatio=\"none\" aria-hidden=\"true\" focusable=\"false\"><path d=\"{FROST_CAP_PATH}\"/></svg>{canes}<span class=\"av-frost__rime av-frost__rime--start\" aria-hidden=\"true\"></span><span class=\"av-frost__rime av-frost__rime--end\" aria-hidden=\"true\"></span>{icicles}<div class=\"av-frost__content\">{}</div></div></div>",
             self.content_html
         )
     }
@@ -327,7 +354,17 @@ mod tests {
         assert!(frost_icicles(0, 1).is_empty());
         assert_eq!(frost_icicles(500, 1).len(), 40);
         // Golden value shared with the React/Dioxus adapters and showroom generator.
-        assert_eq!(frost_icicles(FROST_ICICLES, 1)[0], "--av-frost-ix:2.4%;--av-frost-iw:8px;--av-frost-ilen:21px");
+        assert_eq!(frost_icicles(FROST_ICICLES, 1)[0], "--av-frost-ix:2.4%;--av-frost-iw:2px;--av-frost-ilen:21px;--av-frost-idur:7s;--av-frost-idelay:-4.8s");
+    }
+
+    #[test]
+    fn frost_canes_are_deterministic_and_golden() {
+        assert_eq!(frost_canes(5, 3), frost_canes(5, 3));
+        assert_ne!(frost_canes(5, 3), frost_canes(5, 4));
+        assert!(frost_canes(0, 1).is_empty());
+        assert_eq!(frost_canes(99, 1).len(), 12);
+        // Golden value shared with the React/Dioxus adapters and showroom generator.
+        assert_eq!(frost_canes(FROST_CANES, 1)[0], "--av-frost-cx:4.2%;--av-frost-cr:25deg;--av-frost-cs:0.77;--av-frost-cf:-1");
     }
 
     #[test]
@@ -336,12 +373,12 @@ mod tests {
         assert_eq!(
             frost_root_class(
                 Weather::Blizzard,
-                &[Decor::FrostedGlass, Decor::Lights, Decor::Lights],
+                &[Decor::Aurora, Decor::Icicles, Decor::Icicles],
                 Surface::Bare,
                 true,
                 60
             ),
-            "av-frost av-frost--still av-frost--blizzard av-frost--bare av-frost--grow av-frost--lights av-frost--frosted-glass"
+            "av-frost av-frost--still av-frost--blizzard av-frost--bare av-frost--grow av-frost--icicles av-frost--aurora"
         );
         assert_eq!(frost_root_style(0, 5), None);
         assert_eq!(
@@ -360,7 +397,7 @@ mod tests {
         assert!(html.contains("av-frost__rime--start"));
         assert!(html.contains("av-frost__rime--end"));
         assert!(html.contains("<div class=\"av-frost__content\"><p>Hello</p></div>"));
-        assert!(!html.contains("av-frost__lights") && !html.contains("av-frost__icicles"));
+        assert!(!html.contains("av-frost__canes") && !html.contains("av-frost__icicles"));
 
         let none = FrostSurface::new("").flakes(0).render();
         assert!(!none.contains("av-frost__flake"));
@@ -376,13 +413,13 @@ mod tests {
         assert!(!FrostSurface::new("").weather(Weather::Clear).flakes(9).render().contains("av-frost__flake"));
 
         let decorated = FrostSurface::new("x")
-            .decor(&[Decor::Lights, Decor::Icicles, Decor::Garland])
+            .decor(&[Decor::CandyCane, Decor::Icicles])
             .grow(1200)
             .elapsed(60)
             .render();
         assert!(decorated.contains("style=\"--av-frost-grow:1200s;--av-frost-elapsed:-60s\""));
-        assert_eq!(decorated.matches("class=\"av-frost__bulb ").count(), 3);
+        assert_eq!(decorated.matches("class=\"av-frost__cane\"").count(), FROST_CANES as usize);
         assert_eq!(decorated.matches("class=\"av-frost__icicle\"").count(), FROST_ICICLES as usize);
-        assert!(decorated.contains("<span class=\"av-frost__garland\" aria-hidden=\"true\"></span>"));
+        assert!(decorated.contains("<span class=\"av-frost__canes\" aria-hidden=\"true\"><svg class=\"av-frost__cane\""));
     }
 }

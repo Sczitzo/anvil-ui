@@ -1,14 +1,7 @@
 import * as React from "react";
 
 export type FrostWeather = "snow" | "blizzard" | "flurry" | "clear";
-export type FrostDecor =
-  | "lights"
-  | "icicles"
-  | "sparkle"
-  | "candy-cane"
-  | "garland"
-  | "aurora"
-  | "frosted-glass";
+export type FrostDecor = "icicles" | "sparkle" | "candy-cane" | "aurora";
 export type FrostSurfaceKind = "card" | "bare";
 
 export interface FrostSurfaceProps {
@@ -25,7 +18,7 @@ export interface FrostSurfaceProps {
   decor?: readonly FrostDecor[];
   /** "card" (bordered panel, default) or "bare" (decorates whatever element is inside). */
   surface?: FrostSurfaceKind;
-  /** Seconds for the snow line, icicles and frosted glass to build up; 0 (default) = off. */
+  /** Seconds for the snow line and icicles to build up; 0 (default) = off. */
   grow?: number;
   /** Seconds of growth already elapsed (resume after reload). Read when the layers mount; decorations switched on mid-growth start their own clock from this value. */
   elapsed?: number;
@@ -37,17 +30,13 @@ export const FROST_CAP_PATH =
 
 export const FROST_MAX_FLAKES = 80;
 export const FROST_ICICLES = 14;
+export const FROST_CANES = 5;
+
+/** Candy cane hook drawn in a `0 0 12 24` viewBox (stroked twice: white base, red dashes). */
+export const FROST_CANE_PATH = "M4 23V8.5a3.5 3.5 0 0 1 7 0V10";
 
 /** Canonical decoration order used for class names in every adapter. */
-export const FROST_DECOR: readonly FrostDecor[] = [
-  "lights",
-  "icicles",
-  "sparkle",
-  "candy-cane",
-  "garland",
-  "aurora",
-  "frosted-glass",
-];
+export const FROST_DECOR: readonly FrostDecor[] = ["icicles", "sparkle", "candy-cane", "aurora"];
 
 const WEATHER_FLAKES: Record<FrostWeather, number> = { snow: 28, blizzard: 70, flurry: 12, clear: 0 };
 
@@ -65,6 +54,15 @@ export interface FrostIcicle {
   x: string;
   width: string;
   length: string;
+  duration: string;
+  delay: string;
+}
+
+export interface FrostCane {
+  x: string;
+  rotate: string;
+  scale: string;
+  flip: string;
 }
 
 const toU32 = (v: number) =>
@@ -113,11 +111,40 @@ export function frostIcicles(count: number, seed: number): FrostIcicle[] {
   for (let i = 0; i < n; i++) {
     const base = Math.floor((i * 1000 + 500) / n);
     const x = Math.max(0, Math.min(980, base + (next() % 31) - 15));
-    const width = 4 + (next() % 5);
-    const length = 6 + (next() % 16);
-    icicles.push({ x: `${tenths(x)}%`, width: `${width}px`, length: `${length}px` });
+    const width = 2 + (next() % 3);
+    const length = 8 + (next() % 18);
+    const dur = 7 + (next() % 6);
+    const delay = next() % (dur * 10);
+    icicles.push({
+      x: `${tenths(x)}%`,
+      width: `${width}px`,
+      length: `${length}px`,
+      duration: `${dur}s`,
+      delay: `-${tenths(delay)}s`,
+    });
   }
   return icicles;
+}
+
+/** Deterministic candy cane layout (spread out with seeded jitter, tilt, size, mirror). */
+export function frostCanes(count: number, seed: number): FrostCane[] {
+  const n = Number.isFinite(count) ? Math.max(0, Math.min(12, Math.floor(count))) : 0;
+  const next = lcg(((Number.isFinite(seed) ? seed : 1) ^ 0x85ebca6b) >>> 0);
+  const canes: FrostCane[] = [];
+  for (let i = 0; i < n; i++) {
+    const base = Math.floor((i * 1000 + 500) / n);
+    const x = Math.max(20, Math.min(920, base + (next() % 121) - 60));
+    const rot = (next() % 57) - 28;
+    const scale = 75 + (next() % 40);
+    const flip = next() % 2 === 0 ? 1 : -1;
+    canes.push({
+      x: `${tenths(x)}%`,
+      rotate: `${rot}deg`,
+      scale: `${Math.floor(scale / 100)}.${String(scale % 100).padStart(2, "0")}`,
+      flip: `${flip}`,
+    });
+  }
+  return canes;
 }
 
 /** Root class list shared by every adapter (decorations in FROST_DECOR order). */
@@ -152,6 +179,8 @@ export function FrostSurface({
   const layout = React.useMemo(() => frostFlakes(count, seed), [count, seed]);
   const hasIcicles = decor.includes("icicles");
   const icicles = React.useMemo(() => (hasIcicles ? frostIcicles(FROST_ICICLES, seed) : []), [hasIcicles, seed]);
+  const hasCanes = decor.includes("candy-cane");
+  const canes = React.useMemo(() => (hasCanes ? frostCanes(FROST_CANES, seed) : []), [hasCanes, seed]);
   const growS = toU32(grow);
   const rootStyle =
     growS > 0
@@ -188,12 +217,27 @@ export function FrostSurface({
         >
           <path d={FROST_CAP_PATH} />
         </svg>
-        {decor.includes("garland") && <span className="av-frost__garland" aria-hidden="true" />}
-        {decor.includes("lights") && (
-          <span className="av-frost__lights" aria-hidden="true">
-            <span className="av-frost__bulb av-frost__bulb--1" />
-            <span className="av-frost__bulb av-frost__bulb--2" />
-            <span className="av-frost__bulb av-frost__bulb--3" />
+        {hasCanes && (
+          <span className="av-frost__canes" aria-hidden="true">
+            {canes.map((cane, i) => (
+              <svg
+                key={i}
+                className="av-frost__cane"
+                style={
+                  {
+                    "--av-frost-cx": cane.x,
+                    "--av-frost-cr": cane.rotate,
+                    "--av-frost-cs": cane.scale,
+                    "--av-frost-cf": cane.flip,
+                  } as React.CSSProperties
+                }
+                viewBox="0 0 12 24"
+                focusable="false"
+              >
+                <path className="av-frost__cane-base" d={FROST_CANE_PATH} />
+                <path className="av-frost__cane-stripe" d={FROST_CANE_PATH} />
+              </svg>
+            ))}
           </span>
         )}
         <span className="av-frost__rime av-frost__rime--start" aria-hidden="true" />
@@ -209,6 +253,8 @@ export function FrostSurface({
                     "--av-frost-ix": icicle.x,
                     "--av-frost-iw": icicle.width,
                     "--av-frost-ilen": icicle.length,
+                    "--av-frost-idur": icicle.duration,
+                    "--av-frost-idelay": icicle.delay,
                   } as React.CSSProperties
                 }
               />

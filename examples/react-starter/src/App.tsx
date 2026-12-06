@@ -192,10 +192,10 @@ export default function App() {
               {snowPaused ? "Resume snow" : "Pause snow"}
             </Button>
           </div>
-          <FrostSurface flakes={28} seed={1} still={snowPaused} decor={["lights", "icicles"]} grow={1200}>
+          <FrostSurface flakes={28} seed={1} still={snowPaused} decor={["aurora", "icicles"]} grow={1200}>
             <InputField id="starter-frost-prompt" label="Prompt" placeholder="Ask anything" />
           </FrostSurface>
-          <FrostSurface weather="flurry" surface="bare" decor={["garland", "sparkle"]} still={snowPaused}>
+          <FrostSurface weather="flurry" surface="bare" decor={["candy-cane", "sparkle"]} still={snowPaused}>
             <Button variant="primary">Holiday sale</Button>
           </FrostSurface>
         </section>

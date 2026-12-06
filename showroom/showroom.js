@@ -2118,12 +2118,13 @@ assert t.primary == "${primary}"`,
 
   // ---------------------------------------------------------------------------
   // 17. FrostSurface gallery: seeded layouts and markup mirror frostFlakes /
-  //     frostIcicles / frostRootClass in adapters/react/components/frost-surface.tsx
+  //     frostIcicles / frostCanes / frostRootClass in adapters/react/components/frost-surface.tsx
   //     and FrostSurface::render in crates/anvil-ui/src/frost.rs.
   // ---------------------------------------------------------------------------
   const FROST_CAP_PATH =
     "M0 10V7.6Q5 7 9 7.4Q14 4.2 20 7.2Q30 7.8 38 7.1Q44 3.6 52 6.9Q60 7.6 70 7.3Q76 5.4 82 7.2Q94 7.9 104 7.2Q111 2.8 120 6.8Q128 7.7 138 7.3Q143 5.2 149 7.1Q160 7.8 170 7.2Q177 4 186 7Q193 7.6 200 7.6V10Z";
-  const FROST_DECOR = ["lights", "icicles", "sparkle", "candy-cane", "garland", "aurora", "frosted-glass"];
+  const FROST_DECOR = ["icicles", "sparkle", "candy-cane", "aurora"];
+  const FROST_CANE_PATH = "M4 23V8.5a3.5 3.5 0 0 1 7 0V10";
   const FROST_WEATHER_FLAKES = { snow: 28, blizzard: 70, flurry: 12, clear: 0 };
 
   function frostLcg(seed) {
@@ -2161,9 +2162,30 @@ assert t.primary == "${primary}"`,
     for (let i = 0; i < n; i++) {
       const base = Math.floor((i * 1000 + 500) / n);
       const x = Math.max(0, Math.min(980, base + (next() % 31) - 15));
-      const width = 4 + (next() % 5);
-      const length = 6 + (next() % 16);
-      styles.push(`--av-frost-ix:${frostTenths(x)}%;--av-frost-iw:${width}px;--av-frost-ilen:${length}px`);
+      const width = 2 + (next() % 3);
+      const length = 8 + (next() % 18);
+      const dur = 7 + (next() % 6);
+      const delay = next() % (dur * 10);
+      styles.push(
+        `--av-frost-ix:${frostTenths(x)}%;--av-frost-iw:${width}px;--av-frost-ilen:${length}px;--av-frost-idur:${dur}s;--av-frost-idelay:-${frostTenths(delay)}s`
+      );
+    }
+    return styles;
+  }
+
+  function frostCaneStyles(count, seed) {
+    const n = Math.max(0, Math.min(12, Math.floor(count)));
+    const next = frostLcg(((Number.isFinite(seed) ? seed : 1) ^ 0x85ebca6b) >>> 0);
+    const styles = [];
+    for (let i = 0; i < n; i++) {
+      const base = Math.floor((i * 1000 + 500) / n);
+      const x = Math.max(20, Math.min(920, base + (next() % 121) - 60));
+      const rot = (next() % 57) - 28;
+      const scale = 75 + (next() % 40);
+      const flip = next() % 2 === 0 ? 1 : -1;
+      styles.push(
+        `--av-frost-cx:${frostTenths(x)}%;--av-frost-cr:${rot}deg;--av-frost-cs:${Math.floor(scale / 100)}.${String(scale % 100).padStart(2, "0")};--av-frost-cf:${flip}`
+      );
     }
     return styles;
   }
@@ -2186,16 +2208,20 @@ assert t.primary == "${primary}"`,
     const flakes = frostFlakeStyles(count, seed)
       .map((s) => `<span class="av-frost__flake" style="${s}"></span>`)
       .join("");
-    const garland = decor.includes("garland") ? '<span class="av-frost__garland" aria-hidden="true"></span>' : "";
-    const lights = decor.includes("lights")
-      ? '<span class="av-frost__lights" aria-hidden="true"><span class="av-frost__bulb av-frost__bulb--1"></span><span class="av-frost__bulb av-frost__bulb--2"></span><span class="av-frost__bulb av-frost__bulb--3"></span></span>'
+    const canes = decor.includes("candy-cane")
+      ? `<span class="av-frost__canes" aria-hidden="true">${frostCaneStyles(5, seed)
+          .map(
+            (s) =>
+              `<svg class="av-frost__cane" style="${s}" viewBox="0 0 12 24" focusable="false"><path class="av-frost__cane-base" d="${FROST_CANE_PATH}"/><path class="av-frost__cane-stripe" d="${FROST_CANE_PATH}"/></svg>`
+          )
+          .join("")}</span>`
       : "";
     const icicles = decor.includes("icicles")
       ? `<span class="av-frost__icicles" aria-hidden="true">${frostIcicleStyles(14, seed)
           .map((s) => `<span class="av-frost__icicle" style="${s}"></span>`)
           .join("")}</span>`
       : "";
-    return `<div class="${cls.join(" ")}"${style}><div class="av-frost__sky" aria-hidden="true">${flakes}</div><div class="av-frost__surface"><svg class="av-frost__cap" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${FROST_CAP_PATH}"/></svg>${garland}${lights}<span class="av-frost__rime av-frost__rime--start" aria-hidden="true"></span><span class="av-frost__rime av-frost__rime--end" aria-hidden="true"></span>${icicles}<div class="av-frost__content">${contentHtml}</div></div></div>`;
+    return `<div class="${cls.join(" ")}"${style}><div class="av-frost__sky" aria-hidden="true">${flakes}</div><div class="av-frost__surface"><svg class="av-frost__cap" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${FROST_CAP_PATH}"/></svg>${canes}<span class="av-frost__rime av-frost__rime--start" aria-hidden="true"></span><span class="av-frost__rime av-frost__rime--end" aria-hidden="true"></span>${icicles}<div class="av-frost__content">${contentHtml}</div></div></div>`;
   }
 
   // Trusted, static showroom content for each gallery mount.

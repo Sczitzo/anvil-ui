@@ -9,6 +9,10 @@ pub const FROST_CAP_PATH: &str = "M0 10V7.6Q5 7 9 7.4Q14 4.2 20 7.2Q30 7.8 38 7.
 
 pub const FROST_MAX_FLAKES: u32 = 80;
 pub const FROST_ICICLES: u32 = 14;
+pub const FROST_CANES: u32 = 5;
+
+/// Candy cane hook drawn in a `0 0 12 24` viewBox (stroked twice: white base, red dashes).
+pub const FROST_CANE_PATH: &str = "M4 23V8.5a3.5 3.5 0 0 1 7 0V10";
 
 /// Weather preset (pick one).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -43,36 +47,27 @@ impl FrostWeather {
 /// Combinable decoration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FrostDecor {
-    Lights,
     Icicles,
     Sparkle,
     CandyCane,
-    Garland,
     Aurora,
-    FrostedGlass,
 }
 
 impl FrostDecor {
     /// Canonical order used for class names in every adapter.
-    pub const ALL: [FrostDecor; 7] = [
-        FrostDecor::Lights,
+    pub const ALL: [FrostDecor; 4] = [
         FrostDecor::Icicles,
         FrostDecor::Sparkle,
         FrostDecor::CandyCane,
-        FrostDecor::Garland,
         FrostDecor::Aurora,
-        FrostDecor::FrostedGlass,
     ];
 
     pub fn name(self) -> &'static str {
         match self {
-            FrostDecor::Lights => "lights",
             FrostDecor::Icicles => "icicles",
             FrostDecor::Sparkle => "sparkle",
             FrostDecor::CandyCane => "candy-cane",
-            FrostDecor::Garland => "garland",
             FrostDecor::Aurora => "aurora",
-            FrostDecor::FrostedGlass => "frosted-glass",
         }
     }
 }
@@ -127,12 +122,39 @@ pub fn frost_icicles(count: u32, seed: u32) -> Vec<String> {
         .map(|i| {
             let base = ((i * 1000 + 500) / n) as i64;
             let x = (base + (next() % 31) as i64 - 15).clamp(0, 980);
-            let width = 4 + next() % 5;
-            let len = 6 + next() % 16;
+            let width = 2 + next() % 3;
+            let len = 8 + next() % 18;
+            let dur = 7 + next() % 6;
+            let delay = next() % (dur * 10);
             format!(
-                "--av-frost-ix:{}.{}%;--av-frost-iw:{width}px;--av-frost-ilen:{len}px",
+                "--av-frost-ix:{}.{}%;--av-frost-iw:{width}px;--av-frost-ilen:{len}px;--av-frost-idur:{dur}s;--av-frost-idelay:-{}.{}s",
                 x / 10,
                 x % 10,
+                delay / 10,
+                delay % 10,
+            )
+        })
+        .collect()
+}
+
+/// Returns one inline `style` string per candy cane (spread out with seeded jitter,
+/// tilt, size, and mirror).
+pub fn frost_canes(count: u32, seed: u32) -> Vec<String> {
+    let n = count.min(12);
+    let mut next = lcg(seed ^ 0x85EB_CA6B);
+    (0..n)
+        .map(|i| {
+            let base = ((i * 1000 + 500) / n) as i64;
+            let x = (base + (next() % 121) as i64 - 60).clamp(20, 920);
+            let rot = (next() % 57) as i64 - 28;
+            let scale = 75 + next() % 40;
+            let flip = if next() % 2 == 0 { 1 } else { -1 };
+            format!(
+                "--av-frost-cx:{}.{}%;--av-frost-cr:{rot}deg;--av-frost-cs:{}.{:02};--av-frost-cf:{flip}",
+                x / 10,
+                x % 10,
+                scale / 100,
+                scale % 100,
             )
         })
         .collect()
@@ -180,7 +202,7 @@ pub fn FrostSurface(
     #[props(default)] weather: FrostWeather,
     #[props(default)] decor: Vec<FrostDecor>,
     #[props(default)] surface: FrostSurfaceKind,
-    /// Seconds for the snow line (and icicles / frosted glass) to build up; 0 = off.
+    /// Seconds for the snow line (and icicles) to build up; 0 = off.
     #[props(default = 0)]
     grow: u32,
     /// Seconds of growth already elapsed (resume after reload). Read when the layers
@@ -198,8 +220,11 @@ pub fn FrostSurface(
     let root_cls = frost_root_class(weather, &decor, surface, still, grow);
     let root_style =
         (grow > 0).then(|| format!("--av-frost-grow:{grow}s;--av-frost-elapsed:-{elapsed}s"));
-    let has_garland = decor.contains(&FrostDecor::Garland);
-    let has_lights = decor.contains(&FrostDecor::Lights);
+    let canes = if decor.contains(&FrostDecor::CandyCane) {
+        Some(frost_canes(FROST_CANES, seed))
+    } else {
+        None
+    };
     let icicles = if decor.contains(&FrostDecor::Icicles) {
         Some(frost_icicles(FROST_ICICLES, seed))
     } else {
@@ -221,14 +246,19 @@ pub fn FrostSurface(
                     "focusable": "false",
                     path { d: FROST_CAP_PATH }
                 }
-                if has_garland {
-                    span { class: "av-frost__garland", "aria-hidden": "true" }
-                }
-                if has_lights {
-                    span { class: "av-frost__lights", "aria-hidden": "true",
-                        span { class: "av-frost__bulb av-frost__bulb--1" }
-                        span { class: "av-frost__bulb av-frost__bulb--2" }
-                        span { class: "av-frost__bulb av-frost__bulb--3" }
+                if let Some(canes) = canes {
+                    span { class: "av-frost__canes", "aria-hidden": "true",
+                        for (i, style) in canes.into_iter().enumerate() {
+                            svg {
+                                key: "{i}",
+                                class: "av-frost__cane",
+                                style: "{style}",
+                                view_box: "0 0 12 24",
+                                "focusable": "false",
+                                path { class: "av-frost__cane-base", d: FROST_CANE_PATH }
+                                path { class: "av-frost__cane-stripe", d: FROST_CANE_PATH }
+                            }
+                        }
                     }
                 }
                 span { class: "av-frost__rime av-frost__rime--start", "aria-hidden": "true" }
