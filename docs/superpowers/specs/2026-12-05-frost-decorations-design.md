@@ -152,3 +152,11 @@ The Frost section becomes a gallery:
   `crimson`, `violet`, `ice`, `storm`. Emitted as `av-frost--aurora-<name>` after the
   decoration classes, only when the `aurora` decoration is on. Each palette sets
   `--av-frost-aurora-1/2/3` and `--av-frost-aurora-edge`.
+- Two-tone aurora balance: Color 2 enters the visible mid-to-upper gradient (`52%–70%`)
+  and drives the taller rear curtain (`opacity: 0.78`, pulsing `0.55–0.9`). Crimson pairs
+  deep red with warm amber gold; Storm keeps the front curtain emerald-to-cyan while
+  the rear curtain glows magenta-crimson (avoiding a muddy complementary midpoint).
+- Snowfall upgrade: flakes run decoupled vertical fall (`transform`) and horizontal sway
+  (`translate`) animations with 3-layer parallax depth. `flurry` uses soft radial flakes
+  waving side-to-side; `blizzard` splits flakes across 5 fast multi-directional wind
+  trajectories (left gale, right cross-gust, two swirling eddies, and a zigzag squall).

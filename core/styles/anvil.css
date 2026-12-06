@@ -2159,16 +2159,15 @@
   --av-frost-radius: var(--av-radius-lg);
   --av-frost-speed: 1;
   --av-frost-wind: 1;
-  --av-frost-push: 0px;
   --av-frost-scale: 1;
   --av-frost-gold: #e8b23a;
   --av-frost-candy: #d32f2f;
   --av-frost-ice: #cfe9fb;
   --av-frost-ice-edge: #79acd6;
-  --av-frost-aurora-1: 52 255 163;
-  --av-frost-aurora-2: 176 92 255;
-  --av-frost-aurora-3: 255 84 168;
-  --av-frost-aurora-edge: 170 255 210;
+  --av-frost-aurora-1: 48 255 156;
+  --av-frost-aurora-2: 168 88 255;
+  --av-frost-aurora-3: 245 86 184;
+  --av-frost-aurora-edge: 176 255 214;
   position: relative;
   padding-top: var(--av-frost-sky-height);
 }
@@ -2180,15 +2179,20 @@
 }
 
 .av-frost--blizzard {
-  --av-frost-speed: 0.35;
-  --av-frost-wind: 3;
-  --av-frost-push: 4rem;
+  --av-frost-speed: 0.17;
+  --av-frost-wind: 1;
+  --av-frost-sway-name: av-frost-blizzard-gust;
 }
 
 .av-frost--flurry {
-  --av-frost-speed: 1.7;
-  --av-frost-wind: 2;
-  --av-frost-scale: 2.2;
+  --av-frost-speed: 1.9;
+  --av-frost-wind: 1.4;
+  --av-frost-scale: 2.1;
+  --av-frost-sway-name: av-frost-flurry-wave;
+}
+
+.av-frost--flurry .av-frost__flake {
+  background: radial-gradient(circle, var(--av-frost-snow) 38%, transparent 100%);
 }
 
 .av-frost--icicles {
@@ -2213,6 +2217,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: var(--av-frost-sky-height);
+  isolation: isolate;
   overflow: hidden;
   pointer-events: none;
 }
@@ -2221,13 +2226,58 @@
   position: absolute;
   top: 0;
   left: var(--av-frost-x);
-  width: calc(var(--av-frost-size) * var(--av-frost-scale));
-  height: calc(var(--av-frost-size) * var(--av-frost-scale));
+  width: calc(var(--av-frost-size) * var(--av-frost-scale) * var(--av-frost-depth-scale, 1));
+  height: calc(var(--av-frost-size) * var(--av-frost-scale) * var(--av-frost-depth-scale, 1));
   border-radius: 50%;
   background: var(--av-frost-snow);
   opacity: 0;
-  will-change: transform, opacity;
-  animation: av-frost-fall calc(var(--av-frost-dur) * var(--av-frost-speed)) linear calc(var(--av-frost-delay) * var(--av-frost-speed)) infinite;
+  will-change: transform, translate, opacity;
+  animation-name: var(--av-frost-fall-name, av-frost-fall), var(--av-frost-sway-name, av-frost-sway);
+  animation-duration: calc(var(--av-frost-dur) * var(--av-frost-speed) * var(--av-frost-depth-speed, 1)), var(--av-frost-sway-dur, 3.6s);
+  animation-timing-function: linear, ease-in-out;
+  animation-delay: calc(var(--av-frost-delay) * var(--av-frost-speed) * var(--av-frost-depth-speed, 1)), var(--av-frost-delay);
+  animation-iteration-count: infinite, infinite;
+  animation-direction: normal, var(--av-frost-sway-dir, alternate);
+}
+
+/* 3-layer parallax depth and staggered wave periods across all flakes. */
+.av-frost__flake:nth-child(3n) {
+  --av-frost-depth-speed: 1.3;
+  --av-frost-depth-scale: 0.72;
+}
+
+.av-frost__flake:nth-child(3n + 1) {
+  --av-frost-depth-speed: 0.8;
+  --av-frost-depth-scale: 1.18;
+}
+
+.av-frost__flake:nth-child(2n) {
+  --av-frost-sway-dir: alternate-reverse;
+}
+
+.av-frost__flake:nth-child(5n + 1) {
+  --av-frost-sway-dur: 2.7s;
+  --av-frost-sway-amp: 1.25rem;
+}
+
+.av-frost__flake:nth-child(5n + 2) {
+  --av-frost-sway-dur: 3.4s;
+  --av-frost-sway-amp: 1.85rem;
+}
+
+.av-frost__flake:nth-child(5n + 3) {
+  --av-frost-sway-dur: 4.1s;
+  --av-frost-sway-amp: 2.35rem;
+}
+
+.av-frost__flake:nth-child(5n + 4) {
+  --av-frost-sway-dur: 3.1s;
+  --av-frost-sway-amp: 1.55rem;
+}
+
+.av-frost__flake:nth-child(5n) {
+  --av-frost-sway-dur: 4.5s;
+  --av-frost-sway-amp: 2.05rem;
 }
 
 @keyframes av-frost-fall {
@@ -2243,14 +2293,192 @@
   }
   100% {
     opacity: 0;
-    transform: translate3d(calc(var(--av-frost-drift) * var(--av-frost-wind) + var(--av-frost-push)), calc(var(--av-frost-sky-height) - 0.25rem), 0);
+    transform: translate3d(calc(var(--av-frost-drift) * var(--av-frost-wind)), calc(var(--av-frost-sky-height) - 0.25rem), 0);
+  }
+}
+
+@keyframes av-frost-sway {
+  from {
+    translate: calc(var(--av-frost-drift) * -0.6) 0;
+  }
+  to {
+    translate: calc(var(--av-frost-drift) * 0.6) 0;
+  }
+}
+
+@keyframes av-frost-flurry-wave {
+  0% {
+    translate: calc(var(--av-frost-sway-amp, 1.7rem) * -1) 0;
+  }
+  50% {
+    translate: 0 -0.22rem;
+  }
+  100% {
+    translate: var(--av-frost-sway-amp, 1.7rem) 0;
+  }
+}
+
+@keyframes av-frost-blizzard-gust {
+  0% {
+    translate: -1.6rem 0;
+  }
+  50% {
+    translate: 1.1rem -0.25rem;
+  }
+  100% {
+    translate: 1.8rem 0.15rem;
+  }
+}
+
+/* Blizzard: fast multi-directional gales, eddies, and squalls. */
+.av-frost--blizzard .av-frost__flake:nth-child(3n + 1) {
+  --av-frost-sway-dur: 1.4s;
+}
+
+.av-frost--blizzard .av-frost__flake:nth-child(3n + 2) {
+  --av-frost-sway-dur: 1.8s;
+}
+
+.av-frost--blizzard .av-frost__flake:nth-child(3n) {
+  --av-frost-sway-dur: 2.2s;
+}
+
+.av-frost--blizzard .av-frost__flake:nth-child(5n + 1) {
+  --av-frost-fall-name: av-frost-blizzard-l;
+}
+
+.av-frost--blizzard .av-frost__flake:nth-child(5n + 2) {
+  --av-frost-fall-name: av-frost-blizzard-r;
+}
+
+.av-frost--blizzard .av-frost__flake:nth-child(5n + 3) {
+  --av-frost-fall-name: av-frost-blizzard-eddy-l;
+}
+
+.av-frost--blizzard .av-frost__flake:nth-child(5n + 4) {
+  --av-frost-fall-name: av-frost-blizzard-eddy-r;
+}
+
+.av-frost--blizzard .av-frost__flake:nth-child(5n) {
+  --av-frost-fall-name: av-frost-blizzard-squall;
+}
+
+@keyframes av-frost-blizzard-l {
+  0% {
+    opacity: 0;
+    transform: translate3d(5.5rem, -0.5rem, 0) scale(1.55, 0.75) rotate(-18deg);
+  }
+  10% {
+    opacity: var(--av-frost-alpha);
+  }
+  50% {
+    transform: translate3d(-2.5rem, calc(var(--av-frost-sky-height) * 0.48), 0) scale(1.55, 0.75) rotate(-18deg);
+  }
+  85% {
+    opacity: var(--av-frost-alpha);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-11rem, calc(var(--av-frost-sky-height) - 0.25rem), 0) scale(1.55, 0.75) rotate(-18deg);
+  }
+}
+
+@keyframes av-frost-blizzard-r {
+  0% {
+    opacity: 0;
+    transform: translate3d(-5.5rem, -0.5rem, 0) scale(1.55, 0.75) rotate(18deg);
+  }
+  10% {
+    opacity: var(--av-frost-alpha);
+  }
+  50% {
+    transform: translate3d(2.5rem, calc(var(--av-frost-sky-height) * 0.48), 0) scale(1.55, 0.75) rotate(18deg);
+  }
+  85% {
+    opacity: var(--av-frost-alpha);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(11rem, calc(var(--av-frost-sky-height) - 0.25rem), 0) scale(1.55, 0.75) rotate(18deg);
+  }
+}
+
+@keyframes av-frost-blizzard-eddy-l {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -0.5rem, 0);
+  }
+  10% {
+    opacity: var(--av-frost-alpha);
+  }
+  32% {
+    transform: translate3d(5rem, calc(var(--av-frost-sky-height) * 0.48), 0);
+  }
+  52% {
+    transform: translate3d(1.5rem, calc(var(--av-frost-sky-height) * 0.3), 0);
+  }
+  78% {
+    opacity: var(--av-frost-alpha);
+    transform: translate3d(-7.5rem, calc(var(--av-frost-sky-height) * 0.76), 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-4.5rem, calc(var(--av-frost-sky-height) - 0.25rem), 0);
+  }
+}
+
+@keyframes av-frost-blizzard-eddy-r {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -0.5rem, 0);
+  }
+  10% {
+    opacity: var(--av-frost-alpha);
+  }
+  34% {
+    transform: translate3d(-5.5rem, calc(var(--av-frost-sky-height) * 0.52), 0);
+  }
+  54% {
+    transform: translate3d(-1.5rem, calc(var(--av-frost-sky-height) * 0.34), 0);
+  }
+  80% {
+    opacity: var(--av-frost-alpha);
+    transform: translate3d(7.5rem, calc(var(--av-frost-sky-height) * 0.78), 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(4.5rem, calc(var(--av-frost-sky-height) - 0.25rem), 0);
+  }
+}
+
+@keyframes av-frost-blizzard-squall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -0.5rem, 0);
+  }
+  10% {
+    opacity: var(--av-frost-alpha);
+  }
+  26% {
+    transform: translate3d(3.5rem, calc(var(--av-frost-sky-height) * 0.26), 0);
+  }
+  56% {
+    transform: translate3d(-4.2rem, calc(var(--av-frost-sky-height) * 0.56), 0);
+  }
+  80% {
+    opacity: var(--av-frost-alpha);
+    transform: translate3d(4rem, calc(var(--av-frost-sky-height) * 0.8), 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-2rem, calc(var(--av-frost-sky-height) - 0.25rem), 0);
   }
 }
 
 /* Sparkle: every fourth flake becomes a twinkling gold four-point star. */
 .av-frost--sparkle .av-frost__flake:nth-child(4n) {
-  width: calc(var(--av-frost-size) * var(--av-frost-scale) * 2.6);
-  height: calc(var(--av-frost-size) * var(--av-frost-scale) * 2.6);
+  width: calc(var(--av-frost-size) * var(--av-frost-scale) * var(--av-frost-depth-scale, 1) * 2.6);
+  height: calc(var(--av-frost-size) * var(--av-frost-scale) * var(--av-frost-depth-scale, 1) * 2.6);
   background: none;
 }
 
@@ -2291,45 +2519,48 @@
   --av-frost-sky-height: 5rem;
 }
 
-/* Aurora colour palettes (auroraColor). Each sets the main body colour (1), the upper
-   glow (2), the fringe/top tint (3) and the bright lower edge. Default is green;
-   storm is a strong-storm look (magenta curtain over a green lower edge). */
+/* Aurora colour palettes (auroraColor). Each pairs a bright lower/front curtain
+   colour (1) with a distinct upper/rear curtain colour (2), plus top/fringe tint (3)
+   and lower-edge highlight. Default is green + violet. */
 .av-frost--aurora-crimson {
-  --av-frost-aurora-1: 255 64 92;
-  --av-frost-aurora-2: 196 40 128;
-  --av-frost-aurora-3: 255 140 110;
-  --av-frost-aurora-edge: 255 196 204;
+  --av-frost-aurora-1: 255 52 84;
+  --av-frost-aurora-2: 255 172 52;
+  --av-frost-aurora-3: 255 96 144;
+  --av-frost-aurora-edge: 255 190 198;
 }
 
 .av-frost--aurora-violet {
-  --av-frost-aurora-1: 168 104 255;
-  --av-frost-aurora-2: 255 96 204;
-  --av-frost-aurora-3: 110 150 255;
-  --av-frost-aurora-edge: 228 206 255;
+  --av-frost-aurora-1: 144 76 255;
+  --av-frost-aurora-2: 255 72 188;
+  --av-frost-aurora-3: 92 172 255;
+  --av-frost-aurora-edge: 224 198 255;
 }
 
 .av-frost--aurora-ice {
-  --av-frost-aurora-1: 72 176 255;
-  --av-frost-aurora-2: 120 255 228;
-  --av-frost-aurora-3: 176 124 255;
-  --av-frost-aurora-edge: 206 238 255;
+  --av-frost-aurora-1: 44 136 255;
+  --av-frost-aurora-2: 40 255 212;
+  --av-frost-aurora-3: 164 116 255;
+  --av-frost-aurora-edge: 198 238 255;
 }
 
 .av-frost--aurora-storm {
-  --av-frost-aurora-1: 255 78 176;
-  --av-frost-aurora-2: 255 70 96;
-  --av-frost-aurora-3: 60 255 170;
-  --av-frost-aurora-edge: 150 255 196;
+  --av-frost-aurora-1: 48 255 164;
+  --av-frost-aurora-2: 255 52 148;
+  --av-frost-aurora-3: 255 72 96;
+  --av-frost-aurora-edge: 176 255 214;
 }
 
 .av-frost--aurora .av-frost__sky {
-  background: radial-gradient(ellipse 60% 70% at 45% 100%, rgb(var(--av-frost-aurora-1) / 0.08), transparent 70%);
+  background:
+    radial-gradient(ellipse 52% 68% at 32% 100%, rgb(var(--av-frost-aurora-1) / 0.08), transparent 70%),
+    radial-gradient(ellipse 52% 68% at 72% 100%, rgb(var(--av-frost-aurora-2) / 0.08), transparent 70%);
 }
 
 .av-frost--aurora .av-frost__sky::before,
 .av-frost--aurora .av-frost__sky::after {
   content: "";
   position: absolute;
+  z-index: -1;
   top: 0;
   bottom: 0;
   left: -10%;
@@ -2338,13 +2569,14 @@
   transform-origin: 50% 100%;
   background: linear-gradient(
     to top,
-    rgb(var(--av-frost-aurora-3) / 0.9) 0%,
-    rgb(var(--av-frost-aurora-edge)) 12%,
-    rgb(var(--av-frost-aurora-1)) 22%,
-    rgb(var(--av-frost-aurora-1) / 0.9) 40%,
-    rgb(var(--av-frost-aurora-1) / 0.6) 60%,
-    rgb(var(--av-frost-aurora-2) / 0.55) 80%,
-    rgb(var(--av-frost-aurora-3) / 0.35) 100%
+    rgb(var(--av-frost-aurora-3) / 0.85) 0%,
+    rgb(var(--av-frost-aurora-edge)) 10%,
+    rgb(var(--av-frost-aurora-1)) 20%,
+    rgb(var(--av-frost-aurora-1) / 0.95) 32%,
+    rgb(var(--av-frost-aurora-2) / 0.95) 52%,
+    rgb(var(--av-frost-aurora-2) / 0.85) 70%,
+    rgb(var(--av-frost-aurora-3) / 0.65) 92%,
+    rgb(var(--av-frost-aurora-3) / 0.25) 100%
   );
   -webkit-mask-image: var(--av-frost-aurora-rays), var(--av-frost-aurora-rays-2), var(--av-frost-aurora-curtain);
   mask-image: var(--av-frost-aurora-rays), var(--av-frost-aurora-rays-2), var(--av-frost-aurora-curtain);
@@ -2361,7 +2593,15 @@
 }
 
 .av-frost--aurora .av-frost__sky::after {
-  opacity: 0.5;
+  opacity: 0.78;
+  background: linear-gradient(
+    to top,
+    rgb(var(--av-frost-aurora-1) / 0.55) 0%,
+    rgb(var(--av-frost-aurora-2)) 26%,
+    rgb(var(--av-frost-aurora-2) / 0.95) 54%,
+    rgb(var(--av-frost-aurora-3) / 0.85) 78%,
+    rgb(var(--av-frost-aurora-3) / 0.35) 100%
+  );
   -webkit-mask-image: var(--av-frost-aurora-rays-2), var(--av-frost-aurora-rays), var(--av-frost-aurora-curtain-2);
   mask-image: var(--av-frost-aurora-rays-2), var(--av-frost-aurora-rays), var(--av-frost-aurora-curtain-2);
   -webkit-mask-size: 340px 100%, 620px 100%, 1100px 100%;
@@ -2370,6 +2610,20 @@
     av-frost-aurora-rays-2 55s linear infinite,
     av-frost-aurora-sway 27s ease-in-out -11s infinite alternate-reverse,
     av-frost-aurora-pulse-2 9s ease-in-out -4s infinite alternate;
+}
+
+/* Storm pairs green and magenta, which are sRGB complements; keep the front curtain
+   pure green-to-cyan so it never blends through gray against the magenta rear curtain. */
+.av-frost--aurora-storm .av-frost__sky::before {
+  background: linear-gradient(
+    to top,
+    rgb(var(--av-frost-aurora-edge)) 8%,
+    rgb(var(--av-frost-aurora-1)) 22%,
+    rgb(var(--av-frost-aurora-1) / 0.92) 42%,
+    rgb(44 220 255 / 0.75) 66%,
+    rgb(var(--av-frost-aurora-2) / 0.55) 88%,
+    transparent 100%
+  );
 }
 
 /* Shift distances are whole multiples of each tile width, so every loop is seamless. */
@@ -2415,10 +2669,10 @@
 
 @keyframes av-frost-aurora-pulse-2 {
   from {
-    opacity: 0.3;
+    opacity: 0.55;
   }
   to {
-    opacity: 0.6;
+    opacity: 0.9;
   }
 }
 
@@ -2685,6 +2939,8 @@
   top: var(--av-frost-y);
   opacity: var(--av-frost-alpha);
   animation: none;
+  translate: none;
+  transform: none;
 }
 
 .av-frost--still .av-frost__cap,
@@ -2705,6 +2961,8 @@
     top: var(--av-frost-y);
     opacity: var(--av-frost-alpha);
     animation: none !important;
+    translate: none !important;
+    transform: none !important;
   }
 
   .av-frost__cap,

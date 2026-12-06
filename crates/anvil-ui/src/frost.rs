@@ -87,13 +87,13 @@ pub enum AuroraColor {
     /// Classic green with violet and pink fringes.
     #[default]
     Green,
-    /// Rare deep-red aurora.
+    /// Deep crimson red and warm amber gold.
     Crimson,
     /// Purple and pink.
     Violet,
     /// Cool blue and teal.
     Ice,
-    /// Solar storm: magenta curtain over a green lower edge.
+    /// Solar storm: emerald green front curtain with magenta-crimson upper curtains.
     Storm,
 }
 
