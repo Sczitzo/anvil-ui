@@ -145,3 +145,10 @@ The Frost section becomes a gallery:
   or `calc(100% - Npx)` from the right).
 - Candy canes: 5 on wide elements, 3 under 44rem, 2 under 26rem, 1 under 12rem, via
   `container-type: inline-size` on the canes layer.
+
+## Revision 4 (2026-12-05)
+
+- Northern lights colour palettes via `aurora_color` / `auroraColor`: `green` (default),
+  `crimson`, `violet`, `ice`, `storm`. Emitted as `av-frost--aurora-<name>` after the
+  decoration classes, only when the `aurora` decoration is on. Each palette sets
+  `--av-frost-aurora-1/2/3` and `--av-frost-aurora-edge`.

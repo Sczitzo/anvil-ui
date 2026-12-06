@@ -138,7 +138,7 @@
     "frost-surface": {
       "description": "Decorative winter wrapper for any element: seeded falling snow, snow-capped top edge, and rime-frosted corners, with weather presets, combinable holiday decorations, and slow snow build-up. Decorative layers are aria-hidden and never take clicks (bare mode pads content clear of candy canes); all motion stops under prefers-reduced-motion or still.",
       "category": "effects",
-      "props": ["flakes (0-80, default from weather: snow 28, blizzard 70, flurry 12, clear 0)", "seed (default 1)", "still (default false; pauses all motion)", "weather (snow | blizzard | flurry | clear, default snow)", "decor (any of icicles, sparkle, candy-cane, aurora)", "surface (card | bare, default card)", "grow (seconds for snow to build up, default 0 = off)", "elapsed (seconds of growth already done, default 0)", "children"],
+      "props": ["flakes (0-80, default from weather: snow 28, blizzard 70, flurry 12, clear 0)", "seed (default 1)", "still (default false; pauses all motion)", "weather (snow | blizzard | flurry | clear, default snow)", "decor (any of icicles, sparkle, candy-cane, aurora)", "auroraColor (green | crimson | violet | ice | storm, default green; only with aurora)", "surface (card | bare, default card)", "grow (seconds for snow to build up, default 0 = off)", "elapsed (seconds of growth already done, default 0)", "children"],
       "uses": []
     }
   },

@@ -73,6 +73,29 @@ impl FrostDecor {
     }
 }
 
+/// Northern lights colour palette (only used with `FrostDecor::Aurora`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FrostAuroraColor {
+    #[default]
+    Green,
+    Crimson,
+    Violet,
+    Ice,
+    Storm,
+}
+
+impl FrostAuroraColor {
+    fn modifier(self) -> Option<&'static str> {
+        match self {
+            FrostAuroraColor::Green => None,
+            FrostAuroraColor::Crimson => Some("crimson"),
+            FrostAuroraColor::Violet => Some("violet"),
+            FrostAuroraColor::Ice => Some("ice"),
+            FrostAuroraColor::Storm => Some("storm"),
+        }
+    }
+}
+
 /// Surface chrome around the content.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FrostSurfaceKind {
@@ -174,6 +197,7 @@ pub fn frost_canes(count: u32, seed: u32) -> Vec<String> {
 pub fn frost_root_class(
     weather: FrostWeather,
     decor: &[FrostDecor],
+    aurora_color: FrostAuroraColor,
     surface: FrostSurfaceKind,
     still: bool,
     grow: u32,
@@ -198,6 +222,10 @@ pub fn frost_root_class(
             cls.push_str(d.name());
         }
     }
+    if let (true, Some(m)) = (decor.contains(&FrostDecor::Aurora), aurora_color.modifier()) {
+        cls.push_str(" av-frost--aurora-");
+        cls.push_str(m);
+    }
     cls
 }
 
@@ -211,6 +239,9 @@ pub fn FrostSurface(
     still: bool,
     #[props(default)] weather: FrostWeather,
     #[props(default)] decor: Vec<FrostDecor>,
+    /// Northern lights palette (only used with `FrostDecor::Aurora`).
+    #[props(default)]
+    aurora_color: FrostAuroraColor,
     #[props(default)] surface: FrostSurfaceKind,
     /// Seconds for the snow line (and icicles) to build up; 0 = off.
     #[props(default = 0)]
@@ -227,7 +258,7 @@ pub fn FrostSurface(
         flakes.unwrap_or(weather.default_flakes())
     };
     let styles = frost_flakes(count, seed);
-    let root_cls = frost_root_class(weather, &decor, surface, still, grow);
+    let root_cls = frost_root_class(weather, &decor, aurora_color, surface, still, grow);
     let root_style =
         (grow > 0).then(|| format!("--av-frost-grow:{grow}s;--av-frost-elapsed:-{elapsed}s"));
     let canes = if decor.contains(&FrostDecor::CandyCane) {

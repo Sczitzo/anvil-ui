@@ -2168,6 +2168,7 @@
   --av-frost-aurora-1: 52 255 163;
   --av-frost-aurora-2: 176 92 255;
   --av-frost-aurora-3: 255 84 168;
+  --av-frost-aurora-edge: 170 255 210;
   position: relative;
   padding-top: var(--av-frost-sky-height);
 }
@@ -2290,6 +2291,37 @@
   --av-frost-sky-height: 5rem;
 }
 
+/* Aurora colour palettes (auroraColor). Each sets the main body colour (1), the upper
+   glow (2), the fringe/top tint (3) and the bright lower edge. Default is green;
+   storm is a strong-storm look (magenta curtain over a green lower edge). */
+.av-frost--aurora-crimson {
+  --av-frost-aurora-1: 255 64 92;
+  --av-frost-aurora-2: 196 40 128;
+  --av-frost-aurora-3: 255 140 110;
+  --av-frost-aurora-edge: 255 196 204;
+}
+
+.av-frost--aurora-violet {
+  --av-frost-aurora-1: 168 104 255;
+  --av-frost-aurora-2: 255 96 204;
+  --av-frost-aurora-3: 110 150 255;
+  --av-frost-aurora-edge: 228 206 255;
+}
+
+.av-frost--aurora-ice {
+  --av-frost-aurora-1: 72 176 255;
+  --av-frost-aurora-2: 120 255 228;
+  --av-frost-aurora-3: 176 124 255;
+  --av-frost-aurora-edge: 206 238 255;
+}
+
+.av-frost--aurora-storm {
+  --av-frost-aurora-1: 255 78 176;
+  --av-frost-aurora-2: 255 70 96;
+  --av-frost-aurora-3: 60 255 170;
+  --av-frost-aurora-edge: 150 255 196;
+}
+
 .av-frost--aurora .av-frost__sky {
   background: radial-gradient(ellipse 60% 70% at 45% 100%, rgb(var(--av-frost-aurora-1) / 0.08), transparent 70%);
 }
@@ -2307,7 +2339,7 @@
   background: linear-gradient(
     to top,
     rgb(var(--av-frost-aurora-3) / 0.9) 0%,
-    rgb(170 255 210) 12%,
+    rgb(var(--av-frost-aurora-edge)) 12%,
     rgb(var(--av-frost-aurora-1)) 22%,
     rgb(var(--av-frost-aurora-1) / 0.9) 40%,
     rgb(var(--av-frost-aurora-1) / 0.6) 60%,

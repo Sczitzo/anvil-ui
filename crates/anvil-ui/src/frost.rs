@@ -81,6 +81,34 @@ impl Decor {
     }
 }
 
+/// Northern lights colour palette (only used with [`Decor::Aurora`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AuroraColor {
+    /// Classic green with violet and pink fringes.
+    #[default]
+    Green,
+    /// Rare deep-red aurora.
+    Crimson,
+    /// Purple and pink.
+    Violet,
+    /// Cool blue and teal.
+    Ice,
+    /// Solar storm: magenta curtain over a green lower edge.
+    Storm,
+}
+
+impl AuroraColor {
+    fn modifier(self) -> Option<&'static str> {
+        match self {
+            AuroraColor::Green => None,
+            AuroraColor::Crimson => Some("crimson"),
+            AuroraColor::Violet => Some("violet"),
+            AuroraColor::Ice => Some("ice"),
+            AuroraColor::Storm => Some("storm"),
+        }
+    }
+}
+
 /// Surface chrome around the content.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Surface {
@@ -186,7 +214,14 @@ pub fn frost_canes(count: u32, seed: u32) -> Vec<String> {
 }
 
 /// Root class list shared by every adapter (decorations in [`Decor::ALL`] order).
-pub fn frost_root_class(weather: Weather, decor: &[Decor], surface: Surface, still: bool, grow: u32) -> String {
+pub fn frost_root_class(
+    weather: Weather,
+    decor: &[Decor],
+    aurora_color: AuroraColor,
+    surface: Surface,
+    still: bool,
+    grow: u32,
+) -> String {
     let mut cls = String::from("av-frost");
     if still {
         cls.push_str(" av-frost--still");
@@ -206,6 +241,10 @@ pub fn frost_root_class(weather: Weather, decor: &[Decor], surface: Surface, sti
             cls.push_str(" av-frost--");
             cls.push_str(d.name());
         }
+    }
+    if let (true, Some(m)) = (decor.contains(&Decor::Aurora), aurora_color.modifier()) {
+        cls.push_str(" av-frost--aurora-");
+        cls.push_str(m);
     }
     cls
 }
@@ -227,6 +266,8 @@ pub struct FrostSurface {
     pub still: bool,
     pub weather: Weather,
     pub decor: Vec<Decor>,
+    /// Northern lights palette (only used with `Decor::Aurora`).
+    pub aurora_color: AuroraColor,
     pub surface: Surface,
     /// Seconds for the snow line (and icicles) to build up; 0 = off.
     pub grow: u32,
@@ -245,6 +286,7 @@ impl FrostSurface {
             still: false,
             weather: Weather::Snow,
             decor: Vec::new(),
+            aurora_color: AuroraColor::Green,
             surface: Surface::Card,
             grow: 0,
             elapsed: 0,
@@ -276,6 +318,11 @@ impl FrostSurface {
         self
     }
 
+    pub fn aurora_color(mut self, color: AuroraColor) -> Self {
+        self.aurora_color = color;
+        self
+    }
+
     pub fn surface(mut self, surface: Surface) -> Self {
         self.surface = surface;
         self
@@ -301,7 +348,7 @@ impl FrostSurface {
             .iter()
             .map(|style| format!("<span class=\"av-frost__flake\" style=\"{style}\"></span>"))
             .collect();
-        let root_cls = frost_root_class(self.weather, &self.decor, self.surface, self.still, self.grow);
+        let root_cls = frost_root_class(self.weather, &self.decor, self.aurora_color, self.surface, self.still, self.grow);
         let root_style = frost_root_style(self.grow, self.elapsed)
             .map(|s| format!(" style=\"{s}\""))
             .unwrap_or_default();
@@ -381,11 +428,18 @@ mod tests {
 
     #[test]
     fn frost_root_class_is_canonical() {
-        assert_eq!(frost_root_class(Weather::Snow, &[], Surface::Card, false, 0), "av-frost");
+        assert_eq!(frost_root_class(Weather::Snow, &[], AuroraColor::Green, Surface::Card, false, 0), "av-frost");
+        // Palette class only appears together with the aurora decoration.
+        assert_eq!(frost_root_class(Weather::Snow, &[], AuroraColor::Ice, Surface::Card, false, 0), "av-frost");
+        assert_eq!(
+            frost_root_class(Weather::Snow, &[Decor::Aurora], AuroraColor::Ice, Surface::Card, false, 0),
+            "av-frost av-frost--aurora av-frost--aurora-ice"
+        );
         assert_eq!(
             frost_root_class(
                 Weather::Blizzard,
                 &[Decor::Aurora, Decor::Icicles, Decor::Icicles],
+                AuroraColor::Green,
                 Surface::Bare,
                 true,
                 60

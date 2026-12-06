@@ -2126,6 +2126,7 @@ assert t.primary == "${primary}"`,
   const FROST_DECOR = ["icicles", "sparkle", "candy-cane", "aurora"];
   const FROST_CANE_PATH = "M4 23V8.5a3.5 3.5 0 0 1 7 0V10";
   const FROST_WEATHER_FLAKES = { snow: 28, blizzard: 70, flurry: 12, clear: 0 };
+  const FROST_AURORA_COLORS = ["green", "crimson", "violet", "ice", "storm"];
 
   function frostLcg(seed) {
     let state = seed >>> 0;
@@ -2204,6 +2205,8 @@ assert t.primary == "${primary}"`,
     if (opts.surface === "bare") cls.push("av-frost--bare");
     if (grow > 0) cls.push("av-frost--grow");
     for (const d of FROST_DECOR) if (decor.includes(d)) cls.push(`av-frost--${d}`);
+    const auroraColor = FROST_AURORA_COLORS.includes(opts.auroraColor) ? opts.auroraColor : "green";
+    if (decor.includes("aurora") && auroraColor !== "green") cls.push(`av-frost--aurora-${auroraColor}`);
     const styleParts = [];
     if (grow > 0) styleParts.push(`--av-frost-grow:${grow}s;--av-frost-elapsed:-${Math.floor(opts.elapsed || 0)}s`);
     const style = styleParts.length ? ` style="${styleParts.join(";")}"` : "";
@@ -2250,7 +2253,7 @@ assert t.primary == "${primary}"`,
     },
   };
 
-  const frostState = { weather: "snow", decor: [], grow: 0, still: false };
+  const frostState = { weather: "snow", decor: [], auroraColor: "green", grow: 0, still: false };
   const frostMountEls = document.querySelectorAll("[data-frost-mount]");
   // Build-up clock: seconds banked while paused plus the running stretch, so
   // re-rendering after a toggle resumes growth via `elapsed` instead of restarting.
@@ -2289,6 +2292,14 @@ assert t.primary == "${primary}"`,
     if (weatherSel) {
       weatherSel.addEventListener("change", () => {
         frostState.weather = weatherSel.value;
+        renderFrostGallery();
+      });
+    }
+
+    const auroraSel = document.getElementById("frost-aurora-color");
+    if (auroraSel) {
+      auroraSel.addEventListener("change", () => {
+        frostState.auroraColor = auroraSel.value;
         renderFrostGallery();
       });
     }

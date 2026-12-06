@@ -3,6 +3,8 @@ import * as React from "react";
 export type FrostWeather = "snow" | "blizzard" | "flurry" | "clear";
 export type FrostDecor = "icicles" | "sparkle" | "candy-cane" | "aurora";
 export type FrostSurfaceKind = "card" | "bare";
+/** Northern lights palette (only used with the "aurora" decoration). */
+export type FrostAuroraColor = "green" | "crimson" | "violet" | "ice" | "storm";
 
 export interface FrostSurfaceProps {
   children?: React.ReactNode;
@@ -16,6 +18,8 @@ export interface FrostSurfaceProps {
   weather?: FrostWeather;
   /** Combinable decorations. */
   decor?: readonly FrostDecor[];
+  /** Northern lights palette: "green" (default), "crimson", "violet", "ice", or "storm". */
+  auroraColor?: FrostAuroraColor;
   /** "card" (bordered panel, default) or "bare" (decorates whatever element is inside). */
   surface?: FrostSurfaceKind;
   /** Seconds for the snow line and icicles to build up; 0 (default) = off. */
@@ -154,6 +158,7 @@ export function frostCanes(count: number, seed: number): FrostCane[] {
 export function frostRootClass(
   weather: FrostWeather,
   decor: readonly FrostDecor[],
+  auroraColor: FrostAuroraColor,
   surface: FrostSurfaceKind,
   still: boolean,
   grow: number
@@ -164,6 +169,7 @@ export function frostRootClass(
   if (surface === "bare") cls.push("av-frost--bare");
   if (toU32(grow) > 0) cls.push("av-frost--grow");
   for (const d of FROST_DECOR) if (decor.includes(d)) cls.push(`av-frost--${d}`);
+  if (decor.includes("aurora") && auroraColor !== "green") cls.push(`av-frost--aurora-${auroraColor}`);
   return cls.join(" ");
 }
 
@@ -174,6 +180,7 @@ export function FrostSurface({
   still = false,
   weather = "snow",
   decor = [],
+  auroraColor = "green",
   surface = "card",
   grow = 0,
   elapsed = 0,
@@ -190,7 +197,7 @@ export function FrostSurface({
       ? ({ "--av-frost-grow": `${growS}s`, "--av-frost-elapsed": `-${toU32(elapsed)}s` } as React.CSSProperties)
       : undefined;
   return (
-    <div className={frostRootClass(weather, decor, surface, still, growS)} style={rootStyle}>
+    <div className={frostRootClass(weather, decor, auroraColor, surface, still, growS)} style={rootStyle}>
       <div className="av-frost__sky" aria-hidden="true">
         {layout.map((flake, i) => (
           <span
