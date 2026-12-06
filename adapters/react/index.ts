@@ -20,3 +20,4 @@ export * from "./components/date-picker";
 export * from "./components/file-dropzone";
 export * from "./components/collapsible-sidebar";
 export * from "./components/frost-surface";
+export * from "./components/snow-village";
