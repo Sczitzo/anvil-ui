@@ -495,8 +495,17 @@ impl SnowVillage {
             );
         }
 
+        let dir_attr = if matches!(state.season, VillageSeason::Building(_))
+            && !state.is_day_complete
+            && state.supply_x > state.actor_x
+        {
+            " data-supply-dir=\"right\""
+        } else {
+            ""
+        };
+
         format!(
-            "<div class=\"{root_cls}\" style=\"{root_style}\"><div class=\"av-village__stage\" aria-hidden=\"true\"><svg class=\"av-village__ground\" viewBox=\"0 0 200 10\" preserveAspectRatio=\"none\" focusable=\"false\"><path d=\"{VILLAGE_CAP_PATH}\"/></svg><svg class=\"av-village__scene\" viewBox=\"0 0 480 68\" preserveAspectRatio=\"xMidYMax meet\" focusable=\"false\">{scene}</svg></div><div class=\"av-village__surface\"><div class=\"av-village__content\">{}</div></div></div>",
+            "<div class=\"{root_cls}\"{dir_attr} style=\"{root_style}\"><div class=\"av-village__stage\" aria-hidden=\"true\"><svg class=\"av-village__ground\" viewBox=\"0 0 200 10\" preserveAspectRatio=\"none\" focusable=\"false\"><path d=\"{VILLAGE_CAP_PATH}\"/></svg><div class=\"av-village__viewport\"><svg class=\"av-village__scene\" viewBox=\"0 0 480 68\" preserveAspectRatio=\"xMidYMax meet\" focusable=\"false\">{scene}</svg></div></div><div class=\"av-village__surface\"><div class=\"av-village__content\">{}</div></div></div>",
             self.content_html
         )
     }
@@ -910,7 +919,8 @@ mod tests {
         assert!(pre.starts_with("<div class=\"av-village av-village--card av-village--pre\""));
         assert!(pre.contains("<div class=\"av-village__stage\" aria-hidden=\"true\">"));
         assert!(pre.contains("<svg class=\"av-village__ground\" viewBox=\"0 0 200 10\" preserveAspectRatio=\"none\" focusable=\"false\">"));
-        assert!(pre.contains("<svg class=\"av-village__scene\" viewBox=\"0 0 480 68\" preserveAspectRatio=\"xMidYMax meet\" focusable=\"false\">"));
+        assert!(pre.contains("<div class=\"av-village__viewport\"><svg class=\"av-village__scene\" viewBox=\"0 0 480 68\" preserveAspectRatio=\"xMidYMax meet\" focusable=\"false\">"));
+        assert!(!pre.contains("data-supply-dir"));
         assert_eq!(pre.matches("class=\"av-village__day ").count(), 25);
         assert_eq!(pre.matches("av-village__day--future").count(), 25);
         assert_eq!(pre.matches("class=\"av-village__part-base\"").count(), 25);
@@ -931,6 +941,7 @@ mod tests {
             .render();
         assert!(day9.contains("av-village--bare"));
         assert!(day9.contains("av-village--still"));
+        assert!(!day9.contains("data-supply-dir"));
         assert_eq!(day9.matches("av-village__day--done").count(), 8);
         assert_eq!(day9.matches("av-village__day--active").count(), 1);
         assert_eq!(day9.matches("av-village__day--future").count(), 16);
@@ -946,6 +957,16 @@ mod tests {
         let day5_done = SnowVillage::new("").date(12, 5).work_duration(0).render();
         assert!(day5_done.contains("av-village--day-done av-village--act-rest"));
         assert!(day5_done.contains("av-village__keeper-prop\"><g class=\"av-village__glow\""));
+
+        // Supply direction attribute: emitted only when active Building day has supply_x > actor_x
+        let day1_active = SnowVillage::new("").date(12, 1).elapsed(100).render();
+        assert!(!day1_active.contains("data-supply-dir"));
+
+        let day7_active = SnowVillage::new("").date(12, 7).elapsed(600).render();
+        assert!(day7_active.contains("data-supply-dir=\"right\""));
+
+        let day7_done = SnowVillage::new("").date(12, 7).work_duration(0).render();
+        assert!(!day7_done.contains("data-supply-dir"));
 
         // Day 10 arriving shows fox--arriving
         let day10 = SnowVillage::new("<p>Fox arrives</p>")

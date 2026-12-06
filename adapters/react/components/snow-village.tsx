@@ -356,11 +356,12 @@ export function villageRootStyle(
 
 function villageRootStyleObject(
   state: VillageState,
-  workDuration: number
+  workDuration: number,
+  delayCsOverride?: number
 ): React.CSSProperties {
   const isBuilding = state.season.kind === "building";
   const dur = isBuilding ? toU32(workDuration) : 0;
-  const delayCs = isBuilding ? state.delayCs : 0;
+  const delayCs = isBuilding ? (delayCsOverride ?? state.delayCs) : 0;
   return {
     "--av-village-duration": `${dur}s`,
     "--av-village-delay": `-${formatDelaySeconds(delayCs)}s`,
@@ -369,6 +370,24 @@ function villageRootStyleObject(
     "--av-village-actor-x": `${formatPctTenths(state.actorX)}%`,
     "--av-village-supply-x": `${formatPctTenths(state.supplyX)}%`,
   } as React.CSSProperties;
+}
+
+function restartBuildAnimations(root: HTMLDivElement | null): void {
+  if (!root) {
+    return;
+  }
+  const targets = root.querySelectorAll<SVGElement>(
+    ".av-village__day--active > *, .av-village__fox--arriving, .av-village__keeper-shuttle, .av-village__keeper-body"
+  );
+  targets.forEach((el) => {
+    el.style.animation = "none";
+  });
+  if (targets.length > 0) {
+    void root.getBoundingClientRect();
+  }
+  targets.forEach((el) => {
+    el.style.animation = "";
+  });
 }
 
 function dayStatus(day: number, state: VillageState): "done" | "active" | "future" {
@@ -1146,6 +1165,7 @@ export function SnowVillage({
   storageKey = "default",
 }: SnowVillageProps) {
   const dur = toU32(workDuration);
+  const isControlled = elapsed !== undefined || progress !== undefined;
   const canPersist =
     persist &&
     date === undefined &&
@@ -1156,11 +1176,26 @@ export function SnowVillage({
   // SSR-safe initial state: never read localStorage, matchMedia, or document.visibilityState during render.
   const [todayIso, setTodayIso] = React.useState<string>(() => localTodayIso());
   const [liveElapsed, setLiveElapsed] = React.useState<number>(0);
+  const [animAnchorElapsed, setAnimAnchorElapsed] = React.useState<number>(0);
+  const [animClockGeneration, setAnimClockGeneration] =
+    React.useState<number>(0);
   const [reducedMotion, setReducedMotion] = React.useState<boolean>(false);
   const [isVisible, setIsVisible] = React.useState<boolean>(true);
 
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
   const latestElapsedRef = React.useRef<number>(0);
   const hydratedKeyRef = React.useRef<string | null>(null);
+  const prevClockPropsRef = React.useRef<{
+    date: string | undefined;
+    dur: number;
+    elapsed: number | undefined;
+    progress: number | undefined;
+  }>({
+    date,
+    dur,
+    elapsed,
+    progress,
+  });
 
   // Sync reduced-motion media query and document visibility inside useEffect.
   React.useEffect(() => {
@@ -1182,6 +1217,36 @@ export function SnowVillage({
     return undefined;
   }, []);
 
+  // Handle explicit clock/date prop changes while mounted and restart build animations.
+  React.useEffect(() => {
+    const prev = prevClockPropsRef.current;
+    const dateChanged = prev.date !== date;
+    const durChanged = prev.dur !== dur;
+    const elapsedChanged = prev.elapsed !== elapsed;
+    const progressChanged = prev.progress !== progress;
+
+    if (!dateChanged && !durChanged && !elapsedChanged && !progressChanged) {
+      return;
+    }
+
+    prevClockPropsRef.current = { date, dur, elapsed, progress };
+
+    if (!isControlled) {
+      if (dateChanged && !canPersist) {
+        latestElapsedRef.current = 0;
+        setLiveElapsed(0);
+        setAnimAnchorElapsed(0);
+      } else if (durChanged && !canPersist) {
+        const clamped = Math.min(latestElapsedRef.current, dur);
+        latestElapsedRef.current = clamped;
+        setLiveElapsed(clamped);
+        setAnimAnchorElapsed(clamped);
+      }
+    }
+
+    setAnimClockGeneration((g) => g + 1);
+  }, [canPersist, date, dur, elapsed, isControlled, progress]);
+
   // Sync local calendar date and hydrate persisted elapsed progress on mount / key change.
   React.useEffect(() => {
     const currentToday = localTodayIso();
@@ -1196,6 +1261,10 @@ export function SnowVillage({
     latestElapsedRef.current = restored;
     hydratedKeyRef.current = fullStorageKey;
     setLiveElapsed(restored);
+    setAnimAnchorElapsed(restored);
+    if (restored > 0) {
+      setAnimClockGeneration((g) => g + 1);
+    }
   }, [canPersist, fullStorageKey, dur]);
 
   const effectiveDate = date !== undefined ? date : todayIso;
@@ -1207,8 +1276,10 @@ export function SnowVillage({
     [effectiveDate, dur, resolvedElapsed, progress]
   );
 
-  latestElapsedRef.current =
-    elapsed !== undefined ? toU32(elapsed) : Math.min(liveElapsed, dur);
+  React.useEffect(() => {
+    latestElapsedRef.current =
+      elapsed !== undefined ? toU32(elapsed) : Math.min(liveElapsed, dur);
+  }, [dur, elapsed, liveElapsed]);
 
   // 1s visibility-aware ticker and 5s + lifecycle persistence flush.
   React.useEffect(() => {
@@ -1219,6 +1290,7 @@ export function SnowVillage({
     const flush = () => {
       if (
         canPersist &&
+        dur > 0 &&
         isBuilding &&
         hydratedKeyRef.current === fullStorageKey
       ) {
@@ -1238,13 +1310,21 @@ export function SnowVillage({
       setIsVisible(visible);
       if (!visible) {
         flush();
-      } else if (date === undefined) {
-        const nowIso = localTodayIso();
-        if (nowIso !== todayIso) {
-          setTodayIso(nowIso);
-          latestElapsedRef.current = 0;
-          setLiveElapsed(0);
+      } else {
+        let resumedElapsed = Math.min(latestElapsedRef.current, dur);
+        if (date === undefined) {
+          const nowIso = localTodayIso();
+          if (nowIso !== todayIso) {
+            setTodayIso(nowIso);
+            resumedElapsed = 0;
+            latestElapsedRef.current = 0;
+            setLiveElapsed(0);
+          }
         }
+        if (!isControlled) {
+          setAnimAnchorElapsed(resumedElapsed);
+        }
+        setAnimClockGeneration((g) => g + 1);
       }
     };
 
@@ -1306,6 +1386,7 @@ export function SnowVillage({
     dur,
     elapsed,
     fullStorageKey,
+    isControlled,
     isVisible,
     reducedMotion,
     state.isDayComplete,
@@ -1315,13 +1396,33 @@ export function SnowVillage({
     todayIso,
   ]);
 
+  // Restart CSS build animations cleanly when animation clock generation advances.
+  React.useEffect(() => {
+    if (animClockGeneration === 0) {
+      return;
+    }
+    restartBuildAnimations(rootRef.current);
+  }, [animClockGeneration]);
+
   const rootClass = villageRootClass(surface, state, still);
-  const rootStyle = villageRootStyleObject(state, dur);
+  const anchorDelayCs = isControlled
+    ? undefined
+    : Math.min(toU32(animAnchorElapsed), dur) * 100;
+  const rootStyle = villageRootStyleObject(state, dur, anchorDelayCs);
+  const isBuildingActive =
+    state.season.kind === "building" && !state.isDayComplete;
   const foxVisible = showsFox(state);
   const foxArriving = state.activeDay === 10 && !state.isDayComplete;
 
   return (
-    <div className={rootClass} style={rootStyle}>
+    <div
+      ref={rootRef}
+      className={rootClass}
+      data-supply-dir={
+        isBuildingActive && state.supplyX > state.actorX ? "right" : undefined
+      }
+      style={rootStyle}
+    >
       <div className="av-village__stage" aria-hidden="true">
         <svg
           className="av-village__ground"
@@ -1331,12 +1432,13 @@ export function SnowVillage({
         >
           <path d={VILLAGE_CAP_PATH} />
         </svg>
-        <svg
-          className="av-village__scene"
-          viewBox="0 0 480 68"
-          preserveAspectRatio="xMidYMax meet"
-          focusable="false"
-        >
+        <div className="av-village__viewport">
+          <svg
+            className="av-village__scene"
+            viewBox="0 0 480 68"
+            preserveAspectRatio="xMidYMax meet"
+            focusable="false"
+          >
           <path
             className="av-village__horizon"
             d="M0 68V62.5Q40 60.5 80 62Q130 63.5 180 61.5Q240 60 300 62Q360 63.5 420 61.5Q455 60.5 480 62V68Z"
@@ -1454,7 +1556,8 @@ export function SnowVillage({
               </g>
             </g>
           )}
-        </svg>
+          </svg>
+        </div>
       </div>
       <div className="av-village__surface">
         <div className="av-village__content">{children}</div>

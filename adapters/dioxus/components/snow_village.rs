@@ -7,7 +7,10 @@ use dioxus::prelude::*;
 use std::cell::RefCell;
 use std::fmt::Write as _;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+static NEXT_VILLAGE_ID: AtomicU64 = AtomicU64::new(1);
 
 /// Snow ground ridge drawn in a `0 0 200 10` viewBox (stretched to surface width).
 pub const VILLAGE_CAP_PATH: &str = "M0 10V7.6Q5 7 9 7.4Q14 4.2 20 7.2Q30 7.8 38 7.1Q44 3.6 52 6.9Q60 7.6 70 7.3Q76 5.4 82 7.2Q94 7.9 104 7.2Q111 2.8 120 6.8Q128 7.7 138 7.3Q143 5.2 149 7.1Q160 7.8 170 7.2Q177 4 186 7Q193 7.6 200 7.6V10Z";
@@ -433,6 +436,7 @@ fn json_escape_string(input: &str) -> String {
 }
 
 fn build_client_eval_script(
+    instance_id: &str,
     full_storage_key: &str,
     pinned_date: Option<&str>,
     work_duration: u32,
@@ -441,7 +445,9 @@ fn build_client_eval_script(
     can_persist: bool,
     is_controlled: bool,
     still: bool,
+    seek_changed: bool,
 ) -> String {
+    let instance_id_js = json_escape_string(instance_id);
     let key_js = json_escape_string(full_storage_key);
     let date_js = match pinned_date {
         Some(d) => json_escape_string(d),
@@ -451,9 +457,11 @@ fn build_client_eval_script(
     let persist_js = if can_persist { "true" } else { "false" };
     let controlled_js = if is_controlled { "true" } else { "false" };
     let still_js = if still { "true" } else { "false" };
+    let seek_changed_js = if seek_changed { "true" } else { "false" };
 
     format!(
         r#"(async function() {{
+  const instanceId = {instance_id_js};
   const storageKey = {key_js};
   const pinnedDate = {date_js};
   const workDuration = {work_duration};
@@ -461,7 +469,32 @@ fn build_client_eval_script(
   const canPersist = {persist_js};
   const isControlled = {controlled_js};
   const still = {still_js};
+  const seekChanged = {seek_changed_js};
   let currentElapsed = Math.min(workDuration, {seed_elapsed});
+
+  const restartAnimations = () => {{
+    if (typeof document === "undefined") return;
+    const roots = document.querySelectorAll("[data-av-village-id]");
+    let root = null;
+    for (const cand of roots) {{
+      if (cand.getAttribute("data-av-village-id") === instanceId) {{
+        root = cand;
+        break;
+      }}
+    }}
+    if (!root) return;
+    const targets = root.querySelectorAll(
+      ".av-village__day--active > *, .av-village__fox--arriving, .av-village__keeper-shuttle, .av-village__keeper-body"
+    );
+    if (!targets.length) return;
+    for (const el of targets) {{
+      el.style.animation = "none";
+    }}
+    void root.getBoundingClientRect();
+    for (const el of targets) {{
+      el.style.animation = "";
+    }}
+  }};
 
   const localTodayIso = () => {{
     const now = new Date();
@@ -503,6 +536,7 @@ fn build_client_eval_script(
   }};
 
   const writeStored = (todayIso, val) => {{
+    if (workDuration <= 0) return;
     try {{
       if (typeof window === "undefined" || !window.localStorage) return;
       window.localStorage.setItem(storageKey, JSON.stringify({{
@@ -523,14 +557,15 @@ fn build_client_eval_script(
     currentElapsed = readStored(todayIso);
   }}
 
-  const emitState = () => {{
-    dioxus.send([todayIso, reducedMotion, currentElapsed]);
+  const emitState = (syncAnim) => {{
+    dioxus.send([todayIso, reducedMotion, currentElapsed, Boolean(syncAnim)]);
   }};
 
-  emitState();
+  const initialSyncAnim = seekChanged || (canPersist && hydrateStorage && currentElapsed > 0);
+  emitState(initialSyncAnim);
 
   const flush = () => {{
-    if (canPersist && isBuilding) {{
+    if (canPersist && isBuilding && workDuration > 0) {{
       writeStored(todayIso, currentElapsed);
     }}
   }};
@@ -549,8 +584,8 @@ fn build_client_eval_script(
           return;
         }}
         currentElapsed = Math.min(workDuration, currentElapsed + 1);
-        emitState();
-        if (canPersist && isBuilding && (currentElapsed % 5 === 0 || currentElapsed === workDuration)) {{
+        emitState(false);
+        if (canPersist && isBuilding && workDuration > 0 && (currentElapsed % 5 === 0 || currentElapsed === workDuration)) {{
           writeStored(todayIso, currentElapsed);
         }}
         if (currentElapsed >= workDuration) {{
@@ -569,14 +604,16 @@ fn build_client_eval_script(
     visible = document.visibilityState === "visible";
     if (!visible) {{
       flush();
-    }} else if (pinnedDate === null) {{
-      const nowIso = localTodayIso();
-      if (nowIso !== todayIso) {{
-        todayIso = nowIso;
-        currentElapsed = 0;
-        isBuilding = isBuildingDate(todayIso);
-        emitState();
+    }} else {{
+      if (pinnedDate === null) {{
+        const nowIso = localTodayIso();
+        if (nowIso !== todayIso) {{
+          todayIso = nowIso;
+          currentElapsed = 0;
+          isBuilding = isBuildingDate(todayIso);
+        }}
       }}
+      emitState(true);
     }}
     syncTicker();
   }};
@@ -590,7 +627,7 @@ fn build_client_eval_script(
     : null;
   const onMotionChange = (ev) => {{
     reducedMotion = Boolean(ev.matches);
-    emitState();
+    emitState(false);
     syncTicker();
   }};
 
@@ -607,7 +644,15 @@ fn build_client_eval_script(
   syncTicker();
 
   try {{
-    await dioxus.recv();
+    while (true) {{
+      const cmd = await dioxus.recv();
+      if (cmd === "stop" || cmd === undefined || cmd === null) {{
+        break;
+      }}
+      if (cmd === "restart") {{
+        restartAnimations();
+      }}
+    }}
   }} catch (_err) {{}}
 
   flush();
@@ -1250,14 +1295,23 @@ pub fn SnowVillage(
 ) -> Element {
     let mut client_today = use_signal(|| None::<String>);
     let mut live_elapsed = use_signal(|| 0u32);
+    let mut anim_elapsed = use_signal(|| 0u32);
+    let mut anim_restart_nonce = use_signal(|| 0u64);
     let mut _reduced_motion = use_signal(|| false);
 
+    let instance_id = use_hook(|| NEXT_VILLAGE_ID.fetch_add(1, Ordering::Relaxed).to_string());
     let hydrated_key = use_hook(|| Rc::new(RefCell::new(None::<String>)));
     let active_session = use_hook(|| Rc::new(RefCell::new(None::<ActiveSession>)));
+    let prev_seek_props = use_hook(|| {
+        Rc::new(RefCell::new(None::<(Option<String>, u32, Option<u32>, Option<u32>)>))
+    });
 
+    let instance_id_for_effect = instance_id.clone();
     let hydrated_for_effect = hydrated_key.clone();
     let session_for_effect = active_session.clone();
+    let session_for_restart = active_session.clone();
     let session_for_drop = active_session.clone();
+    let prev_seek_props_for_effect = prev_seek_props.clone();
 
     use_drop(move || {
         if let Some(prev) = session_for_drop.borrow_mut().take() {
@@ -1274,28 +1328,53 @@ pub fn SnowVillage(
                 (prev.cancel_task)();
             }
 
+            let progress_key = progress_val.filter(|p| p.is_finite()).map(f32::to_bits);
+            let current_seek_props = (date_val.clone(), dur_val, elapsed_val, progress_key);
+            let (date_changed, seek_changed) = {
+                let mut prev = prev_seek_props_for_effect.borrow_mut();
+                let res = match prev.as_ref() {
+                    Some(old) => (old.0 != current_seek_props.0, *old != current_seek_props),
+                    None => (false, false),
+                };
+                *prev = Some(current_seek_props);
+                res
+            };
+
             let can_persist = persist_val
                 && date_val.is_none()
                 && elapsed_val.is_none()
                 && progress_val.is_none();
             let is_controlled =
                 elapsed_val.is_some() || progress_val.is_some_and(|p| p.is_finite());
+
+            if date_changed && !is_controlled {
+                if *live_elapsed.peek() != 0 {
+                    live_elapsed.set(0);
+                }
+                if *anim_elapsed.peek() != 0 {
+                    anim_elapsed.set(0);
+                }
+            }
+
             let full_key = format!("anvil:snow-village:v1:{key_val}");
 
-            let hydrate_storage = if can_persist {
+            let hydrate_storage = if can_persist && dur_val > 0 {
                 hydrated_for_effect.borrow().as_deref() != Some(full_key.as_str())
             } else {
-                *hydrated_for_effect.borrow_mut() = None;
+                if !can_persist {
+                    *hydrated_for_effect.borrow_mut() = None;
+                }
                 false
             };
 
-            let seed_elapsed = if hydrate_storage {
+            let seed_elapsed = if hydrate_storage || (date_changed && !is_controlled) {
                 0
             } else {
                 (*live_elapsed.peek()).min(dur_val)
             };
 
             let script = build_client_eval_script(
+                &instance_id_for_effect,
                 &full_key,
                 date_val.as_deref(),
                 dur_val,
@@ -1304,6 +1383,7 @@ pub fn SnowVillage(
                 can_persist,
                 is_controlled,
                 still_val,
+                seek_changed,
             );
 
             let mut eval = document::eval(&script);
@@ -1311,8 +1391,8 @@ pub fn SnowVillage(
             let full_key_inner = full_key.clone();
 
             let task = spawn(async move {
-                while let Ok((today, rm, el)) = eval.recv::<(String, bool, u32)>().await {
-                    if can_persist {
+                while let Ok((today, rm, el, sync_anim)) = eval.recv::<(String, bool, u32, bool)>().await {
+                    if can_persist && dur_val > 0 {
                         *hydrated_inner.borrow_mut() = Some(full_key_inner.clone());
                     }
                     if client_today.peek().as_deref() != Some(today.as_str()) {
@@ -1325,6 +1405,13 @@ pub fn SnowVillage(
                     if *live_elapsed.peek() != clamped_el {
                         live_elapsed.set(clamped_el);
                     }
+                    if sync_anim {
+                        if *anim_elapsed.peek() != clamped_el {
+                            anim_elapsed.set(clamped_el);
+                        }
+                        let next_nonce = (*anim_restart_nonce.peek()).wrapping_add(1);
+                        anim_restart_nonce.set(next_nonce);
+                    }
                 }
             });
 
@@ -1335,12 +1422,38 @@ pub fn SnowVillage(
         },
     ));
 
+    use_effect(move || {
+        let nonce = anim_restart_nonce();
+        if nonce > 0 {
+            if let Some(session) = session_for_restart.borrow().as_ref() {
+                let _ = session.eval.send("restart");
+            }
+        }
+    });
+
     let client_today_snapshot = client_today.read().clone();
     let effective_date = date.as_deref().or(client_today_snapshot.as_deref());
     let resolved_elapsed = elapsed.unwrap_or_else(|| *live_elapsed.read());
     let state = village_season_state(effective_date, work_duration, resolved_elapsed, progress);
     let root_cls = village_root_class(surface, &state, still);
-    let root_style = village_root_style(&state, work_duration);
+    let is_controlled = elapsed.is_some() || progress.is_some_and(|p| p.is_finite());
+    let style_state = if is_controlled {
+        state.clone()
+    } else {
+        let anim_el = (*anim_elapsed.read()).min(work_duration);
+        VillageState {
+            delay_cs: (anim_el as u64) * 100,
+            ..state.clone()
+        }
+    };
+    let root_style = village_root_style(&style_state, work_duration);
+    let is_building_active =
+        matches!(state.season, VillageSeason::Building(_)) && !state.is_day_complete;
+    let supply_dir = if is_building_active && state.supply_x > state.actor_x {
+        Some("right")
+    } else {
+        None
+    };
     let fox_visible = shows_fox(&state);
     let fox_class = if state.active_day == Some(10) && !state.is_day_complete {
         "av-village__fox av-village__fox--arriving"
@@ -1349,7 +1462,11 @@ pub fn SnowVillage(
     };
 
     rsx! {
-        div { class: "{root_cls}", style: "{root_style}",
+        div {
+            class: "{root_cls}",
+            "data-supply-dir": supply_dir,
+            "data-av-village-id": "{instance_id}",
+            style: "{root_style}",
             div { class: "av-village__stage", "aria-hidden": "true",
                 svg {
                     class: "av-village__ground",
@@ -1358,11 +1475,12 @@ pub fn SnowVillage(
                     "focusable": "false",
                     path { d: VILLAGE_CAP_PATH }
                 }
-                svg {
-                    class: "av-village__scene",
-                    view_box: "0 0 480 68",
-                    preserve_aspect_ratio: "xMidYMax meet",
-                    "focusable": "false",
+                div { class: "av-village__viewport",
+                    svg {
+                        class: "av-village__scene",
+                        view_box: "0 0 480 68",
+                        preserve_aspect_ratio: "xMidYMax meet",
+                        "focusable": "false",
                     path {
                         class: "av-village__horizon",
                         d: "M0 68V62.5Q40 60.5 80 62Q130 63.5 180 61.5Q240 60 300 62Q360 63.5 420 61.5Q455 60.5 480 62V68Z",
@@ -1413,6 +1531,7 @@ pub fn SnowVillage(
                         }
                     }
                 }
+                }
             }
             div { class: "av-village__surface",
                 div { class: "av-village__content", {children} }
@@ -1459,6 +1578,7 @@ mod tests {
     #[test]
     fn client_eval_script_json_escapes_storage_key() {
         let script = build_client_eval_script(
+            "42",
             "anvil:snow-village:v1:bad\"; alert(1); //\n</script>",
             None,
             1200,
@@ -1467,18 +1587,27 @@ mod tests {
             true,
             false,
             false,
+            false,
         );
+        assert!(script.contains(r#"const instanceId = "42";"#));
         assert!(script.contains(
             r#"const storageKey = "anvil:snow-village:v1:bad\"; alert(1); //\n\u003c/script\u003e";"#
         ));
+        assert!(script.contains("if (workDuration <= 0) return;"));
+        assert!(script.contains("if (canPersist && isBuilding && workDuration > 0)"));
+        assert!(script.contains("emitState(false);"));
+        assert!(script.contains("emitState(true);"));
+        assert!(script.contains(".av-village__day--active > *, .av-village__fox--arriving, .av-village__keeper-shuttle, .av-village__keeper-body"));
     }
 
     #[test]
     fn snow_village_renders_and_updates_props_in_dioxus_virtual_dom() {
+        use dioxus::core::{AttributeValue, ScopeId, TemplateNode};
+
         let _: fn(SnowVillageProps) -> Element = SnowVillage;
 
         fn harness() -> Element {
-            let mut date = use_signal(|| Some("2026-11-30".to_string()));
+            let mut date = use_signal(|| Some("2026-12-10".to_string()));
             let mut still = use_signal(|| false);
             let mut persist = use_signal(|| true);
             rsx! {
@@ -1486,7 +1615,7 @@ mod tests {
                     surface: VillageSurface::Card,
                     date: date(),
                     work_duration: 1200,
-                    elapsed: None,
+                    elapsed: Some(300),
                     progress: None,
                     still: still(),
                     persist: persist(),
@@ -1508,7 +1637,109 @@ mod tests {
         dom.rebuild_in_place();
         assert!(!dom.base_scope().root_node().template.roots.is_empty());
 
+        fn find_village_scope(dom: &VirtualDom) -> &dioxus::core::ScopeState {
+            (1..32)
+                .filter_map(|id| dom.get_scope(ScopeId(id)))
+                .find(|scope| {
+                    scope
+                        .root_node()
+                        .dynamic_attrs
+                        .iter()
+                        .flatten()
+                        .any(|attr| attr.name == "data-av-village-id")
+                })
+                .expect("mounted SnowVillage scope")
+        }
+
+        let village_scope = find_village_scope(&dom);
+        let village_root = village_scope.root_node();
+
+        // Assert .av-village__stage contains .av-village__ground and .av-village__viewport wrapping .av-village__scene
+        let stage = match &village_root.template.roots[0] {
+            TemplateNode::Element { children, .. } => &children[0],
+            other => panic!("expected root element, got {other:?}"),
+        };
+        let (ground_cls, viewport_cls, scene_cls) = match stage {
+            TemplateNode::Element { children, .. } => {
+                assert_eq!(children.len(), 2, "stage must contain ground and viewport");
+                let g_cls = match &children[0] {
+                    TemplateNode::Element { tag, attrs, .. } => {
+                        assert_eq!(*tag, "svg");
+                        attrs.iter().find_map(|a| match a {
+                            dioxus::core::TemplateAttribute::Static { name: "class", value, .. } => Some(*value),
+                            _ => None,
+                        })
+                    }
+                    _ => None,
+                };
+                let (v_cls, s_cls) = match &children[1] {
+                    TemplateNode::Element { tag, attrs, children: vp_children, .. } => {
+                        assert_eq!(*tag, "div");
+                        let v_cls = attrs.iter().find_map(|a| match a {
+                            dioxus::core::TemplateAttribute::Static { name: "class", value, .. } => Some(*value),
+                            _ => None,
+                        });
+                        assert_eq!(vp_children.len(), 1, "viewport must wrap scene");
+                        let s_cls = match &vp_children[0] {
+                            TemplateNode::Element { tag, attrs, .. } => {
+                                assert_eq!(*tag, "svg");
+                                attrs.iter().find_map(|a| match a {
+                                    dioxus::core::TemplateAttribute::Static { name: "class", value, .. } => Some(*value),
+                                    _ => None,
+                                })
+                            }
+                            _ => None,
+                        };
+                        (v_cls, s_cls)
+                    }
+                    _ => (None, None),
+                };
+                (g_cls, v_cls, s_cls)
+            }
+            other => panic!("expected stage element, got {other:?}"),
+        };
+        assert_eq!(ground_cls, Some("av-village__ground"));
+        assert_eq!(viewport_cls, Some("av-village__viewport"));
+        assert_eq!(scene_cls, Some("av-village__scene"));
+
+        // Assert Dec 10 active (actor_x=190, supply_x=224 -> supply_x > actor_x) emits data-supply-dir="right"
+        let has_supply_right = village_root.dynamic_attrs.iter().flatten().any(|attr| {
+            attr.name == "data-supply-dir"
+                && matches!(&attr.value, AttributeValue::Text(v) if v == "right")
+        });
+        assert!(has_supply_right, "expected data-supply-dir=\"right\" on Dec 10 active");
+
+        let has_instance_id = village_root.dynamic_attrs.iter().flatten().any(|attr| {
+            attr.name == "data-av-village-id"
+                && matches!(&attr.value, AttributeValue::Text(v) if !v.is_empty())
+        });
+        assert!(has_instance_id, "expected non-empty data-av-village-id");
+
+        // Assert Dec 11 active (actor_x=260, supply_x=220 -> supply_x < actor_x) omits data-supply-dir
         fn bare_winter_harness() -> Element {
+            rsx! {
+                SnowVillage {
+                    surface: VillageSurface::Bare,
+                    date: Some("2026-12-11".to_string()),
+                    work_duration: 1200,
+                    progress: Some(0.5),
+                    still: true,
+                    persist: false,
+                    p { "Complete" }
+                }
+            }
+        }
+
+        let mut dom2 = VirtualDom::new(bare_winter_harness);
+        dom2.rebuild_in_place();
+        assert!(!dom2.base_scope().root_node().template.roots.is_empty());
+        let root2 = find_village_scope(&dom2).root_node();
+        let has_supply_attr2 = root2.dynamic_attrs.iter().flatten().any(|attr| {
+            attr.name == "data-supply-dir" && !matches!(attr.value, AttributeValue::None)
+        });
+        assert!(!has_supply_attr2, "expected no data-supply-dir when supply_x <= actor_x");
+
+        fn zero_duration_winter_harness() -> Element {
             rsx! {
                 SnowVillage {
                     surface: VillageSurface::Bare,
@@ -1522,8 +1753,8 @@ mod tests {
             }
         }
 
-        let mut dom2 = VirtualDom::new(bare_winter_harness);
-        dom2.rebuild_in_place();
-        assert!(!dom2.base_scope().root_node().template.roots.is_empty());
+        let mut dom3 = VirtualDom::new(zero_duration_winter_harness);
+        dom3.rebuild_in_place();
+        assert!(!dom3.base_scope().root_node().template.roots.is_empty());
     }
 }

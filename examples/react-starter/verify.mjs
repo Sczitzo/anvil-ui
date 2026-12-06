@@ -263,7 +263,11 @@ assert.equal(
 );
 
 const reactShim = {
-  createElement: () => null,
+  createElement: (type, props, ...children) => ({
+    type,
+    props: props ?? {},
+    children: children.flat(Infinity).filter((c) => c !== null && c !== undefined && typeof c !== "boolean"),
+  }),
   Fragment: Symbol("Fragment"),
   useState: (init) => [typeof init === "function" ? init() : init, () => {}],
   useEffect: () => {},
@@ -282,6 +286,7 @@ vm.runInNewContext(transpiledVillage.outputText, {
 });
 
 const {
+  SnowVillage,
   VILLAGE_MILESTONES,
   parseIsoDate,
   villageSeasonState,
@@ -429,6 +434,140 @@ assert.equal(
   "--av-village-duration:0s;--av-village-delay:-0s;--av-village-focus-x:25.8%;--av-village-progress:100%;--av-village-actor-x:25.8%;--av-village-supply-x:25.8%"
 );
 
+// 6. Gate 2 regression assertions: SnowVillage viewport mask placement, keeper-body-right keyframes,
+//    and React/Dioxus av-village__viewport + data-supply-dir rendering.
+function extractAtRuleBlocks(css, headerRegex) {
+  const blocks = [];
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  let match;
+  while ((match = headerRegex.exec(stripped)) !== null) {
+    const openIdx = stripped.indexOf("{", match.index);
+    if (openIdx === -1) continue;
+    let depth = 1;
+    let idx = openIdx + 1;
+    while (idx < stripped.length && depth > 0) {
+      if (stripped[idx] === "{") depth++;
+      else if (stripped[idx] === "}") depth--;
+      idx++;
+    }
+    if (depth === 0) {
+      blocks.push(stripped.slice(openIdx + 1, idx - 1));
+    }
+  }
+  return blocks;
+}
+
+function extractCssRuleBodies(cssSlice, selectorPattern) {
+  const bodies = [];
+  const ruleRegex = new RegExp(`${selectorPattern}\\s*\\{`, "g");
+  let match;
+  while ((match = ruleRegex.exec(cssSlice)) !== null) {
+    const openIdx = cssSlice.indexOf("{", match.index);
+    if (openIdx === -1) continue;
+    let depth = 1;
+    let idx = openIdx + 1;
+    while (idx < cssSlice.length && depth > 0) {
+      if (cssSlice[idx] === "{") depth++;
+      else if (cssSlice[idx] === "}") depth--;
+      idx++;
+    }
+    if (depth === 0) {
+      bodies.push(cssSlice.slice(openIdx + 1, idx - 1));
+    }
+  }
+  return bodies;
+}
+
+assert.ok(
+  definedAvClasses.has("av-village__viewport") &&
+    extractCssRuleBodies(coreAnvilCss, "\\.av-village__viewport").length > 0,
+  "core/styles/anvil.css must define .av-village__viewport"
+);
+assert.ok(
+  /@keyframes\s+av-village-keeper-body-right\s*\{/.test(coreAnvilCss),
+  "core/styles/anvil.css must define @keyframes av-village-keeper-body-right"
+);
+
+const containerBlocks = extractAtRuleBlocks(coreAnvilCss, /@container\b[^{]*\{/g);
+assert.ok(containerBlocks.length > 0, "core/styles/anvil.css must define @container rules");
+
+const containerViewportBodies = containerBlocks.flatMap((block) =>
+  extractCssRuleBodies(block, "\\.av-village__viewport")
+);
+assert.ok(
+  containerViewportBodies.some((body) => /\bmask-image\s*:/.test(body)),
+  "core/styles/anvil.css must apply mask-image to .av-village__viewport inside @container"
+);
+
+const containerSceneBodies = containerBlocks.flatMap((block) =>
+  extractCssRuleBodies(block, "\\.av-village__scene")
+);
+assert.ok(
+  containerSceneBodies.length > 0,
+  "core/styles/anvil.css must define .av-village__scene inside @container"
+);
+for (const body of containerSceneBodies) {
+  assert.ok(
+    !/mask-image\s*:/.test(body),
+    "core/styles/anvil.css must NOT apply mask-image to .av-village__scene inside @container"
+  );
+}
+for (const body of extractCssRuleBodies(coreAnvilCss, "\\.av-village__scene")) {
+  assert.ok(
+    !/mask-image\s*:/.test(body),
+    "core/styles/anvil.css must NOT apply mask-image to .av-village__scene"
+  );
+}
+
+// Verify React SnowVillage renders .av-village__viewport wrapping .av-village__scene and data-supply-dir
+function findByClass(node, className) {
+  if (!node || typeof node !== "object") return null;
+  const cls = typeof node.props?.className === "string" ? node.props.className.split(/\s+/) : [];
+  if (cls.includes(className)) return node;
+  for (const child of node.children ?? []) {
+    const found = findByClass(child, className);
+    if (found) return found;
+  }
+  return null;
+}
+
+assert.ok(
+  villageSource.includes("av-village__viewport") && villageSource.includes("data-supply-dir"),
+  "adapters/react/components/snow-village.tsx must render av-village__viewport and data-supply-dir"
+);
+const reactDec10 = SnowVillage({ date: "2026-12-10", elapsed: 300, children: "Winter" });
+assert.equal(
+  reactDec10.props["data-supply-dir"],
+  "right",
+  "React SnowVillage on Dec 10 active must render data-supply-dir=\"right\""
+);
+const reactDec11 = SnowVillage({ date: "2026-12-11", elapsed: 300, children: "Winter" });
+assert.equal(
+  reactDec11.props["data-supply-dir"],
+  undefined,
+  "React SnowVillage on Dec 11 active (supplyX < actorX) must omit data-supply-dir"
+);
+const reactStage = findByClass(reactDec10, "av-village__stage");
+assert.ok(reactStage, "React SnowVillage must render .av-village__stage");
+const reactViewport = findByClass(reactStage, "av-village__viewport");
+assert.ok(reactViewport, "React SnowVillage must render .av-village__viewport inside stage");
+assert.ok(
+  findByClass(reactViewport, "av-village__scene"),
+  "React SnowVillage .av-village__viewport must wrap .av-village__scene"
+);
+
+// Verify Dioxus SnowVillage renders av-village__viewport and data-supply-dir
+const dioxusVillagePath = path.join(repoRoot, "adapters", "dioxus", "components", "snow_village.rs");
+const dioxusVillageSource = fs.readFileSync(dioxusVillagePath, "utf8");
+assert.ok(
+  dioxusVillageSource.includes("av-village__viewport"),
+  "adapters/dioxus/components/snow_village.rs must render av-village__viewport"
+);
+assert.ok(
+  dioxusVillageSource.includes("data-supply-dir"),
+  "adapters/dioxus/components/snow_village.rs must render data-supply-dir"
+);
+
 console.log(
-  `OK: react-starter verified ${parityTargets.length} byte-identical files, ${componentFilesForCssParity.length} adapter components against ${definedAvClasses.size} .av-* CSS classes (0 .sr-*), 3 theme presets (forge/vellum/obsidian), and SnowVillage TS golden parity.`
+  `OK: react-starter verified ${parityTargets.length} byte-identical files, ${componentFilesForCssParity.length} adapter components against ${definedAvClasses.size} .av-* CSS classes (0 .sr-*), 3 theme presets (forge/vellum/obsidian), SnowVillage TS golden parity, and Gate 2 SnowVillage regressions.`
 );

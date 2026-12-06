@@ -2573,10 +2573,10 @@ assert t.primary == "${primary}"`,
     return rem === 0 ? String(whole) : `${whole}.${String(rem).padStart(2, "0")}`;
   }
 
-  function villageRootStyleVars(state, workDuration = VILLAGE_DEFAULT_DURATION) {
+  function villageRootStyleVars(state, workDuration = VILLAGE_DEFAULT_DURATION, delayCsOverride) {
     const isBuilding = state.season.kind === "building";
     const dur = isBuilding ? villageToU32(workDuration) : 0;
-    const delayCs = isBuilding ? state.delayCs : 0;
+    const delayCs = isBuilding ? (delayCsOverride !== undefined ? delayCsOverride : state.delayCs) : 0;
     return {
       "--av-village-duration": `${dur}s`,
       "--av-village-delay": `-${villageDelaySeconds(delayCs)}s`,
@@ -2882,7 +2882,11 @@ assert t.primary == "${primary}"`,
     keeperShuttle.appendChild(keeperBody);
     keeperGroup.appendChild(keeperShuttle);
 
-    stageEl.append(groundSvg, sceneSvg);
+    const viewportEl = document.createElement("div");
+    viewportEl.className = "av-village__viewport";
+    viewportEl.appendChild(sceneSvg);
+
+    stageEl.append(groundSvg, viewportEl);
 
     const surfaceEl = document.createElement("div");
     surfaceEl.className = "av-village__surface";
@@ -2911,13 +2915,39 @@ assert t.primary == "${primary}"`,
     };
   }
 
-  function updateVillageInstance(inst, state, workDuration, still) {
+  function restartVillageBuildAnimations(root) {
+    if (!root) return;
+    const targets = root.querySelectorAll(
+      ".av-village__day--active > *, .av-village__fox--arriving, .av-village__keeper-shuttle, .av-village__keeper-body"
+    );
+    targets.forEach((el) => {
+      el.style.animation = "none";
+    });
+    if (targets.length > 0) {
+      void root.getBoundingClientRect();
+    }
+    targets.forEach((el) => {
+      el.style.animation = "";
+    });
+  }
+
+  function updateVillageInstance(inst, state, workDuration, still, delayCsOverride) {
     const nextClass = villageRootClass(inst.surface, state, still);
     if (inst.rootEl.className !== nextClass) {
       inst.rootEl.className = nextClass;
     }
 
-    const vars = villageRootStyleVars(state, workDuration);
+    const isSupplyRight =
+      state.season.kind === "building" && !state.isDayComplete && state.supplyX > state.actorX;
+    if (isSupplyRight) {
+      if (inst.rootEl.getAttribute("data-supply-dir") !== "right") {
+        inst.rootEl.setAttribute("data-supply-dir", "right");
+      }
+    } else if (inst.rootEl.hasAttribute("data-supply-dir")) {
+      inst.rootEl.removeAttribute("data-supply-dir");
+    }
+
+    const vars = villageRootStyleVars(state, workDuration, delayCsOverride);
     for (const [prop, val] of Object.entries(vars)) {
       if (inst.rootEl.style.getPropertyValue(prop) !== val) {
         inst.rootEl.style.setProperty(prop, val);
@@ -3010,11 +3040,17 @@ assert t.primary == "${primary}"`,
     }
 
     const initialToday = localTodayIso();
+    const initialLiveElapsed = readStoredVillageElapsed(
+      VILLAGE_STORAGE_KEY,
+      initialToday,
+      VILLAGE_DEFAULT_DURATION
+    );
     const vm = {
       mode: "live", // "live" | "timemachine"
       todayIso: initialToday,
       workDuration: VILLAGE_DEFAULT_DURATION,
-      liveElapsed: readStoredVillageElapsed(VILLAGE_STORAGE_KEY, initialToday, VILLAGE_DEFAULT_DURATION),
+      liveElapsed: initialLiveElapsed,
+      animAnchorElapsed: initialLiveElapsed,
       tmStopIndex: defaultStopForDate(initialToday),
       tmElapsed: Math.floor(VILLAGE_DEFAULT_DURATION * 0.5),
       tmProgress: null,
@@ -3034,6 +3070,7 @@ assert t.primary == "${primary}"`,
           temp.innerHTML = frostMarkup(
             {
               weather: "snow",
+              surface: "bare",
               decor: ["aurora"],
               auroraColor: "green",
               still: vm.still,
@@ -3080,18 +3117,26 @@ assert t.primary == "${primary}"`,
     }
 
     function flushVillageStorage() {
-      if (vm.mode !== "live") return;
+      if (vm.mode !== "live" || vm.workDuration <= 0) return;
       const liveState = villageSeasonState(vm.todayIso, vm.workDuration, vm.liveElapsed, undefined);
       if (liveState.season.kind === "building") {
         writeStoredVillageElapsed(VILLAGE_STORAGE_KEY, vm.todayIso, vm.liveElapsed);
       }
     }
 
-    function renderSnowVillage() {
+    function renderSnowVillage(restartAnimations = false) {
       const { dateIso, shortDate, elapsed, progress } = currentVillageParams();
       const state = villageSeasonState(dateIso, vm.workDuration, elapsed, progress);
+      const anchorDelayCs = state.isPinned
+        ? undefined
+        : Math.min(villageToU32(vm.animAnchorElapsed), villageToU32(vm.workDuration)) * 100;
 
-      villageInstances.forEach((inst) => updateVillageInstance(inst, state, vm.workDuration, vm.still));
+      villageInstances.forEach((inst) => {
+        updateVillageInstance(inst, state, vm.workDuration, vm.still, anchorDelayCs);
+        if (restartAnimations) {
+          restartVillageBuildAnimations(inst.rootEl);
+        }
+      });
       if (vm.frostWrapEl) {
         vm.frostWrapEl.classList.toggle("av-frost--still", vm.still);
       }
@@ -3177,24 +3222,33 @@ assert t.primary == "${primary}"`,
 
     if (modeLiveBtn) {
       modeLiveBtn.addEventListener("click", () => {
+        const modeChanged = vm.mode !== "live";
         vm.mode = "live";
         const nowIso = localTodayIso();
-        if (nowIso !== vm.todayIso) {
+        const dateChanged = nowIso !== vm.todayIso;
+        if (dateChanged) {
           vm.todayIso = nowIso;
           vm.liveElapsed = readStoredVillageElapsed(VILLAGE_STORAGE_KEY, nowIso, vm.workDuration);
         }
-        renderSnowVillage();
+        const shouldReanchor = modeChanged || dateChanged;
+        if (shouldReanchor) {
+          vm.animAnchorElapsed = vm.liveElapsed;
+        }
+        renderSnowVillage(shouldReanchor);
         syncVillageTicker();
       });
     }
 
     if (modeTmBtn) {
       modeTmBtn.addEventListener("click", () => {
+        let modeChanged = false;
         if (vm.mode !== "timemachine") {
           flushVillageStorage();
           vm.mode = "timemachine";
+          vm.animAnchorElapsed = vm.tmElapsed;
+          modeChanged = true;
         }
-        renderSnowVillage();
+        renderSnowVillage(modeChanged);
         syncVillageTicker();
       });
     }
@@ -3205,10 +3259,12 @@ assert t.primary == "${primary}"`,
       vm.workDuration = nextDur;
       if (vm.mode === "live") {
         vm.liveElapsed = Math.min(nextDur, Math.round((vm.liveElapsed * nextDur) / oldDur));
+        vm.animAnchorElapsed = vm.liveElapsed;
       } else {
         vm.tmElapsed = Math.min(nextDur, Math.round((vm.tmElapsed * nextDur) / oldDur));
+        vm.animAnchorElapsed = vm.tmElapsed;
       }
-      renderSnowVillage();
+      renderSnowVillage(true);
       syncVillageTicker();
     }
 
@@ -3225,7 +3281,8 @@ assert t.primary == "${primary}"`,
         if (vm.tmProgress === null) {
           vm.tmElapsed = Math.floor(vm.workDuration * 0.5);
         }
-        renderSnowVillage();
+        vm.animAnchorElapsed = vm.tmElapsed;
+        renderSnowVillage(true);
         syncVillageTicker();
       });
     }
@@ -3239,7 +3296,8 @@ assert t.primary == "${primary}"`,
         const pct = Math.max(0, Math.min(100, Number(progressSlider.value) || 0));
         vm.tmProgress = pct / 100;
         vm.tmElapsed = Math.floor((pct * vm.workDuration) / 100);
-        renderSnowVillage();
+        vm.animAnchorElapsed = vm.tmElapsed;
+        renderSnowVillage(true);
         syncVillageTicker();
       });
     }
@@ -3249,12 +3307,14 @@ assert t.primary == "${primary}"`,
         vm.still = false;
         if (vm.mode === "live") {
           vm.liveElapsed = 0;
+          vm.animAnchorElapsed = 0;
           flushVillageStorage();
         } else {
           vm.tmProgress = null;
           vm.tmElapsed = 0;
+          vm.animAnchorElapsed = 0;
         }
-        renderSnowVillage();
+        renderSnowVillage(true);
         syncVillageTicker();
       });
     }
@@ -3271,12 +3331,15 @@ assert t.primary == "${primary}"`,
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
         vm.liveElapsed = 0;
-        writeStoredVillageElapsed(VILLAGE_STORAGE_KEY, vm.todayIso, 0);
+        if (vm.workDuration > 0) {
+          writeStoredVillageElapsed(VILLAGE_STORAGE_KEY, vm.todayIso, 0);
+        }
         if (vm.mode === "timemachine") {
           vm.tmProgress = null;
           vm.tmElapsed = 0;
         }
-        renderSnowVillage();
+        vm.animAnchorElapsed = 0;
+        renderSnowVillage(true);
         syncVillageTicker();
         showToast("info", "Village Reset", "Today's saved build progress was reset to 0%.");
       });
@@ -3300,7 +3363,13 @@ assert t.primary == "${primary}"`,
           vm.todayIso = nowIso;
           vm.liveElapsed = readStoredVillageElapsed(VILLAGE_STORAGE_KEY, nowIso, vm.workDuration);
         }
-        renderSnowVillage();
+        const { dateIso, elapsed, progress } = currentVillageParams();
+        const visState = villageSeasonState(dateIso, vm.workDuration, elapsed, progress);
+        const isActivelyBuilding = visState.season.kind === "building" && !visState.isDayComplete;
+        if (isActivelyBuilding) {
+          vm.animAnchorElapsed = elapsed;
+        }
+        renderSnowVillage(isActivelyBuilding);
       }
       syncVillageTicker();
     });
