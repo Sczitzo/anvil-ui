@@ -1,0 +1,98 @@
+# Frost Decorations — Design (Build 1 of 2)
+
+Status: draft for approval · Date: 2026-12-05 · Asset: `frost-surface` (extends commit `3879ada`)
+
+Build 2 (Snow Village scene) gets its own spec later. Nothing here depends on it,
+except that the snow-growth clock is designed so the village can reuse it.
+
+## Goal
+
+Turn `FrostSurface` from a prompt-bar effect into a winter decoration that can wrap
+**any element**, with snow that **builds up over time** and **nine combinable
+variants**. Existing usage (`<FrostSurface>` with no new props) must look and behave
+exactly as it does today.
+
+## Non-goals
+
+- No characters, scenes, or calendar logic (that is Build 2).
+- No saving progress in the browser. Apps that want to resume pass `elapsed` (below).
+- No new dependencies. No canvas, no JS animation loop: CSS + inline SVG only.
+
+## Public API (same names in React, Dioxus, Rust SSR)
+
+| Setting | Values | Default | Meaning |
+|---|---|---|---|
+| `flakes` | 0–80 | depends on `weather` | Number of flakes. Snow 28, blizzard 70, flurry 12, none 0. |
+| `seed` | integer | 1 | Same seed → same layout on server and client. |
+| `still` | bool | false | Freeze all motion (flakes, twinkle, aurora, growth shown complete). |
+| `weather` | `snow` · `blizzard` · `flurry` · `none` | `snow` | Pick one. Blizzard: fast, dense, strong sideways wind. Flurry: few, big, slow flakes. |
+| `decor` | list of: `lights` · `icicles` · `sparkle` · `candy-cane` · `garland` · `aurora` · `frosted-glass` | empty | Combine freely. |
+| `surface` | `card` · `bare` | `card` | `card` = today's bordered panel. `bare` = no background/border/shadow, so it decorates whatever you put inside (button, image, header). |
+| `grow` | seconds, 0 = off | 0 | Snow line starts as a thin dusting and thickens over this long. Icicles and frosted glass grow on the same clock. Showroom demo uses 1200 (20 min). |
+| `elapsed` | seconds | 0 | How much growth already happened (lets an app resume after reload). |
+
+Rust builder mirrors this: `.weather(Weather::Blizzard)`, `.decor(&[Decor::Lights, Decor::Icicles])`,
+`.surface(Surface::Bare)`, `.grow(1200)`, `.elapsed(300)`.
+
+Shape-wise, CSS custom properties stay the styling hook: `--av-frost-radius`,
+`--av-frost-sky-height`, `--av-frost-light-1/2/3` (bulb colours), so apps can retheme
+without new props.
+
+## How each variant works
+
+| Variant | Technique |
+|---|---|
+| Growing snow line | Cap SVG scales from 15% to 100% height (`transform-origin: bottom`) via a one-shot CSS animation of length `grow`, `animation-delay: -elapsed`. |
+| Blizzard / flurry | Modifier class sets `--av-frost-speed` and `--av-frost-wind` multipliers (and a size multiplier for flurry) used inside the existing fall keyframes. |
+| Festive lights | Inline SVG wire along the cap with 12 bulbs at fixed positions, cycling red / green / gold; staggered opacity twinkle. |
+| Icicles | 14 icicles hanging from the bottom edge; lengths and positions from the seeded generator; grow with the snow clock. |
+| Gold sparkle | Every 4th flake becomes a small gold four-point star with a twinkle. |
+| Candy cane | Thin red-and-white diagonal stripe band just under the snow cap. |
+| Pine garland | Inline SVG evergreen swag along the top edge with small round ornaments. |
+| Northern lights | Soft green/purple gradient layer behind the flakes, slowly drifting. |
+| Frosty glass | Frost pattern creeping in from all four corners; masked so the centre stays clear and content stays readable; grows with the snow clock. |
+
+All decoration layers are `aria-hidden`, `pointer-events: none`, and sit **behind**
+the content layer so text is never covered.
+
+## Accessibility and motion
+
+- `prefers-reduced-motion` and `still`: every animation stops; growth displays as
+  complete; flakes rest in place (existing behaviour kept).
+- Twinkle is a slow opacity change (no flashing faster than 3 per second, WCAG 2.3.1).
+- Colour of content is never changed; decorations only.
+
+## Determinism (one source of truth)
+
+The existing seeded generator (`frost_flakes`) stays byte-identical. A second
+generator `frost_icicles(count, seed)` uses the same LCG and gets its own golden test in
+Rust and a matching check in TS. Bulb and garland positions are fixed constants shared
+by all adapters.
+
+## Files touched
+
+Same set as the original asset: `frost.rs`, `frost-surface.tsx`, `frost_surface.rs`,
+`anvil.css` (frost section only), starter copies, `components.json` spec, showroom
+section, `App.tsx` demo, `CHANGELOG.md`. Item count stays 25 (same asset, new options).
+
+## Showroom
+
+The Frost section becomes a gallery:
+
+1. Controls: weather picker, a toggle chip per decoration, Pause snow, and a growth
+   toggle with "20 minutes" / "20 seconds (preview)".
+2. The same effect applied to four different elements: prompt card, a button, an image
+   tile, and a page header (`surface: bare`).
+
+## Testing / acceptance
+
+1. Rust golden tests for flakes (unchanged value) and icicles; prove the new one fails
+   on a wrong value first.
+2. Full existing checklist: token check, `node --check`, strict `tsc` ×2, starter build,
+   `verify.mjs` parity, `cargo test --workspace`, `anvil-cli check`, dioxus proof tests,
+   CLI `add` into temp folders.
+3. Browser QA (headless Chromium over CDP): each variant visible in light and dark mode;
+   combination of all decorations; reduced motion freezes everything with growth
+   complete; `grow` starts thin and is thicker after a few seconds at preview speed;
+   no horizontal overflow at 390 px; default `<FrostSurface>` screenshot matches today.
+4. Independent read-only review; fix material findings; commit.
