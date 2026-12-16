@@ -311,7 +311,7 @@ pub fn BarChart(
             svg {
                 class: "av-chart__svg",
                 view_box: "0 0 520 240",
-                role: "img",
+                role: "group",
                 "aria-label": "{title}",
                 title { "{title}" }
                 desc { "{desc_text}" }
@@ -462,7 +462,7 @@ pub fn LineChart(
             svg {
                 class: "av-chart__svg",
                 view_box: "0 0 520 240",
-                role: "img",
+                role: "group",
                 "aria-label": "{title}",
                 title { "{title}" }
                 desc { "{desc_text}" }
@@ -631,7 +631,7 @@ pub fn DonutChart(
                 svg {
                     class: "av-chart__svg av-chart__svg--donut",
                     view_box: "0 0 200 200",
-                    role: "img",
+                    role: "group",
                     "aria-label": "{title}",
                     title { "{title}" }
                     desc { "{desc_text}" }

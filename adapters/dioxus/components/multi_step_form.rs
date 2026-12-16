@@ -94,7 +94,7 @@ pub fn MultiStepForm(
                     "aria-valuenow": "0",
                     "aria-valuemin": "0",
                     "aria-valuemax": "100",
-                    div { class: "av-stepper__progress-fill", style: "width: 0%" }
+                    div { class: "av-stepper__progress-fill", style: "transform: scaleX(0)" }
                 }
                 div { class: "av-stepper__panel",
                     div { class: "av-empty-state", "No steps configured." }
@@ -110,6 +110,7 @@ pub fn MultiStepForm(
     } else {
         ((current_idx + 1) * 100) / step_count
     };
+    let progress_scale = (pct as f64) / 100.0;
     let status_text = if is_done {
         "Completed".to_string()
     } else {
@@ -134,7 +135,7 @@ pub fn MultiStepForm(
                 "aria-valuenow": "{pct}",
                 "aria-valuemin": "0",
                 "aria-valuemax": "100",
-                div { class: "av-stepper__progress-fill", style: "width: {pct}%" }
+                div { class: "av-stepper__progress-fill", style: "transform: scaleX({progress_scale:.4})" }
             }
             ol { class: "av-stepper__steps",
                 for (i, step) in steps.iter().enumerate() {

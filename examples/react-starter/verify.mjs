@@ -568,6 +568,156 @@ assert.ok(
   "adapters/dioxus/components/snow_village.rs must render data-supply-dir"
 );
 
+// 7. Wave 7 DESIGN.md contract regressions: 12-step state tokens, interactive chart roles,
+//    collapsed sidebar accessible labels, compositor progress bar, and showroom metadata.
+const newStateTokens = [
+  "surfaceHover",
+  "surfacePressed",
+  "surfaceSelected",
+  "borderInteractive",
+  "primaryHover",
+  "dangerHover",
+  "disabledSurface",
+  "disabledText",
+];
+for (const preset of ["forge", "vellum", "obsidian"]) {
+  for (const mode of ["light", "dark"]) {
+    const modeTokens = tokensModule.getTokens(preset, mode);
+    for (const key of newStateTokens) {
+      assert.ok(
+        typeof modeTokens[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(modeTokens[key]),
+        `${preset}.${mode}.${key} must be #RRGGBB hex, got ${modeTokens[key]}`
+      );
+    }
+  }
+}
+for (const cssVar of [
+  "--av-surface-hover",
+  "--av-surface-pressed",
+  "--av-surface-selected",
+  "--av-border-interactive",
+  "--av-primary-hover",
+  "--av-danger-hover",
+  "--av-disabled-surface",
+  "--av-disabled-text",
+]) {
+  assert.ok(tokensCss.includes(cssVar), `tokens.css missing ${cssVar}`);
+}
+
+const reactChartSource = fs.readFileSync(
+  path.join(repoRoot, "adapters", "react", "components", "chart-suite.tsx"),
+  "utf8"
+);
+const dioxusChartSource = fs.readFileSync(
+  path.join(repoRoot, "adapters", "dioxus", "components", "chart_suite.rs"),
+  "utf8"
+);
+const showroomHtml = fs.readFileSync(path.join(repoRoot, "showroom", "index.html"), "utf8");
+
+assert.equal(
+  (reactChartSource.match(/role="group"/g) ?? []).length,
+  3,
+  "adapters/react/components/chart-suite.tsx must use role=\"group\" on the 3 interactive SVGs"
+);
+assert.equal(
+  (reactChartSource.match(/role="img"/g) ?? []).length,
+  2,
+  "adapters/react/components/chart-suite.tsx must keep role=\"img\" on the 2 empty-state SVGs"
+);
+assert.equal(
+  (dioxusChartSource.match(/role:\s*"group"/g) ?? []).length,
+  3,
+  "adapters/dioxus/components/chart_suite.rs must use role: \"group\" on the 3 interactive SVGs"
+);
+assert.equal(
+  (dioxusChartSource.match(/role:\s*"img"/g) ?? []).length,
+  2,
+  "adapters/dioxus/components/chart_suite.rs must keep role: \"img\" on the 2 empty-state SVGs"
+);
+for (const chartId of ["sr-bar-chart", "sr-line-chart", "sr-donut-chart"]) {
+  const re = new RegExp(`id="${chartId}"[^>]*role="group"`);
+  assert.ok(re.test(showroomHtml), `showroom/index.html #${chartId} must use role="group"`);
+}
+
+// CollapsibleSidebar keeps .av-sidebar__label in DOM when collapsed and clips visually instead of display:none
+const reactSidebarSource = fs.readFileSync(
+  path.join(repoRoot, "adapters", "react", "components", "collapsible-sidebar.tsx"),
+  "utf8"
+);
+assert.ok(
+  !reactSidebarSource.includes("{!collapsed ? (\n                <>\n                  <span className=\"av-sidebar__label\">"),
+  "adapters/react/components/collapsible-sidebar.tsx must keep .av-sidebar__label rendered when collapsed"
+);
+const collapsedDisplayNoneMatch = coreAnvilCss.match(
+  /\.av-sidebar--collapsed\s+\.av-sidebar__(?:label|badge)[^{]*\{[^}]*display\s*:\s*none/
+);
+assert.equal(
+  collapsedDisplayNoneMatch,
+  null,
+  "core/styles/anvil.css must not use display: none on collapsed sidebar label/badge"
+);
+assert.ok(
+  !/\.av-sidebar\s*\{[^}]*transition\s*:\s*width/.test(coreAnvilCss),
+  "core/styles/anvil.css .av-sidebar must not animate width"
+);
+assert.ok(
+  !/\.av-stepper__progress-fill\s*\{[^}]*transition\s*:\s*width/.test(coreAnvilCss),
+  "core/styles/anvil.css .av-stepper__progress-fill must animate transform, not width"
+);
+assert.ok(
+  coreAnvilCss.includes("var(--av-primary-hover)") &&
+    coreAnvilCss.includes("var(--av-disabled-text)") &&
+    coreAnvilCss.includes("var(--av-border-interactive)"),
+  "core/styles/anvil.css must wire --av-primary-hover, --av-disabled-text, and --av-border-interactive"
+);
+assert.ok(
+  !/\.av-btn--primary:hover:not\(:disabled\)\s*\{[^}]*opacity\s*:\s*0\.9/.test(coreAnvilCss) &&
+    !/\.av-btn--destructive:hover:not\(:disabled\)\s*\{[^}]*opacity\s*:\s*0\.9/.test(coreAnvilCss),
+  "core/styles/anvil.css must not use opacity: 0.9 on primary/destructive hover"
+);
+
+// Showroom metadata, favicon, og-card.png (1200x630), skip-link target, and slider aria-valuetext
+const expectedCanonical = "https://sczitzo.github.io/anvil-ui/showroom/";
+assert.ok(showroomHtml.includes('<meta name="description"'), "showroom/index.html missing meta description");
+assert.ok(
+  showroomHtml.includes(`<link rel="canonical" href="${expectedCanonical}"`),
+  "showroom/index.html missing canonical URL"
+);
+assert.ok(showroomHtml.includes('property="og:title"'), "showroom/index.html missing og:title");
+assert.ok(
+  showroomHtml.includes(`property="og:url" content="${expectedCanonical}"`),
+  "showroom/index.html og:url must match canonical URL"
+);
+assert.ok(
+  showroomHtml.includes('property="og:image" content="https://sczitzo.github.io/anvil-ui/showroom/og-card.png"'),
+  "showroom/index.html missing og:image"
+);
+assert.ok(showroomHtml.includes('name="twitter:card"'), "showroom/index.html missing twitter:card");
+assert.ok(showroomHtml.includes('href="./favicon.svg"'), "showroom/index.html missing favicon.svg link");
+assert.ok(showroomHtml.includes('class="sr-skip-link" href="#top"'), "showroom/index.html skip link must target #top");
+assert.ok(
+  /<main\s+id="top"\s+class="sr-main"\s+tabindex="-1">/.test(showroomHtml),
+  "showroom/index.html <main id=\"top\"> must include tabindex=\"-1\""
+);
+assert.ok(
+  /id="village-date-slider"[^>]*aria-valuetext=/.test(showroomHtml) &&
+    /id="village-progress-slider"[^>]*aria-valuetext=/.test(showroomHtml),
+  "showroom/index.html Snow Village range sliders must declare aria-valuetext"
+);
+
+const faviconPath = path.join(repoRoot, "showroom", "favicon.svg");
+const ogCardPath = path.join(repoRoot, "showroom", "og-card.png");
+assert.ok(fs.existsSync(faviconPath), "showroom/favicon.svg must exist");
+assert.ok(fs.existsSync(ogCardPath), "showroom/og-card.png must exist");
+const ogBuf = fs.readFileSync(ogCardPath);
+assert.ok(
+  ogBuf.length > 24 &&
+    ogBuf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  "showroom/og-card.png must have valid PNG signature"
+);
+assert.equal(ogBuf.readUInt32BE(16), 1200, "showroom/og-card.png width must be 1200");
+assert.equal(ogBuf.readUInt32BE(20), 630, "showroom/og-card.png height must be 630");
+
 console.log(
-  `OK: react-starter verified ${parityTargets.length} byte-identical files, ${componentFilesForCssParity.length} adapter components against ${definedAvClasses.size} .av-* CSS classes (0 .sr-*), 3 theme presets (forge/vellum/obsidian), SnowVillage TS golden parity, and Gate 2 SnowVillage regressions.`
+  `OK: react-starter verified ${parityTargets.length} byte-identical files, ${componentFilesForCssParity.length} adapter components against ${definedAvClasses.size} .av-* CSS classes (0 .sr-*), 3 theme presets (forge/vellum/obsidian), SnowVillage TS golden parity, Gate 2 SnowVillage regressions, and Wave 7 DESIGN.md contract checks.`
 );

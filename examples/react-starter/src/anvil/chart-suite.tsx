@@ -254,7 +254,7 @@ export function BarChart({
       <svg
         className="av-chart__svg"
         viewBox="0 0 520 240"
-        role="img"
+        role="group"
         aria-label={title}
       >
         <title>{title}</title>
@@ -412,7 +412,7 @@ export function LineChart({
       <svg
         className="av-chart__svg"
         viewBox="0 0 520 240"
-        role="img"
+        role="group"
         aria-label={title}
       >
         <title>{title}</title>
@@ -605,7 +605,7 @@ export function DonutChart({
         <svg
           className="av-chart__svg av-chart__svg--donut"
           viewBox="0 0 200 200"
-          role="img"
+          role="group"
           aria-label={title}
         >
           <title>{title}</title>

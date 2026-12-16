@@ -77,7 +77,7 @@ kbd {
 
 .sr-skip-link {
   position: fixed;
-  top: -4rem;
+  top: 0.75rem;
   left: 1rem;
   z-index: 100;
   padding: 0.5rem 0.875rem;
@@ -87,10 +87,12 @@ kbd {
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform var(--av-motion-fast);
 }
 
 .sr-skip-link:focus-visible {
-  top: 0.75rem;
+  transform: translateY(0);
 }
 
 /* ============================================================
@@ -140,11 +142,14 @@ kbd {
   font-weight: 500;
   color: var(--av-text-muted);
   text-decoration: none;
+  transition:
+    background-color var(--av-motion-fast),
+    color var(--av-motion-fast);
 }
 
 .sr-nav a:hover {
   color: var(--av-text);
-  background-color: var(--av-surface-muted);
+  background-color: var(--av-surface-hover);
 }
 
 .sr-controls {
@@ -158,13 +163,13 @@ kbd {
   display: inline-flex;
   padding: 0.1875rem;
   background-color: var(--av-surface-muted);
-  border: 1px solid var(--av-border);
+  border: 1px solid var(--av-border-interactive);
   border-radius: var(--av-radius-md);
 }
 
 .sr-segmented button {
   appearance: none;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--av-text-muted);
   font-family: var(--av-font-sans);
@@ -173,11 +178,21 @@ kbd {
   padding: 0.3125rem 0.625rem;
   border-radius: var(--av-radius-sm);
   cursor: pointer;
+  transition:
+    background-color var(--av-motion-fast),
+    color var(--av-motion-fast),
+    border-color var(--av-motion-fast);
+}
+
+.sr-segmented button:hover:not([aria-pressed="true"]) {
+  background-color: var(--av-surface-hover);
+  color: var(--av-text);
 }
 
 .sr-segmented button[aria-pressed="true"] {
   background-color: var(--av-surface);
   color: var(--av-text);
+  border-color: var(--av-border-interactive);
   box-shadow: var(--av-shadow-sm);
 }
 
@@ -225,6 +240,118 @@ kbd {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.625rem;
+}
+
+.sr-row--between {
+  justify-content: space-between;
+}
+
+.sr-primitives-grid--start {
+  align-items: start;
+}
+
+.sr-subhead {
+  font-size: 1.25rem;
+}
+
+.sr-kpi-stack {
+  grid-template-columns: 1fr;
+}
+
+.sr-dash-search {
+  width: 15rem;
+}
+
+.sr-mt-xs {
+  margin-top: 0.25rem;
+}
+
+.sr-mt-sm {
+  margin-top: 0.75rem;
+}
+
+.sr-w-full {
+  width: 100%;
+}
+
+.sr-btn-fit {
+  width: fit-content;
+}
+
+.sr-agent-name {
+  font-size: 0.9375rem;
+}
+
+.sr-kpi-value--sm {
+  font-size: 1.125rem;
+}
+
+.sr-flex-field {
+  flex: 1;
+  min-width: 11rem;
+}
+
+.sr-align-end {
+  align-self: flex-end;
+}
+
+.sr-frost-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: end;
+  margin-bottom: 1.5rem;
+}
+
+.sr-frost-field--sm {
+  width: 11rem;
+}
+
+.sr-frost-field--md {
+  width: 12rem;
+}
+
+.sr-frost-field--lg {
+  width: 13rem;
+}
+
+.sr-frost-decor-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-basis: 100%;
+}
+
+.sr-frost-gallery {
+  display: grid;
+  gap: 2.5rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin-top: 2rem;
+  align-items: end;
+}
+
+.sr-demo-banner {
+  display: grid;
+  place-items: center;
+  height: 8rem;
+  border-radius: var(--av-radius-lg);
+  background: linear-gradient(135deg, var(--av-primary), var(--av-accent));
+  color: var(--av-primary-text);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.sr-demo-banner--solstice {
+  background: linear-gradient(135deg, var(--av-accent), var(--av-primary));
+  color: var(--av-accent-text);
+}
+
+.sr-demo-heading {
+  margin: 0;
+  padding: 0.5rem 0.25rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 @media (max-width: 960px) {

@@ -3,13 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>anvil-ui — Blocks, Themes &amp; WGSL Shaders Showroom</title>
+    <title>anvil-ui — Blocks, Themes, Charts &amp; WGSL Shaders Showroom</title>
+    <meta name="description" content="Free, MIT-licensed UI primitives, page and workflow blocks, accessible SVG charts, WGSL GPU shaders, and 8-language design tokens forged in zero-dependency Rust." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://sczitzo.github.io/anvil-ui/showroom/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="theme-color" id="sr-theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="anvil-ui" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="anvil-ui — Blocks, Themes, Charts &amp; WGSL Shaders Showroom" />
+    <meta property="og:description" content="Free, MIT-licensed UI primitives, page and workflow blocks, accessible SVG charts, WGSL GPU shaders, and 8-language design tokens forged in zero-dependency Rust." />
+    <meta property="og:url" content="https://sczitzo.github.io/anvil-ui/showroom/" />
+    <meta property="og:image" content="https://sczitzo.github.io/anvil-ui/showroom/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="anvil-ui blocks, themes, charts, and WGSL shaders showroom" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="anvil-ui — Blocks, Themes, Charts &amp; WGSL Shaders Showroom" />
+    <meta name="twitter:description" content="Free, MIT-licensed UI primitives, page and workflow blocks, accessible SVG charts, WGSL GPU shaders, and 8-language design tokens forged in zero-dependency Rust." />
+    <meta name="twitter:image" content="https://sczitzo.github.io/anvil-ui/showroom/og-card.png" />
     <link rel="stylesheet" href="../dist/tokens/tokens.css" />
     <link rel="stylesheet" href="../core/styles/anvil.css" />
     <link rel="stylesheet" href="./showroom.css" />
   </head>
   <body>
-    <a class="sr-skip-link" href="#shaders-block">Skip to content</a>
+    <a class="sr-skip-link" href="#top">Skip to content</a>
     <header class="sr-header">
       <div class="sr-header__inner">
         <a class="sr-brand" href="#top">
@@ -60,7 +79,7 @@
       </div>
     </header>
 
-    <main id="top" class="sr-main">
+    <main id="top" class="sr-main" tabindex="-1">
       <!-- Block 1: Marketing Hero -->
       <section id="hero-block" class="sr-section" aria-labelledby="hero-heading">
         <div class="av-hero">
@@ -117,7 +136,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
         <div class="av-shader-grid">
           <article class="av-card av-shader-card">
             <div class="av-card__header">
-              <div class="sr-row" style="justify-content: space-between;">
+              <div class="sr-row sr-row--between">
                 <h3 class="av-card__title">Forge Aurora</h3>
                 <span class="av-badge av-badge--neutral">wgpu + WebGPU</span>
               </div>
@@ -142,7 +161,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
 
           <article class="av-card av-shader-card">
             <div class="av-card__header">
-              <div class="sr-row" style="justify-content: space-between;">
+              <div class="sr-row sr-row--between">
                 <h3 class="av-card__title">Anvil Grid Pulse</h3>
                 <span class="av-badge av-badge--primary">Interactive</span>
               </div>
@@ -167,7 +186,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
 
           <article class="av-card av-shader-card">
             <div class="av-card__header">
-              <div class="sr-row" style="justify-content: space-between;">
+              <div class="sr-row sr-row--between">
                 <h3 class="av-card__title">Obsidian Plasma</h3>
                 <span class="av-badge av-badge--neutral">wgpu + WebGPU</span>
               </div>
@@ -203,7 +222,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
         <div class="av-pricing">
           <div class="av-pricing-toggle">
             <div>
-              <h3 style="font-size: 1.25rem;">Pricing Grid (Sample Template)</h3>
+              <h3 class="sr-subhead">Pricing Grid (Sample Template)</h3>
               <p class="av-hint">Illustrative template copy — toggle billing period to test live tabular figure updates.</p>
             </div>
             <div class="sr-segmented" role="group" aria-label="Billing interval">
@@ -236,7 +255,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
 
             <article class="av-card av-pricing-card av-pricing-card--featured">
               <div class="av-card__header">
-                <div class="sr-row" style="justify-content: space-between;">
+                <div class="sr-row sr-row--between">
                   <h3 class="av-card__title">Studio</h3>
                   <span class="av-badge av-badge--primary">Recommended</span>
                 </div>
@@ -282,7 +301,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
         </div>
 
         <!-- Auth Flow + Command Palette Trigger -->
-        <div class="sr-primitives-grid" style="align-items: start;">
+        <div class="sr-primitives-grid sr-primitives-grid--start">
           <article class="av-card">
             <div class="av-card__header">
               <h3 class="av-card__title">Auth Flow</h3>
@@ -298,16 +317,16 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
                   <form id="auth-pw-form" class="av-auth-form" novalidate>
                     <div class="av-field">
                       <label class="av-label" for="auth-email">Work email</label>
-                      <input id="auth-email" class="av-input" type="email" placeholder="builder@anvil-ui.dev" aria-invalid="false" aria-describedby="auth-email-msg" />
-                      <span id="auth-email-msg" class="av-hint">Enter your workspace email.</span>
+                      <input id="auth-email" class="av-input" type="email" placeholder="builder@anvil-ui.dev" aria-required="true" aria-invalid="false" aria-describedby="auth-email-msg" />
+                      <span id="auth-email-msg" class="av-hint" aria-live="polite">Enter your workspace email.</span>
                     </div>
                     <div class="av-field">
                       <label class="av-label" for="auth-password">Password</label>
                       <div class="av-password-row">
-                        <input id="auth-password" class="av-input" type="password" placeholder="Minimum 8 characters" aria-invalid="false" aria-describedby="auth-pw-msg" />
+                        <input id="auth-password" class="av-input" type="password" placeholder="Minimum 8 characters" aria-required="true" aria-invalid="false" aria-describedby="auth-pw-msg" />
                         <button id="toggle-pw-btn" type="button" class="av-btn av-btn--outline av-btn--md" aria-label="Show password">Show</button>
                       </div>
-                      <span id="auth-pw-msg" class="av-hint">Submit empty to verify accessible error recovery.</span>
+                      <span id="auth-pw-msg" class="av-hint" aria-live="polite">Submit empty to verify accessible error recovery.</span>
                     </div>
                     <button type="submit" class="av-btn av-btn--primary av-btn--md">Sign in</button>
                   </form>
@@ -316,8 +335,8 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
                   <form id="auth-magic-form" class="av-auth-form" novalidate>
                     <div class="av-field">
                       <label class="av-label" for="auth-magic-email">Work email</label>
-                      <input id="auth-magic-email" class="av-input" type="email" placeholder="builder@anvil-ui.dev" aria-invalid="false" aria-describedby="auth-magic-msg" />
-                      <span id="auth-magic-msg" class="av-hint">We email a one-time sign-in link.</span>
+                      <input id="auth-magic-email" class="av-input" type="email" placeholder="builder@anvil-ui.dev" aria-required="true" aria-invalid="false" aria-describedby="auth-magic-msg" />
+                      <span id="auth-magic-msg" class="av-hint" aria-live="polite">We email a one-time sign-in link.</span>
                     </div>
                     <button type="submit" class="av-btn av-btn--outline av-btn--md">Send Magic Link</button>
                   </form>
@@ -352,7 +371,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
         <div class="av-bento">
           <article class="av-card av-bento__tile av-bento__tile--wide">
             <div class="av-card__header">
-              <div class="sr-row" style="justify-content: space-between;">
+              <div class="sr-row sr-row--between">
                 <h3 class="av-card__title">Upstream Theme Bridges</h3>
                 <span class="av-badge av-badge--primary">Auto-generated</span>
               </div>
@@ -372,13 +391,13 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
 
           <article class="av-card av-bento__tile">
             <div class="av-card__header">
-              <div class="sr-row" style="justify-content: space-between;">
+              <div class="sr-row sr-row--between">
                 <h3 class="av-card__title">Automated Quality Gate</h3>
                 <span class="av-badge av-badge--success">10 Outputs OK</span>
               </div>
             </div>
             <div class="av-card__body">
-              <div class="av-kpi-strip" style="grid-template-columns: 1fr;">
+              <div class="av-kpi-strip sr-kpi-stack">
                 <div class="av-kpi-cell">
                   <div class="av-kpi-cell__label">WCAG 2.1 Contrast Gate</div>
                   <div class="av-kpi-cell__value av-tabular">&ge; 4.5:1 text · &ge; 3.0:1 UI</div>
@@ -429,12 +448,12 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
           <div class="av-shell__main">
             <div class="av-shell__topbar">
               <div>
-                <h3 style="font-size: 1.25rem;">Release Pipeline</h3>
+                <h3 class="sr-subhead">Release Pipeline</h3>
                 <p id="dash-view-subtitle" class="av-hint">Live filter across recent token and crate builds.</p>
               </div>
               <div class="sr-row">
                 <label class="av-sr-only" for="dash-search">Filter builds</label>
-                <input id="dash-search" class="av-input" type="search" placeholder="Filter service or status..." style="width: 15rem;" />
+                <input id="dash-search" class="av-input sr-dash-search" type="search" placeholder="Filter service or status..." />
                 <button type="button" class="av-btn av-btn--primary av-btn--md" data-toast-trigger="success">Trigger Check</button>
               </div>
             </div>
@@ -468,8 +487,8 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
               </table>
               <div id="dash-empty-state" class="av-empty-state" hidden>
                 <p><strong>No matching artifacts</strong></p>
-                <p class="av-hint" style="margin-top: 0.25rem;">Try clearing your search filter to see all 5 pipeline runs.</p>
-                <button id="dash-clear-filter" type="button" class="av-btn av-btn--outline av-btn--sm" style="margin-top: 0.75rem;">Reset Filter</button>
+                <p class="av-hint sr-mt-xs">Try clearing your search filter to see all 5 pipeline runs.</p>
+                <button id="dash-clear-filter" type="button" class="av-btn av-btn--outline av-btn--sm sr-mt-sm">Reset Filter</button>
               </div>
             </div>
           </div>
@@ -477,7 +496,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
 
         <div id="ai-block" class="av-ai-chat">
           <aside class="av-ai-chat__threads" aria-label="Chat history">
-            <button id="ai-new-chat" type="button" class="av-btn av-btn--primary av-btn--sm" style="width: 100%;">New Thread</button>
+            <button id="ai-new-chat" type="button" class="av-btn av-btn--primary av-btn--sm sr-w-full">New Thread</button>
             <button type="button" class="av-nav-item" aria-current="page" data-ai-thread="rust-button">Rust Shader &amp; Block</button>
             <button type="button" class="av-nav-item" data-ai-thread="theme-tokens">gpui-kit Theme Bridge</button>
           </aside>
@@ -485,7 +504,7 @@ assert!(validate_wgsl_contract(wgsl).is_ok());</code></pre>
           <div class="av-ai-chat__main">
             <div class="av-ai-chat__header">
               <div class="sr-row">
-                <strong style="font-size: 0.9375rem;">Anvil Agent</strong>
+                <strong class="sr-agent-name">Anvil Agent</strong>
                 <span class="av-badge av-badge--neutral">registry.json connected</span>
               </div>
               <span class="av-hint av-tabular">Wave 2 Spec</span>
@@ -547,7 +566,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
               </div>
               <p class="av-chart__desc">Weekly copy-and-own installs by asset category.</p>
             </div>
-            <svg id="sr-bar-chart" class="av-chart__svg" viewBox="0 0 520 240" role="img" aria-label="Catalog Adoption">
+            <svg id="sr-bar-chart" class="av-chart__svg" viewBox="0 0 520 240" role="group" aria-label="Catalog Adoption">
               <title>Catalog Adoption</title>
               <desc>Weekly copy-and-own installs by asset category.</desc>
             </svg>
@@ -562,7 +581,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
               </div>
               <p class="av-chart__desc">Zero-dependency CLI validation speed across commits.</p>
             </div>
-            <svg id="sr-line-chart" class="av-chart__svg" viewBox="0 0 520 240" role="img" aria-label="Token Check Latency">
+            <svg id="sr-line-chart" class="av-chart__svg" viewBox="0 0 520 240" role="group" aria-label="Token Check Latency">
               <title>Token Check Latency</title>
               <desc>Zero-dependency CLI validation speed across commits.</desc>
             </svg>
@@ -578,7 +597,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
               <p class="av-chart__desc">Generated exports by runtime environment.</p>
             </div>
             <div class="av-chart__donut-layout">
-              <svg id="sr-donut-chart" class="av-chart__svg av-chart__svg--donut" viewBox="0 0 200 200" role="img" aria-label="Target Distribution">
+              <svg id="sr-donut-chart" class="av-chart__svg av-chart__svg--donut" viewBox="0 0 200 200" role="group" aria-label="Target Distribution">
                 <title>Target Distribution</title>
                 <desc>Generated exports by runtime environment.</desc>
               </svg>
@@ -674,7 +693,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
               <span id="sr-stepper-pct" class="av-badge av-badge--neutral av-tabular">33%</span>
             </div>
             <div id="sr-stepper-progress" class="av-stepper__progress" role="progressbar" aria-label="Form progress" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100">
-              <div id="sr-stepper-fill" class="av-stepper__progress-fill" style="width: 33%"></div>
+              <div id="sr-stepper-fill" class="av-stepper__progress-fill" style="transform: scaleX(0.33)"></div>
             </div>
             <ol id="sr-stepper-steps" class="av-stepper__steps"></ol>
             <div id="sr-stepper-error" class="av-stepper__error" role="alert" hidden>
@@ -772,14 +791,14 @@ println!("{}", aurora.wgsl_source);</code></pre>
               </div>
             </aside>
             <div class="av-sidebar-shell__content">
-              <div class="sr-row" style="justify-content: space-between;">
+              <div class="sr-row sr-row--between">
                 <h3 class="av-card__title">Collapsible Sidebar</h3>
                 <span id="sr-sb-state-badge" class="av-badge av-badge--neutral">Expanded</span>
               </div>
               <p class="av-hint">Toggle the collapse button to test compact icon rail vs expanded labels &amp; badges.</p>
               <div class="av-kpi-cell">
                 <div class="av-kpi-cell__label">Active Route</div>
-                <div id="sr-sb-readout" class="av-kpi-cell__value av-tabular" style="font-size: 1.125rem;">/overview</div>
+                <div id="sr-sb-readout" class="av-kpi-cell__value av-tabular sr-kpi-value--sm">/overview</div>
               </div>
             </div>
           </div>
@@ -793,8 +812,8 @@ println!("{}", aurora.wgsl_source);</code></pre>
           <p>Decorate any element (a prompt box, button, image or heading) with seeded CSS snowfall, a snow-capped top edge and frosted corners using <code>FrostSurface</code> (Rust SSR, Dioxus 0.7, React). Pick a weather, add northern lights, icicles, candy canes or gold sparkle, and let the snow build up slowly. All motion stops under <code>prefers-reduced-motion</code> or the <code>still</code> prop.</p>
           </div>
 
-          <div class="sr-frost-controls" role="group" aria-label="Frost options" style="display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: end; margin-bottom: 1.5rem;">
-            <div class="av-field" style="width: 11rem;">
+          <div class="sr-frost-controls" role="group" aria-label="Frost options">
+            <div class="av-field sr-frost-field--sm">
               <label class="av-label" for="frost-weather">Weather</label>
               <select id="frost-weather" class="av-input">
                 <option value="snow">Snow</option>
@@ -803,7 +822,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
                 <option value="clear">Clear (no snow)</option>
               </select>
             </div>
-            <div class="av-field" style="width: 13rem;">
+            <div class="av-field sr-frost-field--lg">
               <label class="av-label" for="frost-grow">Snow build-up</label>
               <select id="frost-grow" class="av-input">
                 <option value="0">Off (full snow)</option>
@@ -811,7 +830,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
                 <option value="20">20 seconds (preview)</option>
               </select>
             </div>
-            <div class="av-field" style="width: 12rem;">
+            <div class="av-field sr-frost-field--md">
               <label class="av-label" for="frost-aurora-color">Northern lights color</label>
               <select id="frost-aurora-color" class="av-input">
                 <option value="green">Classic green</option>
@@ -821,8 +840,8 @@ println!("{}", aurora.wgsl_source);</code></pre>
                 <option value="storm">Solar storm</option>
               </select>
             </div>
-            <button id="frost-pause-btn" type="button" class="av-btn av-btn--outline av-btn--sm" aria-pressed="false" style="width: fit-content;">Pause effects</button>
-            <div role="group" aria-label="Decorations" style="display: flex; flex-wrap: wrap; gap: 0.5rem; flex-basis: 100%;">
+            <button id="frost-pause-btn" type="button" class="av-btn av-btn--outline av-btn--sm sr-btn-fit" aria-pressed="false">Pause effects</button>
+            <div role="group" aria-label="Decorations" class="sr-frost-decor-group">
               <button type="button" class="av-btn av-btn--outline av-btn--sm" data-frost-decor="icicles" aria-pressed="false">Icicles</button>
               <button type="button" class="av-btn av-btn--outline av-btn--sm" data-frost-decor="sparkle" aria-pressed="false">Gold sparkle</button>
               <button type="button" class="av-btn av-btn--outline av-btn--sm" data-frost-decor="candy-cane" aria-pressed="false">Candy cane</button>
@@ -832,7 +851,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
 
           <!-- Each mount is rendered by showroom.js (frostMarkup mirrors FrostSurface::render). -->
           <div id="sr-frost" data-frost-mount="prompt"></div>
-          <div style="display: grid; gap: 2.5rem 2rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin-top: 2rem; align-items: end;">
+          <div class="sr-frost-gallery">
             <div data-frost-mount="button"></div>
             <div data-frost-mount="tile"></div>
             <div data-frost-mount="header"></div>
@@ -867,7 +886,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
                 <label class="av-label" for="village-date-slider">Season date (27 stops)</label>
                 <span id="village-date-readout" class="av-hint av-tabular">Nov 30 · Before December</span>
               </div>
-              <input id="village-date-slider" class="sr-village-range" type="range" min="0" max="26" step="1" value="0" />
+              <input id="village-date-slider" class="sr-village-range" type="range" min="0" max="26" step="1" value="0" aria-valuetext="Nov 30 · Before December" />
             </div>
 
             <div class="av-field">
@@ -875,7 +894,7 @@ println!("{}", aurora.wgsl_source);</code></pre>
                 <label class="av-label" for="village-progress-slider">Day build progress</label>
                 <span id="village-progress-readout" class="av-hint av-tabular">0%</span>
               </div>
-              <input id="village-progress-slider" class="sr-village-range" type="range" min="0" max="100" step="1" value="0" />
+              <input id="village-progress-slider" class="sr-village-range" type="range" min="0" max="100" step="1" value="0" aria-valuetext="0%" />
             </div>
           </div>
 
@@ -937,15 +956,15 @@ println!("{}", aurora.wgsl_source);</code></pre>
             <form id="input-validation-form" class="av-card__body" novalidate>
               <div class="av-field">
                 <label class="av-label" for="demo-email">Work email (submit empty or invalid to test error state)</label>
-                <input id="demo-email" class="av-input" type="email" placeholder="builder@anvil-ui.dev" aria-describedby="demo-email-msg" aria-invalid="false" />
-                <span id="demo-email-msg" class="av-hint">We validate before sending anything.</span>
+                <input id="demo-email" class="av-input" type="email" placeholder="builder@anvil-ui.dev" aria-required="true" aria-describedby="demo-email-msg" aria-invalid="false" />
+                <span id="demo-email-msg" class="av-hint" aria-live="polite">We validate before sending anything.</span>
               </div>
               <div class="sr-row">
-                <div class="av-field" style="flex: 1; min-width: 11rem;">
+                <div class="av-field sr-flex-field">
                   <label class="av-label" for="demo-disabled">Read-only workspace</label>
                   <input id="demo-disabled" class="av-input" type="text" value="anvil-core-v0.2" disabled />
                 </div>
-                <button type="submit" class="av-btn av-btn--primary av-btn--md" style="align-self: flex-end;">Validate</button>
+                <button type="submit" class="av-btn av-btn--primary av-btn--md sr-align-end">Validate</button>
               </div>
             </form>
           </article>
@@ -997,13 +1016,13 @@ println!("{}", aurora.wgsl_source);</code></pre>
                   <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="ptab-panel-2" id="ptab-2" tabindex="-1">Accessibility</button>
                   <button type="button" class="av-tab" role="tab" aria-selected="false" aria-controls="ptab-panel-3" id="ptab-3" tabindex="-1">Shaders</button>
                 </div>
-                <div class="av-tabpanel" role="tabpanel" id="ptab-panel-1" aria-labelledby="ptab-1">
+                <div class="av-tabpanel" role="tabpanel" id="ptab-panel-1" aria-labelledby="ptab-1" tabindex="0">
                   Every palette passes WCAG &ge; 4.5:1 text and &ge; 3.0:1 UI border contrast before files are written.
                 </div>
-                <div class="av-tabpanel" role="tabpanel" id="ptab-panel-2" aria-labelledby="ptab-2" hidden>
+                <div class="av-tabpanel" role="tabpanel" id="ptab-panel-2" aria-labelledby="ptab-2" tabindex="0" hidden>
                   Roving tabindex keeps Tab jumps fast while Arrow keys move focus smoothly across tabs.
                 </div>
-                <div class="av-tabpanel" role="tabpanel" id="ptab-panel-3" aria-labelledby="ptab-3" hidden>
+                <div class="av-tabpanel" role="tabpanel" id="ptab-panel-3" aria-labelledby="ptab-3" tabindex="0" hidden>
                   Three WGSL shaders share one <code>AnvilUniforms</code> struct for Rust <code>wgpu</code> and WebGPU.
                 </div>
               </div>

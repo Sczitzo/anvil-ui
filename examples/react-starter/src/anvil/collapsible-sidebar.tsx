@@ -83,13 +83,9 @@ export function CollapsibleSidebar({
               <span className="av-sidebar__icon" aria-hidden="true">
                 {shortTag}
               </span>
-              {!collapsed ? (
-                <>
-                  <span className="av-sidebar__label">{item.label}</span>
-                  {item.badge ? (
-                    <Badge className="av-sidebar__badge">{item.badge}</Badge>
-                  ) : null}
-                </>
+              <span className="av-sidebar__label">{item.label}</span>
+              {item.badge ? (
+                <Badge className="av-sidebar__badge">{item.badge}</Badge>
               ) : null}
             </button>
           );

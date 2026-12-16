@@ -5,7 +5,14 @@
   const themeButtons = document.querySelectorAll("[data-theme-pick]");
   const modeToggle = document.getElementById("mode-toggle");
   const modeLabel = document.getElementById("mode-toggle-label");
+  const themeColorMeta = document.getElementById("sr-theme-color");
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function syncThemeColorMeta() {
+    if (!themeColorMeta) return;
+    const bg = getComputedStyle(root).getPropertyValue("--av-bg").trim();
+    if (bg) themeColorMeta.setAttribute("content", bg);
+  }
 
   // ------------------------------------------------------------------
   // 1. Theme & Light/Dark Mode Switcher
@@ -15,6 +22,8 @@
     themeButtons.forEach((btn) => {
       btn.setAttribute("aria-pressed", String(btn.dataset.themePick === theme));
     });
+    syncThemeColorMeta();
+    refreshShaderThemeColors();
     renderExportSnippet();
     renderBridgeSnippet();
     renderAllShadersStaticIfPaused();
@@ -25,6 +34,8 @@
     const isDark = mode === "dark";
     modeToggle.setAttribute("aria-pressed", String(isDark));
     modeLabel.textContent = isDark ? "Light Mode" : "Dark Mode";
+    syncThemeColorMeta();
+    refreshShaderThemeColors();
     renderExportSnippet();
     renderBridgeSnippet();
     renderAllShadersStaticIfPaused();
@@ -102,7 +113,7 @@
   function getFocusable(container) {
     return Array.from(
       container.querySelectorAll(
-        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
       )
     );
   }
@@ -565,11 +576,42 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   }
 
   const shaderStates = new Map();
+  let shaderThemeColors = {
+    bg: [255, 255, 255],
+    primary: [24, 24, 27],
+    accent: [39, 39, 42],
+  };
+
+  function refreshShaderThemeColors() {
+    shaderThemeColors = {
+      bg: hexToRgbTuple(readCssVar("--av-bg") || "#ffffff"),
+      primary: hexToRgbTuple(readCssVar("--av-primary") || "#18181b"),
+      accent: hexToRgbTuple(readCssVar("--av-accent") || "#27272a"),
+    };
+  }
+
+  function shouldRunShader(state) {
+    return (
+      !state.paused &&
+      !reducedMotionQuery.matches &&
+      state.inView &&
+      document.visibilityState === "visible"
+    );
+  }
+
+  function syncShaderLoop(id, state) {
+    if (shouldRunShader(state)) {
+      startShaderLoop(id, state);
+    } else if (state.raf !== null) {
+      cancelAnimationFrame(state.raf);
+      state.raf = null;
+      state.lastTs = null;
+    }
+  }
 
   function drawShaderFrame(id, canvas, state, timeSec) {
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(240, Math.round(rect.width || 320));
-    const h = Math.max(135, Math.round(rect.height || 180));
+    const w = state.width;
+    const h = state.height;
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -577,9 +619,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const bg = hexToRgbTuple(readCssVar("--av-bg") || "#ffffff");
-    const primary = hexToRgbTuple(readCssVar("--av-primary") || "#18181b");
-    const accent = hexToRgbTuple(readCssVar("--av-accent") || "#27272a");
+    const { bg, primary, accent } = shaderThemeColors;
 
     ctx.fillStyle = `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`;
     ctx.fillRect(0, 0, w, h);
@@ -634,10 +674,52 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     }
   }
 
+  refreshShaderThemeColors();
+  syncThemeColorMeta();
+
+  const shaderResizeObserver =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver((entries) => {
+          entries.forEach((entry) => {
+            const canvas = entry.target;
+            const id = canvas.dataset.shader;
+            const state = shaderStates.get(id);
+            if (!state) return;
+            const nextW = Math.max(240, Math.round(entry.contentRect.width || 320));
+            const nextH = Math.max(135, Math.round(entry.contentRect.height || 180));
+            if (state.width !== nextW || state.height !== nextH) {
+              state.width = nextW;
+              state.height = nextH;
+              drawShaderFrame(id, canvas, state, state.time);
+            }
+          });
+        })
+      : null;
+
+  const shaderIntersectionObserver =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              const id = entry.target.dataset.shader;
+              const state = shaderStates.get(id);
+              if (!state) return;
+              state.inView = entry.isIntersecting;
+              syncShaderLoop(id, state);
+            });
+          },
+          { threshold: 0.01 }
+        )
+      : null;
+
   document.querySelectorAll(".av-shader-canvas").forEach((canvas) => {
     const id = canvas.dataset.shader;
+    const initRect = canvas.getBoundingClientRect();
     const state = {
       paused: reducedMotionQuery.matches,
+      inView: shaderIntersectionObserver === null,
+      width: Math.max(240, Math.round(initRect.width || 320)),
+      height: Math.max(135, Math.round(initRect.height || 180)),
       mouseX: 0.5,
       mouseY: 0.5,
       time: 0.6,
@@ -646,6 +728,8 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
       canvas,
     };
     shaderStates.set(id, state);
+    if (shaderResizeObserver) shaderResizeObserver.observe(canvas);
+    if (shaderIntersectionObserver) shaderIntersectionObserver.observe(canvas);
 
     const toggleBtn = document.querySelector(`[data-shader-toggle="${id}"]`);
     if (toggleBtn) {
@@ -660,28 +744,28 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         state.paused = !state.paused;
         state.lastTs = null;
         syncBtn();
-        if (!state.paused) startShaderLoop(id, state);
+        syncShaderLoop(id, state);
       });
     }
 
     canvas.addEventListener("pointermove", (e) => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        state.mouseX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        state.mouseY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-        if (state.paused) drawShaderFrame(id, canvas, state, state.time);
+      if (state.width > 0 && state.height > 0) {
+        state.mouseX = Math.max(0, Math.min(1, e.offsetX / state.width));
+        state.mouseY = Math.max(0, Math.min(1, e.offsetY / state.height));
+        if (!shouldRunShader(state)) drawShaderFrame(id, canvas, state, state.time);
       }
     });
 
     drawShaderFrame(id, canvas, state, state.time);
-    if (!state.paused) startShaderLoop(id, state);
+    syncShaderLoop(id, state);
   });
 
   function startShaderLoop(id, state) {
     if (state.raf !== null) return;
     const step = (ts) => {
-      if (state.paused) {
+      if (!shouldRunShader(state)) {
         state.raf = null;
+        state.lastTs = null;
         return;
       }
       if (state.lastTs !== null) {
@@ -692,6 +776,16 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
       state.raf = requestAnimationFrame(step);
     };
     state.raf = requestAnimationFrame(step);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    shaderStates.forEach((state, id) => syncShaderLoop(id, state));
+  });
+
+  if (typeof reducedMotionQuery.addEventListener === "function") {
+    reducedMotionQuery.addEventListener("change", () => {
+      shaderStates.forEach((state, id) => syncShaderLoop(id, state));
+    });
   }
 
   function renderAllShadersStaticIfPaused() {
@@ -986,7 +1080,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     const primary = readCssVar("--av-primary");
     const primaryText = readCssVar("--av-primary-text");
     const border = readCssVar("--av-border");
-    const borderStrong = readCssVar("--av-border-strong");
+    const borderInteractive = readCssVar("--av-border-interactive");
     const focusRing = readCssVar("--av-focus-ring");
 
     if (activeBridgeTarget === "dx") {
@@ -1015,7 +1109,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     "primary.background": "${primary}",
     "primary.foreground": "${primaryText}",
     "border": "${border}",
-    "input.border": "${borderStrong}",
+    "input.border": "${borderInteractive}",
     "ring": "${focusRing}"
   }
 }`;
@@ -1027,6 +1121,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     const mode = root.getAttribute("data-mode") || "light";
     const bg = readCssVar("--av-bg");
     const surface = readCssVar("--av-surface");
+    const surfaceHover = readCssVar("--av-surface-hover");
     const text = readCssVar("--av-text");
     const primary = readCssVar("--av-primary");
     const primaryText = readCssVar("--av-primary-text");
@@ -1040,11 +1135,13 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
 let t = tokens(ThemePreset::${pEnum}, ColorMode::${mEnum});
 assert_eq!(t.bg, "${bg}");
+assert_eq!(t.surface_hover, "${surfaceHover}");
 assert_eq!(t.primary, "${primary}");
 assert_eq!(t.radius_md, "${radiusMd}");`,
       css: `[data-theme="${theme}"][data-mode="${mode}"] {
   --av-bg: ${bg};
   --av-surface: ${surface};
+  --av-surface-hover: ${surfaceHover};
   --av-text: ${text};
   --av-primary: ${primary};
   --av-primary-text: ${primaryText};
@@ -1053,20 +1150,21 @@ assert_eq!(t.radius_md, "${radiusMd}");`,
       ts: `import { getTokens } from "./dist/tokens/tokens";
 
 const t = getTokens("${theme}", "${mode}");
-// t.bg === "${bg}", t.primary === "${primary}", t.radiusMd === "${radiusMd}"`,
+// t.bg === "${bg}", t.surfaceHover === "${surfaceHover}", t.primary === "${primary}"`,
       py: `from dist.tokens.tokens import get_tokens
 
 t = get_tokens("${theme}", "${mode}")
 assert t.bg == "${bg}"
+assert t.surface_hover == "${surfaceHover}"
 assert t.primary == "${primary}"`,
       go: `t, ok := tokens.GetTokens("${theme}", "${mode}")
-// t.Bg == "${bg}", t.Primary == "${primary}", t.RadiusMd == "${radiusMd}"`,
+// t.Bg == "${bg}", t.SurfaceHover == "${surfaceHover}", t.Primary == "${primary}"`,
       swift: `let tokens = AnvilThemeTokens.all["${theme}:${mode}"]!
-// tokens.bg == "${bg}", tokens.primary == "${primary}"`,
+// tokens.bg == "${bg}", tokens.surfaceHover == "${surfaceHover}", tokens.primary == "${primary}"`,
       kotlin: `val tokens = AnvilThemes.all["${theme}:${mode}"]!!
-// tokens.bg == "${bg}", tokens.primary == "${primary}"`,
+// tokens.bg == "${bg}", tokens.surfaceHover == "${surfaceHover}", tokens.primary == "${primary}"`,
       cs: `var tokens = AnvilThemes.All["${theme}:${mode}"];
-// tokens.Bg == "${bg}", tokens.Primary == "${primary}"`,
+// tokens.Bg == "${bg}", tokens.SurfaceHover == "${surfaceHover}", tokens.Primary == "${primary}"`,
     };
 
     exportCodeOutput.textContent = snippets[activeExportLang] || snippets.rust;
@@ -1614,7 +1712,7 @@ assert t.primary == "${primary}"`,
     stepperStatus.textContent = stepperState.completed ? "Completed" : `Step ${stepperState.active + 1} of ${total}`;
     stepperPct.textContent = `${pct}%`;
     stepperProgress.setAttribute("aria-valuenow", String(pct));
-    stepperFill.style.width = `${pct}%`;
+    stepperFill.style.transform = `scaleX(${pct / 100})`;
 
     stepperStepsEl.innerHTML = "";
     STEPPER_DEFS.forEach((step, idx) => {
@@ -2241,22 +2339,23 @@ assert t.primary == "${primary}"`,
     button: {
       seed: 5,
       surface: "bare",
-      html: '<button type="button" class="av-btn av-btn--primary av-btn--md" style="width: 100%;">Holiday sale</button>',
+      html: '<button type="button" class="av-btn av-btn--primary av-btn--md sr-w-full">Holiday sale</button>',
     },
     tile: {
       seed: 9,
       surface: "bare",
-      html: '<div role="img" aria-label="Winter collection banner" style="display: grid; place-items: center; height: 8rem; border-radius: var(--av-radius-lg); background: linear-gradient(135deg, #1e3a5f, #3d6a8f 55%, #a7c7e7); color: #fff; font-weight: 600; font-size: 1.1rem;">Winter collection</div>',
+      html: '<div role="img" aria-label="Winter collection banner" class="sr-demo-banner">Winter collection</div>',
     },
     header: {
       seed: 13,
       surface: "bare",
-      html: '<p style="margin: 0; padding: 0.5rem 0.25rem; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em;">Happy holidays</p>',
+      html: '<p class="sr-demo-heading">Happy holidays</p>',
     },
   };
 
-  const frostState = { weather: "snow", decor: [], auroraColor: "green", grow: 0, still: false };
+  const frostState = { weather: "snow", decor: [], auroraColor: "green", grow: 0, still: false, inView: true };
   const frostMountEls = document.querySelectorAll("[data-frost-mount]");
+  const frostSectionEl = document.getElementById("effects-block");
   // Build-up clock: seconds banked while paused plus the running stretch, so
   // re-rendering after a toggle resumes growth via `elapsed` instead of restarting.
   const growClock = { banked: 0, startedAt: null };
@@ -2270,15 +2369,24 @@ assert t.primary == "${primary}"`,
     }
   }
 
+  function syncFrostStillClasses() {
+    const effectiveStill = frostState.still || !frostState.inView;
+    setGrowRunning(frostState.grow > 0 && !effectiveStill);
+    document.querySelectorAll("[data-frost-mount] > .av-frost").forEach((el) => {
+      el.classList.toggle("av-frost--still", effectiveStill);
+    });
+  }
+
   function renderFrostGallery() {
     const prompt = document.getElementById("frost-prompt");
     const typed = prompt ? prompt.value : "";
     const hadFocus = prompt !== null && document.activeElement === prompt;
     const elapsed = Math.floor(growElapsed());
+    const effectiveStill = frostState.still || !frostState.inView;
     frostMountEls.forEach((el) => {
       const mount = FROST_MOUNTS[el.dataset.frostMount];
       if (!mount) return;
-      el.innerHTML = frostMarkup({ ...frostState, ...mount, elapsed }, mount.html);
+      el.innerHTML = frostMarkup({ ...frostState, still: effectiveStill, ...mount, elapsed }, mount.html);
     });
     const next = document.getElementById("frost-prompt");
     if (next) {
@@ -2288,6 +2396,20 @@ assert t.primary == "${primary}"`,
   }
 
   if (frostMountEls.length) {
+    if (frostSectionEl && typeof IntersectionObserver === "function") {
+      frostState.inView = false;
+      const frostObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          frostState.inView = entry.isIntersecting;
+          syncFrostStillClasses();
+        },
+        { threshold: 0.01 }
+      );
+      frostObserver.observe(frostSectionEl);
+    }
+
     renderFrostGallery();
 
     const weatherSel = document.getElementById("frost-weather");
@@ -2312,7 +2434,7 @@ assert t.primary == "${primary}"`,
         frostState.grow = Number(growSel.value) || 0;
         growClock.banked = 0;
         growClock.startedAt = null;
-        setGrowRunning(!frostState.still);
+        setGrowRunning(frostState.grow > 0 && !frostState.still && frostState.inView);
         renderFrostGallery();
       });
     }
@@ -2334,10 +2456,7 @@ assert t.primary == "${primary}"`,
     if (frostPauseBtn) {
       frostPauseBtn.addEventListener("click", () => {
         frostState.still = !frostState.still;
-        setGrowRunning(!frostState.still);
-        document.querySelectorAll("[data-frost-mount] > .av-frost").forEach((root) => {
-          root.classList.toggle("av-frost--still", frostState.still);
-        });
+        syncFrostStillClasses();
         frostPauseBtn.setAttribute("aria-pressed", String(frostState.still));
         frostPauseBtn.textContent = frostState.still ? "Resume effects" : "Pause effects";
       });
@@ -2818,15 +2937,15 @@ assert t.primary == "${primary}"`,
     },
     button: {
       surface: "bare",
-      html: '<button type="button" class="av-btn av-btn--primary av-btn--md" style="width: 100%;">Seasonal release</button>',
+      html: '<button type="button" class="av-btn av-btn--primary av-btn--md sr-w-full">Seasonal release</button>',
     },
     tile: {
       surface: "bare",
-      html: '<div role="img" aria-label="Solstice collection banner" style="display: grid; place-items: center; height: 8rem; border-radius: var(--av-radius-lg); background: linear-gradient(135deg, #1b3644, #2f5d50 55%, #94a3b8); color: #fff; font-weight: 600; font-size: 1.1rem;">Solstice collection</div>',
+      html: '<div role="img" aria-label="Solstice collection banner" class="sr-demo-banner sr-demo-banner--solstice">Solstice collection</div>',
     },
     header: {
       surface: "bare",
-      html: '<p style="margin: 0; padding: 0.5rem 0.25rem; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em;">Winter chronicle</p>',
+      html: '<p class="sr-demo-heading">Winter chronicle</p>',
     },
   };
 
@@ -3055,11 +3174,28 @@ assert t.primary == "${primary}"`,
       tmElapsed: Math.floor(VILLAGE_DEFAULT_DURATION * 0.5),
       tmProgress: null,
       still: false,
+      inView: true,
       pairWithFrost: false,
       reducedMotion: reducedMotionQuery.matches,
       isVisible: document.visibilityState === "visible",
       frostWrapEl: null,
     };
+
+    const villageSectionEl = document.getElementById("village-block");
+    if (villageSectionEl && typeof IntersectionObserver === "function") {
+      vm.inView = false;
+      const villageObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          vm.inView = entry.isIntersecting;
+          renderSnowVillage();
+          syncVillageTicker();
+        },
+        { threshold: 0.01 }
+      );
+      villageObserver.observe(villageSectionEl);
+    }
 
     function syncVillageFrostWrapper() {
       if (!promptInst) return;
@@ -3131,14 +3267,15 @@ assert t.primary == "${primary}"`,
         ? undefined
         : Math.min(villageToU32(vm.animAnchorElapsed), villageToU32(vm.workDuration)) * 100;
 
+      const effectiveStill = vm.still || !vm.inView;
       villageInstances.forEach((inst) => {
-        updateVillageInstance(inst, state, vm.workDuration, vm.still, anchorDelayCs);
+        updateVillageInstance(inst, state, vm.workDuration, effectiveStill, anchorDelayCs);
         if (restartAnimations) {
           restartVillageBuildAnimations(inst.rootEl);
         }
       });
       if (vm.frostWrapEl) {
-        vm.frostWrapEl.classList.toggle("av-frost--still", vm.still);
+        vm.frostWrapEl.classList.toggle("av-frost--still", effectiveStill);
       }
 
       if (modeLiveBtn && modeTmBtn) {
@@ -3149,17 +3286,21 @@ assert t.primary == "${primary}"`,
         speed1200Btn.setAttribute("aria-pressed", String(vm.workDuration === 1200));
         speed20Btn.setAttribute("aria-pressed", String(vm.workDuration === 20));
       }
+      const dateValueText = `${shortDate} · ${state.label}`;
       if (dateSlider) {
         dateSlider.value = String(vm.mode === "live" ? defaultStopForDate(vm.todayIso) : vm.tmStopIndex);
+        dateSlider.setAttribute("aria-valuetext", dateValueText);
       }
       if (dateReadout) {
-        dateReadout.textContent = `${shortDate} · ${state.label}`;
+        dateReadout.textContent = dateValueText;
       }
+      const progressValueText = `${state.progressPct}%`;
       if (progressSlider) {
         progressSlider.value = String(state.progressPct);
+        progressSlider.setAttribute("aria-valuetext", progressValueText);
       }
       if (progressReadout) {
-        progressReadout.textContent = `${state.progressPct}%`;
+        progressReadout.textContent = progressValueText;
       }
       if (pauseBtn) {
         pauseBtn.setAttribute("aria-pressed", String(vm.still));
@@ -3190,6 +3331,7 @@ assert t.primary == "${primary}"`,
         state.season.kind === "building" &&
         !state.isPinned &&
         !vm.still &&
+        vm.inView &&
         !vm.reducedMotion &&
         vm.isVisible &&
         !state.isDayComplete;

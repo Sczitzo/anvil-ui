@@ -756,7 +756,7 @@ impl MultiStepForm {
         let title_esc = escape_html(&self.title);
         if self.steps.is_empty() {
             return format!(
-                "<section id=\"{prefix}\" class=\"av-card av-stepper\" aria-label=\"{title_esc}\"><div class=\"av-stepper__header\"><div><h3 class=\"av-card__title\">{title_esc}</h3><span class=\"av-hint av-tabular\">0 steps configured</span></div><span class=\"av-badge av-badge--neutral av-tabular\">0%</span></div><div class=\"av-stepper__progress\" role=\"progressbar\" aria-label=\"Form progress\" aria-valuenow=\"0\" aria-valuemin=\"0\" aria-valuemax=\"100\"><div class=\"av-stepper__progress-fill\" style=\"width: 0%\"></div></div><ol class=\"av-stepper__steps\"></ol><div class=\"av-stepper__panel\"><div class=\"av-empty-state\">No steps configured.</div></div></section>"
+                "<section id=\"{prefix}\" class=\"av-card av-stepper\" aria-label=\"{title_esc}\"><div class=\"av-stepper__header\"><div><h3 class=\"av-card__title\">{title_esc}</h3><span class=\"av-hint av-tabular\">0 steps configured</span></div><span class=\"av-badge av-badge--neutral av-tabular\">0%</span></div><div class=\"av-stepper__progress\" role=\"progressbar\" aria-label=\"Form progress\" aria-valuenow=\"0\" aria-valuemin=\"0\" aria-valuemax=\"100\"><div class=\"av-stepper__progress-fill\" style=\"transform: scaleX(0)\"></div></div><ol class=\"av-stepper__steps\"></ol><div class=\"av-stepper__panel\"><div class=\"av-empty-state\">No steps configured.</div></div></section>"
             );
         }
 
@@ -767,6 +767,7 @@ impl MultiStepForm {
         } else {
             ((active + 1) * 100) / total
         };
+        let progress_scale = (pct as f64) / 100.0;
         let status_label = if self.completed {
             "Completed".to_string()
         } else {
@@ -852,7 +853,7 @@ impl MultiStepForm {
         };
 
         format!(
-            "<section id=\"{prefix}\" class=\"av-card av-stepper\" aria-label=\"{title_esc}\"><div class=\"av-stepper__header\"><div><h3 class=\"av-card__title\">{title_esc}</h3><span class=\"av-hint av-tabular\">{status_label}</span></div><span class=\"av-badge av-badge--neutral av-tabular\">{pct}%</span></div><div class=\"av-stepper__progress\" role=\"progressbar\" aria-label=\"Form progress\" aria-valuenow=\"{pct}\" aria-valuemin=\"0\" aria-valuemax=\"100\"><div class=\"av-stepper__progress-fill\" style=\"width: {pct}%\"></div></div><ol class=\"av-stepper__steps\">{steps_html}</ol>{summary_html}{panel_html}</section>"
+            "<section id=\"{prefix}\" class=\"av-card av-stepper\" aria-label=\"{title_esc}\"><div class=\"av-stepper__header\"><div><h3 class=\"av-card__title\">{title_esc}</h3><span class=\"av-hint av-tabular\">{status_label}</span></div><span class=\"av-badge av-badge--neutral av-tabular\">{pct}%</span></div><div class=\"av-stepper__progress\" role=\"progressbar\" aria-label=\"Form progress\" aria-valuenow=\"{pct}\" aria-valuemin=\"0\" aria-valuemax=\"100\"><div class=\"av-stepper__progress-fill\" style=\"transform: scaleX({progress_scale:.4})\"></div></div><ol class=\"av-stepper__steps\">{steps_html}</ol>{summary_html}{panel_html}</section>"
         )
     }
 }

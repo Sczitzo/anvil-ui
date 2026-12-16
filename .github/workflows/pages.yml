@@ -40,6 +40,8 @@ jobs:
           test -f _site/showroom/index.html
           test -f _site/showroom/showroom.css
           test -f _site/showroom/showroom.js
+          test -f _site/showroom/favicon.svg
+          test -f _site/showroom/og-card.png
           test -f _site/dist/tokens/tokens.css
           test -f _site/core/styles/anvil.css
           test -f _site/core/registry.json
@@ -48,12 +50,14 @@ jobs:
           <html lang="en">
             <head>
               <meta charset="utf-8" />
+              <meta name="robots" content="noindex, follow" />
+              <link rel="canonical" href="https://sczitzo.github.io/anvil-ui/showroom/" />
               <meta http-equiv="refresh" content="0; url=./showroom/" />
-              <title>anvil-ui v0.5.0 Showroom</title>
+              <title>anvil-ui — Blocks, Themes, Charts &amp; WGSL Shaders Showroom</title>
               <script>window.location.replace("./showroom/");</script>
             </head>
             <body>
-              <p>Redirecting to <a href="./showroom/">anvil-ui v0.5.0 Showroom</a>...</p>
+              <p>Redirecting to <a href="./showroom/">anvil-ui Showroom</a>...</p>
             </body>
           </html>
           EOF

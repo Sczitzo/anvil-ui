@@ -189,7 +189,7 @@ export function MultiStepForm({
       >
         <div
           className="av-stepper__progress-fill"
-          style={{ width: `${progressPct}%` }}
+          style={{ transform: `scaleX(${progressPct / 100})` }}
         />
       </div>
 
