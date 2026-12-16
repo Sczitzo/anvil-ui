@@ -17,22 +17,30 @@ COLOR_FIELDS = [
     "bg",
     "surface",
     "surfaceMuted",
+    "surfaceHover",
+    "surfacePressed",
+    "surfaceSelected",
     "text",
     "textMuted",
     "border",
+    "borderInteractive",
     "borderStrong",
     "primary",
+    "primaryHover",
     "primaryText",
     "secondary",
     "secondaryText",
     "accent",
     "accentText",
     "danger",
+    "dangerHover",
     "dangerText",
     "success",
     "successText",
     "warning",
     "warningText",
+    "disabledSurface",
+    "disabledText",
     "focusRing",
 ]
 
@@ -40,24 +48,41 @@ TEXT_CONTRAST_PAIRS = [
     ("text", "bg"),
     ("text", "surface"),
     ("text", "surfaceMuted"),
+    ("text", "surfaceHover"),
+    ("text", "surfacePressed"),
+    ("text", "surfaceSelected"),
     ("textMuted", "bg"),
     ("textMuted", "surface"),
     ("textMuted", "surfaceMuted"),
+    ("textMuted", "surfaceSelected"),
     ("primaryText", "primary"),
+    ("primaryText", "primaryHover"),
     ("secondaryText", "secondary"),
     ("accentText", "accent"),
     ("dangerText", "danger"),
+    ("dangerText", "dangerHover"),
     ("successText", "success"),
     ("warningText", "warning"),
 ]
 
 UI_CONTRAST_PAIRS = [
+    ("borderInteractive", "bg"),
+    ("borderInteractive", "surface"),
+    ("borderInteractive", "surfaceMuted"),
     ("borderStrong", "bg"),
     ("borderStrong", "surface"),
+    ("borderStrong", "surfaceMuted"),
+    ("borderStrong", "surfaceHover"),
+    ("borderStrong", "surfacePressed"),
+    ("borderStrong", "surfaceSelected"),
+    ("borderStrong", "secondary"),
     ("focusRing", "bg"),
     ("focusRing", "surface"),
+    ("focusRing", "surfaceMuted"),
+    ("focusRing", "surfaceSelected"),
     ("danger", "bg"),
     ("danger", "surface"),
+    ("disabledText", "disabledSurface"),
 ]
 
 
@@ -220,6 +245,7 @@ SHARED_TOKEN_FIELDS = [
     "space4",
     "space6",
     "space8",
+    "space16",
 ] + COLOR_FIELDS
 
 
@@ -249,6 +275,7 @@ def build_flat_theme_dict(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
                 "space4": data["spacing"]["4"],
                 "space6": data["spacing"]["6"],
                 "space8": data["spacing"]["8"],
+                "space16": data["spacing"]["16"],
             }
             for ck in COLOR_FIELDS:
                 entry[ck] = theme["modes"][mode_name][ck]
@@ -568,7 +595,7 @@ def render_gpui_kit_json(data: dict[str, Any]) -> str:
                         "danger.background": p["danger"],
                         "danger.foreground": p["dangerText"],
                         "border": p["border"],
-                        "input.border": p["borderStrong"],
+                        "input.border": p["borderInteractive"],
                         "ring": p["focusRing"],
                     },
                 }
@@ -606,7 +633,7 @@ def render_dx_components_css(data: dict[str, Any]) -> str:
             f"  --destructive: {hex_to_hsl_triplet(p['danger'])};",
             f"  --destructive-foreground: {hex_to_hsl_triplet(p['dangerText'])};",
             f"  --border: {hex_to_hsl_triplet(p['border'])};",
-            f"  --input: {hex_to_hsl_triplet(p['borderStrong'])};",
+            f"  --input: {hex_to_hsl_triplet(p['borderInteractive'])};",
             f"  --ring: {hex_to_hsl_triplet(p['focusRing'])};",
         ]
 

@@ -24,25 +24,34 @@ export interface ThemeTokens {
   readonly space4: string;
   readonly space6: string;
   readonly space8: string;
+  readonly space16: string;
   readonly bg: string;
   readonly surface: string;
   readonly surfaceMuted: string;
+  readonly surfaceHover: string;
+  readonly surfacePressed: string;
+  readonly surfaceSelected: string;
   readonly text: string;
   readonly textMuted: string;
   readonly border: string;
+  readonly borderInteractive: string;
   readonly borderStrong: string;
   readonly primary: string;
+  readonly primaryHover: string;
   readonly primaryText: string;
   readonly secondary: string;
   readonly secondaryText: string;
   readonly accent: string;
   readonly accentText: string;
   readonly danger: string;
+  readonly dangerHover: string;
   readonly dangerText: string;
   readonly success: string;
   readonly successText: string;
   readonly warning: string;
   readonly warningText: string;
+  readonly disabledSurface: string;
+  readonly disabledText: string;
   readonly focusRing: string;
 }
 
@@ -69,25 +78,34 @@ export const THEMES: Record<ThemePreset, Record<ColorMode, ThemeTokens>> = {
       "space4": "1rem",
       "space6": "1.5rem",
       "space8": "2rem",
+      "space16": "4rem",
       "bg": "#ffffff",
-      "surface": "#fafafa",
-      "surfaceMuted": "#f4f4f5",
+      "surface": "#f8f8fa",
+      "surfaceMuted": "#f1f1f4",
+      "surfaceHover": "#e4e4e7",
+      "surfacePressed": "#d4d4d8",
+      "surfaceSelected": "#e4e4e7",
       "text": "#09090b",
       "textMuted": "#52525b",
       "border": "#e4e4e7",
-      "borderStrong": "#71717a",
+      "borderInteractive": "#71717a",
+      "borderStrong": "#52525b",
       "primary": "#18181b",
+      "primaryHover": "#27272a",
       "primaryText": "#fafafa",
       "secondary": "#f4f4f5",
       "secondaryText": "#18181b",
       "accent": "#27272a",
       "accentText": "#fafafa",
       "danger": "#b91c1c",
+      "dangerHover": "#991b1b",
       "dangerText": "#ffffff",
       "success": "#15803d",
       "successText": "#ffffff",
       "warning": "#92400e",
       "warningText": "#ffffff",
+      "disabledSurface": "#f1f1f4",
+      "disabledText": "#686873",
       "focusRing": "#18181b"
     },
     "dark": {
@@ -111,25 +129,34 @@ export const THEMES: Record<ThemePreset, Record<ColorMode, ThemeTokens>> = {
       "space4": "1rem",
       "space6": "1.5rem",
       "space8": "2rem",
+      "space16": "4rem",
       "bg": "#09090b",
       "surface": "#121216",
       "surfaceMuted": "#1c1c22",
+      "surfaceHover": "#26262e",
+      "surfacePressed": "#30303a",
+      "surfaceSelected": "#272732",
       "text": "#fafafa",
       "textMuted": "#a1a1aa",
       "border": "#27272a",
-      "borderStrong": "#71717a",
+      "borderInteractive": "#71717a",
+      "borderStrong": "#a1a1aa",
       "primary": "#fafafa",
+      "primaryHover": "#e4e4e7",
       "primaryText": "#09090b",
       "secondary": "#27272a",
       "secondaryText": "#fafafa",
       "accent": "#e4e4e7",
       "accentText": "#09090b",
       "danger": "#f87171",
+      "dangerHover": "#fca5a5",
       "dangerText": "#180808",
       "success": "#4ade80",
       "successText": "#052e16",
       "warning": "#fbbf24",
       "warningText": "#1c1204",
+      "disabledSurface": "#1c1c22",
+      "disabledText": "#8e8e98",
       "focusRing": "#fafafa"
     }
   },
@@ -155,25 +182,34 @@ export const THEMES: Record<ThemePreset, Record<ColorMode, ThemeTokens>> = {
       "space4": "1rem",
       "space6": "1.5rem",
       "space8": "2rem",
+      "space16": "4rem",
       "bg": "#faf7f2",
       "surface": "#ffffff",
       "surfaceMuted": "#f2ece1",
+      "surfaceHover": "#e8dfd2",
+      "surfacePressed": "#dcd0bf",
+      "surfaceSelected": "#ece2d2",
       "text": "#1a1613",
       "textMuted": "#574f47",
       "border": "#dfd5c7",
-      "borderStrong": "#7c7267",
+      "borderInteractive": "#7c7267",
+      "borderStrong": "#5c534a",
       "primary": "#1a1613",
+      "primaryHover": "#2e2722",
       "primaryText": "#faf7f2",
       "secondary": "#ece4d7",
       "secondaryText": "#1a1613",
       "accent": "#a93f21",
       "accentText": "#ffffff",
       "danger": "#b42318",
+      "dangerHover": "#912018",
       "dangerText": "#ffffff",
       "success": "#166534",
       "successText": "#ffffff",
       "warning": "#854d0e",
       "warningText": "#ffffff",
+      "disabledSurface": "#f2ece1",
+      "disabledText": "#6e655c",
       "focusRing": "#a93f21"
     },
     "dark": {
@@ -197,25 +233,34 @@ export const THEMES: Record<ThemePreset, Record<ColorMode, ThemeTokens>> = {
       "space4": "1rem",
       "space6": "1.5rem",
       "space8": "2rem",
+      "space16": "4rem",
       "bg": "#141210",
       "surface": "#1c1916",
       "surfaceMuted": "#27221e",
+      "surfaceHover": "#322b26",
+      "surfacePressed": "#3d352e",
+      "surfaceSelected": "#352d26",
       "text": "#f3ece1",
       "textMuted": "#b8aca0",
       "border": "#342d27",
-      "borderStrong": "#8a7e72",
+      "borderInteractive": "#8a7e72",
+      "borderStrong": "#b0a396",
       "primary": "#f3ece1",
+      "primaryHover": "#dfd6c7",
       "primaryText": "#141210",
       "secondary": "#2d2722",
       "secondaryText": "#f3ece1",
       "accent": "#f08a65",
       "accentText": "#1b0c06",
       "danger": "#f87171",
+      "dangerHover": "#fca5a5",
       "dangerText": "#1a0808",
       "success": "#4ade80",
       "successText": "#052e16",
       "warning": "#facc15",
       "warningText": "#1a1404",
+      "disabledSurface": "#27221e",
+      "disabledText": "#9c9084",
       "focusRing": "#f08a65"
     }
   },
@@ -241,25 +286,34 @@ export const THEMES: Record<ThemePreset, Record<ColorMode, ThemeTokens>> = {
       "space4": "1rem",
       "space6": "1.5rem",
       "space8": "2rem",
+      "space16": "4rem",
       "bg": "#f4f6fa",
       "surface": "#ffffff",
       "surfaceMuted": "#e8edf5",
+      "surfaceHover": "#dce4f0",
+      "surfacePressed": "#cbd7e8",
+      "surfaceSelected": "#dbeafe",
       "text": "#0b1220",
       "textMuted": "#475569",
       "border": "#d5deeb",
-      "borderStrong": "#64748b",
+      "borderInteractive": "#64748b",
+      "borderStrong": "#475569",
       "primary": "#1d4ed8",
+      "primaryHover": "#1e40af",
       "primaryText": "#ffffff",
       "secondary": "#e2e8f0",
       "secondaryText": "#0f172a",
       "accent": "#0f766e",
       "accentText": "#ffffff",
       "danger": "#be123c",
+      "dangerHover": "#9f1239",
       "dangerText": "#ffffff",
       "success": "#15803d",
       "successText": "#ffffff",
       "warning": "#92400e",
       "warningText": "#ffffff",
+      "disabledSurface": "#e8edf5",
+      "disabledText": "#5b6b82",
       "focusRing": "#1d4ed8"
     },
     "dark": {
@@ -283,25 +337,34 @@ export const THEMES: Record<ThemePreset, Record<ColorMode, ThemeTokens>> = {
       "space4": "1rem",
       "space6": "1.5rem",
       "space8": "2rem",
+      "space16": "4rem",
       "bg": "#0b101b",
       "surface": "#111827",
       "surfaceMuted": "#1b2436",
+      "surfaceHover": "#243047",
+      "surfacePressed": "#2e3d59",
+      "surfaceSelected": "#1a3354",
       "text": "#f1f5f9",
       "textMuted": "#94a3b8",
       "border": "#243047",
-      "borderStrong": "#64748b",
+      "borderInteractive": "#64748b",
+      "borderStrong": "#94a3b8",
       "primary": "#60a5fa",
+      "primaryHover": "#93c5fd",
       "primaryText": "#081120",
       "secondary": "#1e293b",
       "secondaryText": "#f1f5f9",
       "accent": "#2dd4bf",
       "accentText": "#04201d",
       "danger": "#fb7185",
+      "dangerHover": "#fda4af",
       "dangerText": "#1f070c",
       "success": "#4ade80",
       "successText": "#052e16",
       "warning": "#fbbf24",
       "warningText": "#1c1204",
+      "disabledSurface": "#1b2436",
+      "disabledText": "#7f91a8",
       "focusRing": "#60a5fa"
     }
   }

@@ -30,22 +30,30 @@ impl ThemeTokens {
                 "  --av-bg: {};\n",
                 "  --av-surface: {};\n",
                 "  --av-surface-muted: {};\n",
+                "  --av-surface-hover: {};\n",
+                "  --av-surface-pressed: {};\n",
+                "  --av-surface-selected: {};\n",
                 "  --av-text: {};\n",
                 "  --av-text-muted: {};\n",
                 "  --av-border: {};\n",
+                "  --av-border-interactive: {};\n",
                 "  --av-border-strong: {};\n",
                 "  --av-primary: {};\n",
+                "  --av-primary-hover: {};\n",
                 "  --av-primary-text: {};\n",
                 "  --av-secondary: {};\n",
                 "  --av-secondary-text: {};\n",
                 "  --av-accent: {};\n",
                 "  --av-accent-text: {};\n",
                 "  --av-danger: {};\n",
+                "  --av-danger-hover: {};\n",
                 "  --av-danger-text: {};\n",
                 "  --av-success: {};\n",
                 "  --av-success-text: {};\n",
                 "  --av-warning: {};\n",
                 "  --av-warning-text: {};\n",
+                "  --av-disabled-surface: {};\n",
+                "  --av-disabled-text: {};\n",
                 "  --av-focus-ring: {};\n",
                 "}}"
             ),
@@ -68,22 +76,30 @@ impl ThemeTokens {
             self.bg,
             self.surface,
             self.surface_muted,
+            self.surface_hover,
+            self.surface_pressed,
+            self.surface_selected,
             self.text,
             self.text_muted,
             self.border,
+            self.border_interactive,
             self.border_strong,
             self.primary,
+            self.primary_hover,
             self.primary_text,
             self.secondary,
             self.secondary_text,
             self.accent,
             self.accent_text,
             self.danger,
+            self.danger_hover,
             self.danger_text,
             self.success,
             self.success_text,
             self.warning,
             self.warning_text,
+            self.disabled_surface,
+            self.disabled_text,
             self.focus_ring,
         )
     }
@@ -108,6 +124,14 @@ mod tests {
                 assert!(css.contains("--av-radius-pill:"));
                 assert!(css.contains("--av-shadow-md:"));
                 assert!(css.contains("--av-motion-fast:"));
+                assert!(css.contains("--av-surface-hover:"));
+                assert!(css.contains("--av-surface-pressed:"));
+                assert!(css.contains("--av-surface-selected:"));
+                assert!(css.contains("--av-border-interactive:"));
+                assert!(css.contains("--av-primary-hover:"));
+                assert!(css.contains("--av-danger-hover:"));
+                assert!(css.contains("--av-disabled-surface:"));
+                assert!(css.contains("--av-disabled-text:"));
             }
         }
     }
