@@ -22,7 +22,7 @@ Copy the files you want straight into your app (**Dioxus 0.7**, **standalone Rea
 
 ---
 
-## What's Inside (v0.5.0 Catalog — 26 Assets)
+## What's Inside (v0.6.0 Catalog — 26 Assets)
 
 ### 8 Core Primitives
 `button` · `input` · `card` · `badge` · `dialog` · `tabs` · `select` · `toast`
@@ -148,8 +148,9 @@ anvil-ui/
 ├── showroom/                   # Interactive showcase (index.html, showroom.css, showroom.js)
 ├── docs/mcp-setup.md           # Antigravity, Claude Desktop & Cursor MCP setup guide
 ├── tools/                      # Token/theme generator + WCAG contrast & drift tests
+├── DESIGN.md                   # Authoritative 12-step token, contrast, motion & skill contract
 ├── CONTRIBUTING.md             # Contribution & verification guide
-├── CHANGELOG.md                # Release history (v0.1.0 – v0.5.0)
+├── CHANGELOG.md                # Release history (v0.1.0 – v0.6.0)
 └── LICENSE                     # MIT License
 ```
 
@@ -157,6 +158,7 @@ anvil-ui/
 
 ## Documentation & Links
 
+- [Design Contract](DESIGN.md)
 - [Dioxus Adapter Guide](adapters/dioxus/README.md)
 - [React Adapter Guide](adapters/react/README.md)
 - [React Starter Example](examples/react-starter/README.md)

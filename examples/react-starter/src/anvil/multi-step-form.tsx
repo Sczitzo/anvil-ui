@@ -74,7 +74,7 @@ const DEFAULT_MULTI_STEPS: MultiStepConfig[] = [
       {
         name: "releaseNote",
         label: "Release note",
-        placeholder: "Initial v0.5.0 setup",
+        placeholder: "Initial v0.6.0 setup",
       },
     ],
   },

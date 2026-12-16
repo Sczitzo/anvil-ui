@@ -1072,7 +1072,7 @@ mod tests {
                 .and_then(|r| r.get("serverInfo"))
                 .and_then(|s| s.get("version"))
                 .and_then(Json::as_str),
-            Some("0.5.0")
+            Some("0.6.0")
         );
 
         let init_fallback = parse_json(lines[1]).expect("parse init fallback");

@@ -280,7 +280,7 @@ fn app() -> Element {
                 div { class: "sr-header__inner",
                     a { class: "sr-brand", href: "#top",
                         span { "anvil-ui · Real Rust Proof" }
-                        Badge { variant: BadgeVariant::Primary, "v0.5.0" }
+                        Badge { variant: BadgeVariant::Primary, "v0.6.0" }
                     }
 
                     nav { class: "sr-nav", "aria-label": "Proof sections",

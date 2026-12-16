@@ -92,7 +92,7 @@ export default function App() {
         <div className="starter-header__inner">
           <div className="av-row">
             <strong>anvil-ui React Starter</strong>
-            <Badge variant="primary">v0.5.0</Badge>
+            <Badge variant="primary">v0.6.0</Badge>
           </div>
           <div className="starter-controls">
             <Select

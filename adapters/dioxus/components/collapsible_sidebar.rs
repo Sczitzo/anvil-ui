@@ -39,7 +39,7 @@ pub fn default_sidebar_items() -> Vec<SidebarItemData> {
             label: "Releases".into(),
             route: "/releases".into(),
             icon: "RL".into(),
-            badge: Some("v0.5".into()),
+            badge: Some("v0.6".into()),
         },
     ]
 }

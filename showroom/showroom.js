@@ -345,7 +345,7 @@
     btn.addEventListener("click", () => {
       const v = btn.dataset.toastTrigger;
       const copy = {
-        info: ["Registry Ready", "26 v0.5.0 modular assets indexed in core/registry.json."],
+        info: ["Registry Ready", "26 v0.6.0 modular assets indexed in core/registry.json."],
         success: ["Build Verified", "All WCAG contrast checks, shaders, and Rust tests passed."],
         warning: ["Unsaved Tokens", "Run generate_tokens.py after editing themes.json."],
         danger: ["Contrast Alert", "Foreground/background ratio fell below 4.5:1."],
@@ -466,7 +466,7 @@
     card.className = "av-card";
     const body = document.createElement("div");
     body.className = "av-card__body";
-    body.textContent = `Matched "${prompt}" against core/registry.json: run \`cargo run -p anvil-cli -- list\` to inspect all 26 v0.5.0 modular assets.`;
+    body.textContent = `Matched "${prompt}" against core/registry.json: run \`cargo run -p anvil-cli -- list\` to inspect all 26 v0.6.0 modular assets.`;
     card.appendChild(body);
     reply.appendChild(card);
     aiMessages.appendChild(reply);

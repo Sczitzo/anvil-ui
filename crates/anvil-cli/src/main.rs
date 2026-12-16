@@ -13,7 +13,7 @@ use std::process;
 fn print_usage() {
     eprintln!(
         "\
-anvil-cli 0.5.0 — Open-source UI catalog & copy-and-own installer
+anvil-cli 0.6.0 — Open-source UI catalog & copy-and-own installer
 
 USAGE:
   anvil list
@@ -546,7 +546,7 @@ mod tests {
     fn cli_list_info_and_check_pass_on_repo_and_fixture() {
         let root = repo_root();
         let list_out = run_cli(&["list".into()], &root).expect("list");
-        assert!(list_out.contains("anvil-ui v0.5.0"));
+        assert!(list_out.contains("anvil-ui v0.6.0"));
         assert!(list_out.contains("Items (26):"));
         assert!(list_out.contains("command-palette"));
         assert!(list_out.contains("forge-aurora"));

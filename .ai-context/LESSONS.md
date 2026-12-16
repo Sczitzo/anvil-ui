@@ -29,3 +29,13 @@
 ## 2026-12-05 — Headless QA: smooth scrolling makes elementFromPoint return null
 - **What happened**: Hit-test checks returned `null` right after `scrollIntoView()` because the showroom uses smooth scrolling.
 - **Rule**: In CDP QA, scroll with `{ behavior: 'instant' }` before measuring, and report the blocking element's class (not just `false`) so failures are diagnosable.
+
+## 2026-12-16 — ARIA-Disabled Controls vs `:not(:disabled)` Hover Specificity
+- **What happened**: `.av-btn--primary:hover:not(:disabled)` (specificity `(0,3,0)`) overrode `.av-btn[aria-disabled="true"]` `(0,2,0)`, causing ARIA-disabled buttons, inputs, and selects to shift fill or border colors on hover.
+- **Root cause**: Guarded interactive `:hover`/`:active` rules only against native `:disabled`, omitting `[aria-disabled="true"]`.
+- **Rule**: Always pair `:not(:disabled)` with `:not([aria-disabled="true"])` on every interactive `:hover` and `:active` rule, and lock it in `examples/react-starter/verify.mjs`.
+
+## 2026-12-16 — Append-Only Field Order in Multi-Language Token Generators
+- **What happened**: Adding 12-step state tokens in the middle of `COLOR_FIELDS` or `SHARED_TOKEN_FIELDS` in `tools/generate_tokens.py` would shift positional constructor indices across Python, Rust, Kotlin, C#, and Swift outputs.
+- **Root cause**: Generated token structs/records emit fields in list order, so mid-list insertions break callers using positional construction.
+- **Rule**: Always append new additive token fields at the end of `COLOR_FIELDS` and `SHARED_TOKEN_FIELDS` and assert preserved indices (`0..39`) in `tools/test_generate_tokens.py`.
