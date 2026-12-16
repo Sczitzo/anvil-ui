@@ -86,7 +86,7 @@
     opacity var(--av-motion-fast);
 }
 
-.av-btn:active:not(:disabled) {
+.av-btn:active:not(:disabled):not([aria-disabled="true"]) {
   transform: translateY(1px);
 }
 
@@ -122,7 +122,7 @@
   color: var(--av-primary-text);
 }
 
-.av-btn--primary:hover:not(:disabled) {
+.av-btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--av-primary-hover);
 }
 
@@ -131,12 +131,12 @@
   color: var(--av-secondary-text);
 }
 
-.av-btn--secondary:hover:not(:disabled) {
+.av-btn--secondary:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--av-surface-hover);
   border-color: var(--av-border-strong);
 }
 
-.av-btn--secondary:active:not(:disabled) {
+.av-btn--secondary:active:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--av-surface-pressed);
 }
 
@@ -146,12 +146,12 @@
   border-color: var(--av-border-interactive);
 }
 
-.av-btn--outline:hover:not(:disabled) {
+.av-btn--outline:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--av-surface-hover);
   border-color: var(--av-border-strong);
 }
 
-.av-btn--outline:active:not(:disabled) {
+.av-btn--outline:active:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--av-surface-pressed);
 }
 
@@ -160,11 +160,11 @@
   color: var(--av-text);
 }
 
-.av-btn--ghost:hover:not(:disabled) {
+.av-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--av-surface-hover);
 }
 
-.av-btn--ghost:active:not(:disabled) {
+.av-btn--ghost:active:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--av-surface-pressed);
 }
 
@@ -173,7 +173,7 @@
   color: var(--av-danger-text);
 }
 
-.av-btn--destructive:hover:not(:disabled) {
+.av-btn--destructive:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--av-danger-hover);
 }
 
@@ -223,7 +223,7 @@
     background-color var(--av-motion-fast);
 }
 
-.av-input:hover:not(:disabled) {
+.av-input:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--av-border-strong);
 }
 
@@ -508,8 +508,17 @@
   transition: border-color var(--av-motion-fast);
 }
 
-.av-select__trigger:hover:not(:disabled) {
+.av-select__trigger:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--av-border-strong);
+}
+
+.av-select__trigger:disabled,
+.av-select__trigger[aria-disabled="true"] {
+  background-color: var(--av-disabled-surface);
+  color: var(--av-disabled-text);
+  border-color: var(--av-border);
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .av-select__value {
@@ -1955,6 +1964,7 @@
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }
@@ -1968,6 +1978,7 @@
 }
 
 .av-sidebar__item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -2283,10 +2294,6 @@
   animation-delay: calc(var(--av-frost-delay) * var(--av-frost-speed) * var(--av-frost-depth-speed, 1)), var(--av-frost-delay);
   animation-iteration-count: infinite, infinite;
   animation-direction: normal, var(--av-frost-sway-dir, alternate);
-}
-
-.av-frost:not(.av-frost--still) .av-frost__flake {
-  will-change: transform, translate, opacity;
 }
 
 /* 3-layer parallax depth and staggered wave periods across all flakes. */
@@ -3009,7 +3016,6 @@
   .av-frost__flake {
     top: var(--av-frost-y);
     opacity: var(--av-frost-alpha);
-    will-change: auto !important;
     animation: none !important;
     translate: none !important;
     transform: none !important;

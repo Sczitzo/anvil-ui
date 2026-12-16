@@ -593,13 +593,16 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   function shouldRunShader(state) {
     return (
       !state.paused &&
-      !reducedMotionQuery.matches &&
       state.inView &&
       document.visibilityState === "visible"
     );
   }
 
   function syncShaderLoop(id, state) {
+    if (state.dirty && state.inView && document.visibilityState === "visible") {
+      state.dirty = false;
+      drawShaderFrame(id, state.canvas, state, state.time);
+    }
     if (shouldRunShader(state)) {
       startShaderLoop(id, state);
     } else if (state.raf !== null) {
@@ -685,12 +688,22 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             const id = canvas.dataset.shader;
             const state = shaderStates.get(id);
             if (!state) return;
-            const nextW = Math.max(240, Math.round(entry.contentRect.width || 320));
-            const nextH = Math.max(135, Math.round(entry.contentRect.height || 180));
+            const rawW = entry.contentRect.width;
+            const rawH = entry.contentRect.height;
+            if (rawW <= 0 || rawH <= 0) return;
+            const nextW = Math.max(240, Math.round(rawW));
+            const nextH = Math.max(135, Math.round(rawH));
+            state.cssWidth = rawW;
+            state.cssHeight = rawH;
             if (state.width !== nextW || state.height !== nextH) {
               state.width = nextW;
               state.height = nextH;
-              drawShaderFrame(id, canvas, state, state.time);
+              if (state.inView && document.visibilityState === "visible") {
+                state.dirty = false;
+                drawShaderFrame(id, canvas, state, state.time);
+              } else {
+                state.dirty = true;
+              }
             }
           });
         })
@@ -712,19 +725,28 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         )
       : null;
 
-  document.querySelectorAll(".av-shader-canvas").forEach((canvas) => {
+  const shaderCanvases = Array.from(document.querySelectorAll(".av-shader-canvas"));
+  const shaderInitRects = shaderCanvases.map((canvas) => canvas.getBoundingClientRect());
+
+  shaderCanvases.forEach((canvas, idx) => {
     const id = canvas.dataset.shader;
-    const initRect = canvas.getBoundingClientRect();
+    const initRect = shaderInitRects[idx];
+    const cssW = initRect.width > 0 ? initRect.width : 320;
+    const cssH = initRect.height > 0 ? initRect.height : 180;
     const state = {
       paused: reducedMotionQuery.matches,
       inView: shaderIntersectionObserver === null,
-      width: Math.max(240, Math.round(initRect.width || 320)),
-      height: Math.max(135, Math.round(initRect.height || 180)),
+      cssWidth: cssW,
+      cssHeight: cssH,
+      width: Math.max(240, Math.round(cssW)),
+      height: Math.max(135, Math.round(cssH)),
+      dirty: false,
       mouseX: 0.5,
       mouseY: 0.5,
       time: 0.6,
       raf: null,
       lastTs: null,
+      syncBtn: null,
       canvas,
     };
     shaderStates.set(id, state);
@@ -739,6 +761,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         toggleBtn.textContent = action;
         toggleBtn.setAttribute("aria-label", `${action} ${shaderName}`);
       };
+      state.syncBtn = syncBtn;
       syncBtn();
       toggleBtn.addEventListener("click", () => {
         state.paused = !state.paused;
@@ -749,9 +772,9 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     }
 
     canvas.addEventListener("pointermove", (e) => {
-      if (state.width > 0 && state.height > 0) {
-        state.mouseX = Math.max(0, Math.min(1, e.offsetX / state.width));
-        state.mouseY = Math.max(0, Math.min(1, e.offsetY / state.height));
+      if (state.cssWidth > 0 && state.cssHeight > 0) {
+        state.mouseX = Math.max(0, Math.min(1, e.offsetX / state.cssWidth));
+        state.mouseY = Math.max(0, Math.min(1, e.offsetY / state.cssHeight));
         if (!shouldRunShader(state)) drawShaderFrame(id, canvas, state, state.time);
       }
     });
@@ -783,8 +806,12 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   });
 
   if (typeof reducedMotionQuery.addEventListener === "function") {
-    reducedMotionQuery.addEventListener("change", () => {
-      shaderStates.forEach((state, id) => syncShaderLoop(id, state));
+    reducedMotionQuery.addEventListener("change", (event) => {
+      shaderStates.forEach((state, id) => {
+        state.paused = event.matches;
+        if (state.syncBtn) state.syncBtn();
+        syncShaderLoop(id, state);
+      });
     });
   }
 
@@ -2369,8 +2396,17 @@ assert t.primary == "${primary}"`,
     }
   }
 
+  function isFrostEffectivelyStill() {
+    return (
+      frostState.still ||
+      !frostState.inView ||
+      reducedMotionQuery.matches ||
+      document.visibilityState !== "visible"
+    );
+  }
+
   function syncFrostStillClasses() {
-    const effectiveStill = frostState.still || !frostState.inView;
+    const effectiveStill = isFrostEffectivelyStill();
     setGrowRunning(frostState.grow > 0 && !effectiveStill);
     document.querySelectorAll("[data-frost-mount] > .av-frost").forEach((el) => {
       el.classList.toggle("av-frost--still", effectiveStill);
@@ -2382,7 +2418,7 @@ assert t.primary == "${primary}"`,
     const typed = prompt ? prompt.value : "";
     const hadFocus = prompt !== null && document.activeElement === prompt;
     const elapsed = Math.floor(growElapsed());
-    const effectiveStill = frostState.still || !frostState.inView;
+    const effectiveStill = isFrostEffectivelyStill();
     frostMountEls.forEach((el) => {
       const mount = FROST_MOUNTS[el.dataset.frostMount];
       if (!mount) return;
@@ -2408,6 +2444,11 @@ assert t.primary == "${primary}"`,
         { threshold: 0.01 }
       );
       frostObserver.observe(frostSectionEl);
+    }
+
+    document.addEventListener("visibilitychange", syncFrostStillClasses);
+    if (typeof reducedMotionQuery.addEventListener === "function") {
+      reducedMotionQuery.addEventListener("change", syncFrostStillClasses);
     }
 
     renderFrostGallery();
@@ -3209,14 +3250,14 @@ assert t.primary == "${primary}"`,
               surface: "bare",
               decor: ["aurora"],
               auroraColor: "green",
-              still: vm.still,
+              still: vm.still || !vm.inView,
               seed: 26,
             },
             ""
           );
           vm.frostWrapEl = temp.firstElementChild;
         }
-        vm.frostWrapEl.classList.toggle("av-frost--still", vm.still);
+        vm.frostWrapEl.classList.toggle("av-frost--still", vm.still || !vm.inView);
         const contentSlot = vm.frostWrapEl.querySelector(".av-frost__content");
         if (contentSlot && promptInst.rootEl.parentElement !== contentSlot) {
           contentSlot.appendChild(promptInst.rootEl);

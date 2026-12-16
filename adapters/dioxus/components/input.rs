@@ -32,7 +32,7 @@ pub fn InputField(
                 oninput: move |evt| oninput.call(evt),
             }
             if let Some(err) = error {
-                span { id: "{msg_id}", class: "av-error-text", "{err}" }
+                span { id: "{msg_id}", class: "av-error-text", "aria-live": "polite", "{err}" }
             } else if let Some(hint_text) = hint {
                 span { id: "{msg_id}", class: "av-hint", "{hint_text}" }
             }

@@ -56,7 +56,7 @@ export function InputField({
         {...rest}
       />
       {error ? (
-        <span id={msgId} className="av-error-text">
+        <span id={msgId} className="av-error-text" aria-live="polite">
           {error}
         </span>
       ) : hint ? (

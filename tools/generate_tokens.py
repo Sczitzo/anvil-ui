@@ -17,31 +17,31 @@ COLOR_FIELDS = [
     "bg",
     "surface",
     "surfaceMuted",
-    "surfaceHover",
-    "surfacePressed",
-    "surfaceSelected",
     "text",
     "textMuted",
     "border",
-    "borderInteractive",
     "borderStrong",
     "primary",
-    "primaryHover",
     "primaryText",
     "secondary",
     "secondaryText",
     "accent",
     "accentText",
     "danger",
-    "dangerHover",
     "dangerText",
     "success",
     "successText",
     "warning",
     "warningText",
+    "focusRing",
+    "surfaceHover",
+    "surfacePressed",
+    "surfaceSelected",
+    "borderInteractive",
+    "primaryHover",
+    "dangerHover",
     "disabledSurface",
     "disabledText",
-    "focusRing",
 ]
 
 TEXT_CONTRAST_PAIRS = [
@@ -54,6 +54,8 @@ TEXT_CONTRAST_PAIRS = [
     ("textMuted", "bg"),
     ("textMuted", "surface"),
     ("textMuted", "surfaceMuted"),
+    ("textMuted", "surfaceHover"),
+    ("textMuted", "surfacePressed"),
     ("textMuted", "surfaceSelected"),
     ("primaryText", "primary"),
     ("primaryText", "primaryHover"),
@@ -61,6 +63,9 @@ TEXT_CONTRAST_PAIRS = [
     ("accentText", "accent"),
     ("dangerText", "danger"),
     ("dangerText", "dangerHover"),
+    ("danger", "bg"),
+    ("danger", "surface"),
+    ("danger", "surfaceMuted"),
     ("successText", "success"),
     ("warningText", "warning"),
 ]
@@ -80,8 +85,6 @@ UI_CONTRAST_PAIRS = [
     ("focusRing", "surface"),
     ("focusRing", "surfaceMuted"),
     ("focusRing", "surfaceSelected"),
-    ("danger", "bg"),
-    ("danger", "surface"),
     ("disabledText", "disabledSurface"),
 ]
 
@@ -245,8 +248,7 @@ SHARED_TOKEN_FIELDS = [
     "space4",
     "space6",
     "space8",
-    "space16",
-] + COLOR_FIELDS
+] + COLOR_FIELDS + ["space16"]
 
 
 def build_flat_theme_dict(data: dict[str, Any]) -> dict[str, dict[str, Any]]:

@@ -672,8 +672,10 @@ assert.ok(
 );
 assert.ok(
   !/\.av-btn--primary:hover:not\(:disabled\)\s*\{[^}]*opacity\s*:\s*0\.9/.test(coreAnvilCss) &&
-    !/\.av-btn--destructive:hover:not\(:disabled\)\s*\{[^}]*opacity\s*:\s*0\.9/.test(coreAnvilCss),
-  "core/styles/anvil.css must not use opacity: 0.9 on primary/destructive hover"
+    !/\.av-btn--destructive:hover:not\(:disabled\)\s*\{[^}]*opacity\s*:\s*0\.9/.test(coreAnvilCss) &&
+    coreAnvilCss.includes('.av-btn--primary:hover:not(:disabled):not([aria-disabled="true"])') &&
+    coreAnvilCss.includes('.av-btn--destructive:hover:not(:disabled):not([aria-disabled="true"])'),
+  "core/styles/anvil.css must guard primary/destructive hover against both :disabled and [aria-disabled=\"true\"] without opacity: 0.9"
 );
 
 // Showroom metadata, favicon, og-card.png (1200x630), skip-link target, and slider aria-valuetext
