@@ -680,23 +680,18 @@ assert.ok(
 
 // Showroom metadata, favicon, og-card.png (1200x630), skip-link target, and slider aria-valuetext
 const expectedCanonical = "https://sczitzo.github.io/anvil-ui/showroom/";
-assert.ok(showroomHtml.includes('<meta name="description"'), "showroom/index.html missing meta description");
-assert.ok(
-  showroomHtml.includes(`<link rel="canonical" href="${expectedCanonical}"`),
-  "showroom/index.html missing canonical URL"
-);
-assert.ok(showroomHtml.includes('property="og:title"'), "showroom/index.html missing og:title");
-assert.ok(
-  showroomHtml.includes(`property="og:url" content="${expectedCanonical}"`),
-  "showroom/index.html og:url must match canonical URL"
-);
-assert.ok(
-  showroomHtml.includes('property="og:image" content="https://sczitzo.github.io/anvil-ui/showroom/og-card.png"'),
-  "showroom/index.html missing og:image"
-);
-assert.ok(showroomHtml.includes('name="twitter:card"'), "showroom/index.html missing twitter:card");
-assert.ok(showroomHtml.includes('href="./favicon.svg"'), "showroom/index.html missing favicon.svg link");
-assert.ok(showroomHtml.includes('class="sr-skip-link" href="#top"'), "showroom/index.html skip link must target #top");
+for (const [label, needle] of [
+  ["meta description", '<meta name="description"'],
+  ["canonical URL", `<link rel="canonical" href="${expectedCanonical}"`],
+  ["og:title", 'property="og:title"'],
+  ["og:url matching canonical", `property="og:url" content="${expectedCanonical}"`],
+  ["og:image", 'property="og:image" content="https://sczitzo.github.io/anvil-ui/showroom/og-card.png"'],
+  ["twitter:card", 'name="twitter:card"'],
+  ["favicon.svg link", 'href="./favicon.svg"'],
+  ["skip link to #top", 'class="sr-skip-link" href="#top"'],
+]) {
+  assert.ok(showroomHtml.includes(needle), `showroom/index.html missing ${label}`);
+}
 assert.ok(
   /<main\s+id="top"\s+class="sr-main"\s+tabindex="-1">/.test(showroomHtml),
   "showroom/index.html <main id=\"top\"> must include tabindex=\"-1\""

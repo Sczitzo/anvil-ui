@@ -242,10 +242,6 @@ kbd {
   gap: 0.625rem;
 }
 
-.sr-row--between {
-  justify-content: space-between;
-}
-
 .sr-primitives-grid--start {
   align-items: start;
 }

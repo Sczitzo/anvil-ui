@@ -8,9 +8,26 @@
   const themeColorMeta = document.getElementById("sr-theme-color");
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+  function readCssVar(name) {
+    return getComputedStyle(root).getPropertyValue(name).trim();
+  }
+
+  function observeInView(el, onChange) {
+    if (!el || typeof IntersectionObserver !== "function") return false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry) onChange(entry.isIntersecting);
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(el);
+    return true;
+  }
+
   function syncThemeColorMeta() {
     if (!themeColorMeta) return;
-    const bg = getComputedStyle(root).getPropertyValue("--av-bg").trim();
+    const bg = readCssVar("--av-bg");
     if (bg) themeColorMeta.setAttribute("content", bg);
   }
 
@@ -570,10 +587,6 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   }
 
   const mixRgb = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-
-  function readCssVar(name) {
-    return getComputedStyle(root).getPropertyValue(name).trim();
-  }
 
   const shaderStates = new Map();
   let shaderThemeColors = {
@@ -2432,18 +2445,13 @@ assert t.primary == "${primary}"`,
   }
 
   if (frostMountEls.length) {
-    if (frostSectionEl && typeof IntersectionObserver === "function") {
+    if (
+      observeInView(frostSectionEl, (inView) => {
+        frostState.inView = inView;
+        syncFrostStillClasses();
+      })
+    ) {
       frostState.inView = false;
-      const frostObserver = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[entries.length - 1];
-          if (!entry) return;
-          frostState.inView = entry.isIntersecting;
-          syncFrostStillClasses();
-        },
-        { threshold: 0.01 }
-      );
-      frostObserver.observe(frostSectionEl);
     }
 
     document.addEventListener("visibilitychange", syncFrostStillClasses);
@@ -3223,19 +3231,14 @@ assert t.primary == "${primary}"`,
     };
 
     const villageSectionEl = document.getElementById("village-block");
-    if (villageSectionEl && typeof IntersectionObserver === "function") {
+    if (
+      observeInView(villageSectionEl, (inView) => {
+        vm.inView = inView;
+        renderSnowVillage();
+        syncVillageTicker();
+      })
+    ) {
       vm.inView = false;
-      const villageObserver = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[entries.length - 1];
-          if (!entry) return;
-          vm.inView = entry.isIntersecting;
-          renderSnowVillage();
-          syncVillageTicker();
-        },
-        { threshold: 0.01 }
-      );
-      villageObserver.observe(villageSectionEl);
     }
 
     function syncVillageFrostWrapper() {
